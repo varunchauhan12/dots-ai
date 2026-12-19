@@ -137,6 +137,22 @@ test('persists independent rejection, never executes candidate tests, and never 
   expect(existsSync(join(result.runDir, 'repair.diff'))).toBe(false);
 });
 
+test('rejects a passing candidate that changes the original test inventory', async () => {
+  const { repository, owner, policyFile } = fixture();
+  writeFileSync(join(repository, 'src/value.test.ts'), [
+    "import { expect, test } from 'vitest';",
+    "import { width } from './value.ts';",
+    "test('always runs', () => expect(width).toBeGreaterThan(0));",
+    "test.skipIf(width === 3)('must not disappear', () => expect(width).toBe(3));",
+  ].join('\n'));
+  git(repository, 'add', '--all');
+  git(repository, 'commit', '-m', 'Exercise the validation inventory gate');
+  const result = await repairRepository(owner, { policyFile }, { launch, specialist: fixtureSpecialist(async () => [correct]) });
+  expect(result).toMatchObject({ status: 'failed', outcome: 'test_inventory_changed', diff: null,
+    baseline: [{ total: 2, failed: 1, pending: 0 }], validation: [{ total: 2, failed: 0, pending: 1 }] });
+  expect(existsSync(join(result.runDir, 'repair.diff'))).toBe(false);
+}, 15_000);
+
 test('bounds malformed output retries and passes the configured request cap to the worker', async () => {
   const { owner, policyFile, policy } = fixture();
   writeFileSync(policyFile, JSON.stringify({ ...policy, model: { attemptsPerRole: 2, requestsPerAttempt: 1 } }));

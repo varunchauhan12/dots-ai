@@ -2,6 +2,7 @@ node_modules/
 .tywin/
 .omega/
 coverage/
+.scannerwork/
 dist/
 *.tsbuildinfo
 *.log

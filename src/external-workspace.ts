@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { compareCodeUnits } from './compare.ts';
 import { editablePath } from './external-policy.ts';
 import type { Edit, Policy } from './external-policy.ts';
 import type { TestResult } from './external-tests.ts';
@@ -44,7 +45,7 @@ export function applyEdits(policy: Policy, workspace: string, files: Tracked[], 
     changed.push(path);
   }
   if (!changed.length) throw new Error('proposal_no_changes');
-  return changed.sort();
+  return changed.sort(compareCodeUnits);
 }
 
 export function repairContext(policy: Policy, workspace: string, files: Tracked[], tests: TestResult[]) {

@@ -17,6 +17,22 @@ npm run test:contract # Passes if the repair was applied
 
 `npm test` exercises real Omega and Vitest workflows with injected workers. It does not call Tirion or a model. To reproduce the mismatch after a successful demo, restore `sample/users-path.ts` to `export const usersPath = '/api/users';`.
 
+## CI and SonarQube Cloud
+
+Use Node.js 22.18.0 locally to run the same checks as GitHub Actions:
+
+```sh
+npm ci
+npm run check
+npm run test:coverage
+```
+
+Vitest's V8 provider writes `coverage/lcov.info` for production TypeScript under `src/` and `sample/`, including files the suite does not exercise. The standalone sample contract is test code, not a coverage target. Coverage measures the Vitest process, not every CLI subprocess used by crash/recovery tests. CI uploads the LCOV file as `vitest-lcov` and runs on `macos-15` to match the platform required by the production Seatbelt launcher. Tests use injected specialists and test launchers where needed: no live Tirion calls, no Stockroom checkout, and no verification of production Seatbelt enforcement in CI.
+
+The workflow checks pull requests without Sonar credentials. The official SonarQube scanner runs only on `main` pushes or manual `main` runs in `varunchauhan12/tywin-ai`, using the existing `SONAR_TOKEN` secret. `sonar-project.properties` targets organization `varunchauhan12` and [project `varunchauhan12_tywin-ai`](https://sonarcloud.io/dashboard?id=varunchauhan12_tywin-ai). The scan waits for the project's quality gate and fails if it does not pass; it does not change the gate's settings.
+
+Before the first CI scan, open the imported SonarQube Cloud project's **Administration → Analysis Method** and turn **Automatic Analysis** off if enabled. [CI-based analysis is required for LCOV import](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/test-coverage/javascript-typescript-test-coverage). After pushing the reviewed changes to `main`, verify that GitHub Actions generated a nonempty LCOV artifact and uploaded analysis for the expected revision. In SonarQube Cloud, verify that coverage is populated, the three existing findings are resolved, and the unchanged Sonar way gate is computed. If the scan fails, check the analysis logs and gate conditions; do not relax the gate to get a passing run.
+
 ## External repositories
 
 Review an operator-owned policy before running it. `stockroom.policy.json` authorizes the sibling `tywin-demo-app` Git root, the `demo/api-contract-drift` revision, the three `src/` trees, and Stockroom's `test` script. To authorize another checkout, copy that file and change the fields:

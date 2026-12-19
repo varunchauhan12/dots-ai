@@ -8,6 +8,7 @@
   "scripts": {
     "check": "tsc --noEmit",
     "test": "vitest run --config vitest.config.ts",
+    "test:coverage": "npm test -- --coverage",
     "test:contract": "vitest run --root sample --config \"$PWD/contract.vitest.config.ts\"",
     "demo": "node src/main.ts",
     "resume": "node src/main.ts resume",
@@ -19,6 +20,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "@vitest/coverage-v8": "4.0.18",
     "typescript": "~5.9.0",
     "vitest": "4.0.18"
   }

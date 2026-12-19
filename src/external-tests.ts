@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, realpathSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { compareCodeUnits } from './compare.ts';
 import { atomicJson, readJson } from './recovery.ts';
 import type { Policy } from './external-policy.ts';
 
@@ -104,7 +105,7 @@ export async function runSuite(policy: Policy, cwd: string, launch: Launch, arti
       result.pending = pending;
       const inventory = data.testResults.flatMap((suite) => suite.assertionResults.map((test) => [
         suite.name.split(cwd).join('<workspace>'), test.fullName, ['passed', 'failed'].includes(test.status) ? 'ran' : test.status,
-      ])).map((row) => JSON.stringify(row)).sort();
+      ])).map((row) => JSON.stringify(row)).sort(compareCodeUnits);
       if (inventory.length !== total) throw new Error('invalid_test_counts');
       result.inventory = createHash('sha256').update(JSON.stringify(inventory)).digest('hex');
       result.failures = failures.slice(0, 10).map((test) => `${test.fullName}\n${test.failureMessages?.join('\n') ?? ''}`.split(cwd).join('<workspace>').slice(0, 3_200));
