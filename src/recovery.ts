@@ -23,12 +23,16 @@ export type SavedCheckpoint = {
 
 type RunIdentity = { version: 2; runId: string; originalWorkflowRunId: string | null };
 
+export function validRunId(id: string) {
+  return /^run-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
+}
+
 export function openRun(root: string, requestedId?: string) {
   const state = join(root, '.tywin');
   mkdirSync(state, { recursive: true, mode: 0o700 });
   if (!lstatSync(state).isDirectory()) throw new Error('state_not_a_directory');
   const runId = requestedId ?? `run-${randomUUID()}`;
-  if (!/^run-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(runId)) throw new Error('invalid_run_id');
+  if (!validRunId(runId)) throw new Error('invalid_run_id');
   // SQLite releases this workspace-wide writer lock on SIGKILL. Keep it separate from the tool journal.
   const lock = new DatabaseSync(join(state, 'maintenance-lock.sqlite'));
   try {

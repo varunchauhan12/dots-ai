@@ -1,0 +1,8 @@
+{
+  "repository": "../tywin-demo-app",
+  "revision": "demo/api-contract-drift",
+  "editable": ["backend/src/", "frontend/src/", "shared/src/"],
+  "tests": ["test"],
+  "install": true,
+  "loopback": true
+}

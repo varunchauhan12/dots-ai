@@ -10,7 +10,8 @@
     "test": "vitest run --config vitest.config.ts",
     "test:contract": "vitest run --root sample --config \"$PWD/contract.vitest.config.ts\"",
     "demo": "node src/main.ts",
-    "resume": "node src/main.ts resume"
+    "resume": "node src/main.ts resume",
+    "repair": "node src/main.ts repair"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.5.0",

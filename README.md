@@ -1,6 +1,6 @@
-# Tywin AI — Phase 2
+# Tywin AI
 
-Tywin runs a three-stage Omega workflow to repair one frontend/backend API mismatch. Omega runs local tool steps, not agent steps. It does not call a model, require an Omega API key, or use Omega's ChatGPT OAuth backend. Tirion still needs its own authenticated provider; its calls remain subject to its configured security and spending controls.
+Tywin coordinates three AI specialists and deterministic verification with Omega for explicitly authorized local Git repositories. The built-in frontend/backend mismatch demo remains available. Omega runs the graph and delegates each specialist to a separate headless Tirion session; Omega does not need its own model provider. Tirion still needs an authenticated provider and retains its configured security and spending controls.
 
 ## Run
 
@@ -15,9 +15,38 @@ npm run demo          # One live Tirion invocation if the mismatch is present
 npm run test:contract # Passes if the repair was applied
 ```
 
-`npm test` exercises the real Omega workflow and Vitest contract with an injected proposal worker. It does not call Tirion or a model. To reproduce the mismatch after a successful demo, restore `sample/users-path.ts` to `export const usersPath = '/api/users';`.
+`npm test` exercises real Omega and Vitest workflows with injected workers. It does not call Tirion or a model. To reproduce the mismatch after a successful demo, restore `sample/users-path.ts` to `export const usersPath = '/api/users';`.
 
-## What happens
+## External repositories
+
+Review an operator-owned policy before running it. `stockroom.policy.json` authorizes the sibling `tywin-demo-app` Git root, the `demo/api-contract-drift` revision, the three `src/` trees, and Stockroom's `test` script. To authorize another checkout, copy that file and change the fields:
+
+- `repository`: path to a local Git root; a relative path is relative to the policy file. `revision`: branch, tag or commit, pinned to a commit when the run starts. Uncommitted files are not copied.
+- `editable`: exact tracked paths or directory prefixes ending in `/`. Tywin accepts replacements in existing JS, TS and CSS files only. Tests, fixtures, conventional config files, and package manifests are not writable proposals.
+- `tests`: approved `test` or `test:<name>` npm scripts using Vitest. Tywin adds fixed JSON reporter arguments. `install`: whether to run offline `npm ci --ignore-scripts` from the pinned lockfile. `loopback`: permit local sockets for suites that need them.
+- Optional `model`: `attemptsPerRole` (default 2, maximum 3), `requestsPerAttempt` (default 2, maximum 5), and `timeoutSeconds` (default 90, maximum 120). Tywin retries only malformed structured output, not rejections, policy failures, or failed provider calls. The configured request ceiling is three roles × attempts per role × requests per attempt (12 by default); it is not a dollar budget. The policy and limits are pinned for the run.
+
+```sh
+npm run repair -- stockroom.policy.json
+npm run resume -- <run-id>
+```
+
+External execution requires macOS Seatbelt (`sandbox-exec`) and fails closed where that confinement is unavailable. Use a normal terminal if your current shell is already sandboxed and cannot create a child sandbox. Offline preparation requires the lockfile's packages in the local npm cache. Tests run in fresh snapshots, not in the authorized Git checkout. Tirion receives bounded failure and source context and can only return structured exact-text replacements. Tywin checks that tracked files and the test inventory remain intact during validation. This is a guard against test tampering, not a substitute for reviewing a patch or for explicit trust in the approved test scripts and dependencies. Enabling loopback allows loopback TCP only, including access to localhost services.
+
+The external run directory contains `report.json`, private test diagnostics (`baseline-tests.json` and, if reached, `validation-tests.json`), and `repair.diff` when validation passes. The diff is for human review; Tywin never applies it to the original checkout, commits, merges, or pushes. A resumed run uses the same commit and policy even if its branch has moved. If the commit is no longer available locally, recovery cannot reconstruct the snapshot. Submodules, symlinked tracked entries, non-Vitest suites, and file creation/deletion proposals are not supported. Test artifacts can contain repository-controlled diagnostics; keep them private.
+
+## Specialist handoffs
+
+1. **Detect (deterministic):** Run the approved baseline tests. A passing baseline skips all specialists; unavailable results stop the run.
+2. **Investigator:** Read the test failures and selected source files. Return a root cause, evidence, and repair guidance.
+3. **Repair Engineer:** Read the diagnosis, failure evidence, source context and edit scope. Return exact-text implementation replacements.
+4. **Policy check (deterministic):** Verify scope and exact matches against a fresh snapshot; build the candidate diff. Rejected edits never reach the Reviewer.
+5. **Reviewer:** In a fresh Tirion session, independently read the diagnosis, diff, failures, source context, and policy. Return `approve` or `reject` with concrete findings. Rejection stops the run without candidate tests or a published diff.
+6. **Validate (deterministic):** Rebuild the approved candidate in isolation and run the original suite. Publish a diff only if it passes and the original test inventory is unchanged.
+
+Omega passes node outputs across the graph and journals each non-repeatable AI node. Successful handoffs also appear as private `handoff-*.json` artifacts referenced by `report.json`. `events.jsonl` includes Omega step transitions and versioned `agent.attempt.started` / `agent.attempt.finished` records with the run ID, role, attempt number, outcome, and an artifact path on success. These events omit prompts and raw model responses. An unmatched start can indicate an interruption; resume reuses committed handoffs but refuses to repeat an in-flight AI node whose result was not committed. Older external runs resume using their original graph; start a new run to use all three specialists.
+
+## Built-in sample workflow
 
 1. **Detect:** Vitest sends the frontend's request to an in-process backend handler. Only the known 404 assertion invokes repair; a healthy contract skips Tirion, and a test runner error stops the run.
 2. **Repair:** Omega's `CommandSubagentRunner` starts the real Tirion CLI once, with tools and subagents disabled, authorization requests set to fail, and a timeout. Tirion proposes a route as structured JSON. Tywin does not execute model-generated code or shell commands. Parent environment variables are not inherited wholesale. A provider that relies on an environment-only key may not be available to this worker; use your normal authenticated Tirion setup, not a key in the repo.
