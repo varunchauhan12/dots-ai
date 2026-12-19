@@ -1,0 +1,24 @@
+{
+  "name": "tywin-ai",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22.18.0" },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "vitest run --config vitest.config.ts",
+    "test:contract": "vitest run --root sample --config \"$PWD/contract.vitest.config.ts\"",
+    "demo": "node src/main.ts",
+    "resume": "node src/main.ts resume"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "1.5.0",
+    "@future-agi/omega-sdk": "1.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "~5.9.0",
+    "vitest": "4.0.18"
+  }
+}
