@@ -1,0 +1,232 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { realpathSync } from 'node:fs';
+import { join } from 'node:path';
+import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { artifact, checkpoints, jobDetail, jsonArtifact, runDirectory, shiftDirectory, shiftHistory, shiftState, stopRequested, verifiedDiff } from './api-artifacts.ts';
+import type { RegisterRepository, ShiftView } from './api-contract.ts';
+import { eventStream, eventView, recoveryHistory } from './api-events.ts';
+import { repositoryName } from './github.ts';
+import type { Job, JobStatus } from './queue-contract.ts';
+import { renderBrief } from './shift-brief.ts';
+import type { MorningBrief } from './shift-brief.ts';
+import { shiftConfig } from './shift-state.ts';
+import type { createShift } from './shift.ts';
+import type { createQueue } from './queue.ts';
+import type { ShiftState } from './shift-contract.ts';
+
+export const policyIdPattern = /^[a-zA-Z0-9_-]{1,64}$/;
+const jobStatuses: readonly JobStatus[] = ['queued', 'running', 'healthy', 'repaired', 'rejected', 'failed', 'interrupted', 'needs_human_review'];
+const digest = (token: string) => createHash('sha256').update(token).digest();
+
+export function validateApiToken(value: string) {
+  if (!/^[A-Za-z0-9_~+./=-]{32,256}$/.test(value)) throw new Error('invalid_api_token');
+}
+
+function numberId(value: string, error: string) {
+  if (!/^[0-9]+$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) < 1) throw new Error(error);
+  return Number(value);
+}
+
+const badRequests = new Set(['invalid_json', 'invalid_job_id', 'invalid_repository_id', 'invalid_job_status', 'invalid_shift_id',
+  'invalid_shift_config', 'invalid_shift_repositories', 'invalid_shift_limits', 'invalid_registration', 'invalid_github_repository',
+  'invalid_event_cursor', 'invalid_brief_format']);
+const conflicts = new Set(['queue_busy', 'shift_scheduler_busy', 'repository_already_registered', 'shift_already_ended', 'event_cursor_expired']);
+const invalidPolicies = new Set(['invalid_external_policy', 'invalid_model_limits', 'invalid_test_timeout', 'authorization_must_name_git_root',
+  'unauthorized_repository', 'github_origin_mismatch', 'unsupported_github_origin', 'git_command_failed', 'invalid_commit', 'shift_repository_not_registered']);
+const missing = new Set(['job_not_found', 'repository_not_found', 'shift_not_found', 'artifact_not_found', 'policy_not_found']);
+
+function failure(error: Error) {
+  const code = error.message;
+  if (badRequests.has(code)) return [code, 400] as const;
+  if (missing.has(code)) return [code, 404] as const;
+  if (conflicts.has(code)) return [code, 409] as const;
+  if (invalidPolicies.has(code)) return [code, 422] as const;
+  if (code === 'artifact_too_large') return [code, 413] as const;
+  if (code === 'too_many_event_streams') return [code, 429] as const;
+  if (/^github_(?:http_\d{3}|repository_identity_mismatch)$/.test(code)) return [code, 502] as const;
+  return ['internal_error', 500] as const;
+}
+
+function object(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('invalid_json');
+  return value as Record<string, unknown>;
+}
+
+export function createApi(options: {
+  root: string;
+  token: string;
+  policies: ReadonlyMap<string, string>;
+  queue: Pick<ReturnType<typeof createQueue>, 'status' | 'register' | 'setEnabled'>;
+  shift: Pick<ReturnType<typeof createShift>, 'start' | 'resume' | 'stop'>;
+  pollMs?: number;
+}) {
+  const { token, policies, queue, shift } = options;
+  validateApiToken(token);
+  const root = realpathSync(options.root);
+  const tokenHash = digest(token);
+  const active = new Set<string>();
+  let streams = 0;
+  const api = new Hono();
+  api.use('*', async (c, next) => {
+    c.header('Cache-Control', 'no-store');
+    c.header('X-Content-Type-Options', 'nosniff');
+    const origin = c.req.header('origin');
+    if (origin && origin !== new URL(c.req.url).origin) return c.json({ error: 'origin_not_allowed' }, 403);
+    const authorization = c.req.header('authorization');
+    if (!authorization?.startsWith('Bearer ') || !timingSafeEqual(digest(authorization.slice(7)), tokenHash)) {
+      c.header('WWW-Authenticate', 'Bearer');
+      return c.json({ error: 'unauthorized' }, 401);
+    }
+    if (c.req.method === 'HEAD' && c.req.path.endsWith('/events')) return c.body(null, 405);
+    return next();
+  });
+  api.use('*', bodyLimit({ maxSize: 32 * 1024, onError: (c) => c.json({ error: 'body_too_large' }, 413) }));
+  api.onError((error, c) => {
+    const [code, status] = failure(error);
+    return c.json({ error: code }, status);
+  });
+  api.notFound((c) => c.json({ error: 'not_found' }, 404));
+
+  async function parseBody(request: Request) {
+    if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') throw new Error('invalid_json');
+    try { return object(await request.json()); } catch { throw new Error('invalid_json'); }
+  }
+  async function repo(id: string) {
+    const key = numberId(id, 'invalid_repository_id');
+    const data = await queue.status();
+    const repository = data.repositories.find((value) => value.id === key);
+    if (!repository) throw new Error('repository_not_found');
+    return { repository, jobs: data.jobs.filter((job) => job.repositoryId === key) };
+  }
+  async function job(id: string) {
+    const key = numberId(id, 'invalid_job_id');
+    const row = (await queue.status()).jobs.find((value) => value.id === key);
+    if (!row) throw new Error('job_not_found');
+    return row;
+  }
+  function view(state: ShiftState): ShiftView {
+    return { persisted: state, process: active.has(state.id) ? 'running_here' : 'not_observed_here',
+      stopRequested: stopRequested(shiftDirectory(root, state.id)), budget: {
+        modelRequestLimit: state.config.maxModelRequests, charged: state.reservedRequests, observed: state.observedRequests,
+        remaining: Math.max(0, state.config.maxModelRequests - state.reservedRequests), jobLimit: state.config.maxJobs, selected: state.jobs.length,
+      } };
+  }
+  function background(launch: (accepted: (id: string) => void) => Promise<unknown>) {
+    return new Promise<ShiftView>((resolve, reject) => {
+      let id: string | undefined;
+      void launch((accepted) => {
+        id = accepted;
+        active.add(id);
+        resolve(view(shiftState(root, id)));
+      }).then(() => {
+        if (!id) reject(new Error('shift_already_ended'));
+      }, reject).finally(() => { if (id) active.delete(id); });
+    });
+  }
+  function stream(request: Request, path: string, context: { shiftId?: string; job?: Job }) {
+    const raw = request.headers.get('last-event-id') ?? new URL(request.url).searchParams.get('after');
+    const cursor = raw == null || raw === '' || raw === '0' ? 0 : numberId(raw, 'invalid_event_cursor');
+    if (streams >= 16) throw new Error('too_many_event_streams');
+    streams++;
+    try { return eventStream(path, cursor, request.signal, (value) => eventView(value, context), () => { streams--; }, options.pollMs); }
+    catch (error) { streams--; throw error; }
+  }
+
+  api.get('/api/repositories', async (c) => c.json((await queue.status()).repositories));
+  api.post('/api/repositories', async (c) => {
+    const body = await parseBody(c.req.raw);
+    if (Object.keys(body).length !== 2 || typeof body.repository !== 'string' || typeof body.policyId !== 'string' || !policyIdPattern.test(body.policyId)) {
+      throw new Error('invalid_registration');
+    }
+    const { repository, policyId } = body as unknown as RegisterRepository;
+    const name = repositoryName(repository);
+    const policy = policies.get(policyId);
+    if (!policy) throw new Error('policy_not_found');
+    if ((await queue.status()).repositories.some((item) => item.name === name)) throw new Error('repository_already_registered');
+    return c.json(await queue.register(name, policy), 201);
+  });
+  api.get('/api/repositories/:id', async (c) => c.json((await repo(c.req.param('id'))).repository));
+  api.get('/api/repositories/:id/prs', async (c) => c.json((await repo(c.req.param('id'))).jobs.filter((item) => item.current)));
+  for (const action of ['enable', 'pause'] as const) {
+    api.post(`/api/repositories/:id/${action}`, async (c) => {
+      const { repository } = await repo(c.req.param('id'));
+      return c.json(await queue.setEnabled(repository.name, action === 'enable'));
+    });
+  }
+
+  api.get('/api/jobs', async (c) => {
+    const { repository, status } = c.req.query();
+    const name = repository === undefined ? undefined : repositoryName(repository);
+    if (status !== undefined && !jobStatuses.some((value) => value === status)) throw new Error('invalid_job_status');
+    return c.json((await queue.status()).jobs.filter((item) => (!name || item.repository === name) && (!status || item.status === status)));
+  });
+  api.get('/api/jobs/:id', async (c) => c.json(jobDetail(root, await job(c.req.param('id')))));
+  api.get('/api/jobs/:id/checkpoints', async (c) => c.json(checkpoints(root, await job(c.req.param('id')))));
+  api.get('/api/jobs/:id/diff', async (c) => {
+    const patch = verifiedDiff(root, await job(c.req.param('id')));
+    if (patch === null) throw new Error('artifact_not_found');
+    c.header('Content-Disposition', 'attachment; filename="repair.diff"');
+    return c.text(patch);
+  });
+  api.get('/api/jobs/:id/recovery', async (c) => {
+    const row = await job(c.req.param('id'));
+    const directory = runDirectory(root, row);
+    return c.json(directory ? recoveryHistory(join(directory, 'events.jsonl'), { job: row }) : []);
+  });
+  api.get('/api/jobs/:id/events', async (c) => {
+    const row = await job(c.req.param('id'));
+    const directory = runDirectory(root, row);
+    if (!directory) throw new Error('artifact_not_found');
+    return stream(c.req.raw, join(directory, 'events.jsonl'), { job: row });
+  });
+
+  api.get('/api/shifts', (c) => c.json(shiftHistory(root).map(view)));
+  api.post('/api/shifts', async (c) => {
+    const body = await parseBody(c.req.raw);
+    const config = shiftConfig(body);
+    if (Object.keys(body).some((key) => !Object.hasOwn(config, key))) throw new Error('invalid_shift_config');
+    return c.json(await background((accepted) => shift.start(config, accepted)), 202);
+  });
+  api.get('/api/shifts/:id', (c) => c.json(view(shiftState(root, c.req.param('id')))));
+  api.post('/api/shifts/:id/stop', (c) => {
+    const state = shiftState(root, c.req.param('id'));
+    if (state.endedAt !== undefined) throw new Error('shift_already_ended');
+    shift.stop(state.id);
+    return c.json(view(state), 202);
+  });
+  api.post('/api/shifts/:id/resume', async (c) => {
+    const state = shiftState(root, c.req.param('id'));
+    if (state.endedAt !== undefined) throw new Error('shift_already_ended');
+    return c.json(await background((accepted) => shift.resume(state.id, accepted)), 202);
+  });
+  api.get('/api/shifts/:id/recovery', (c) => {
+    const state = shiftState(root, c.req.param('id'));
+    return c.json(recoveryHistory(join(shiftDirectory(root, state.id), 'events.jsonl'), { shiftId: state.id }));
+  });
+  api.get('/api/shifts/:id/events', (c) => {
+    const state = shiftState(root, c.req.param('id'));
+    return stream(c.req.raw, join(shiftDirectory(root, state.id), 'events.jsonl'), { shiftId: state.id });
+  });
+  api.get('/api/shifts/:id/brief', (c) => {
+    const { id } = shiftState(root, c.req.param('id'));
+    const { repository, format = 'json', download } = c.req.query();
+    if (!['json', 'md'].includes(format)) throw new Error('invalid_brief_format');
+    const directory = shiftDirectory(root, id);
+    const saved = jsonArtifact<MorningBrief>(join(directory, 'brief.json'));
+    if (!saved || saved.shiftId !== id) throw new Error('artifact_not_found');
+    let brief = saved;
+    if (repository !== undefined) {
+      const name = repositoryName(repository);
+      const repositories = saved.repositories.filter((item) => item.repository === name);
+      if (!repositories.length) throw new Error('repository_not_found');
+      brief = { ...saved, repositories, unresolved: saved.unresolved.filter(({ job }) => job.repository === name),
+        recovery: saved.recovery.filter((event) => event.repository === name || event.repository === null) };
+    }
+    if (download === '1' || format === 'md') c.header('Content-Disposition', `attachment; filename="${id}.${format}"`);
+    if (format === 'json') return c.json(brief);
+    const markdown = repository === undefined ? artifact(join(directory, 'brief.md')) ?? renderBrief(brief) : renderBrief(brief);
+    return c.text(markdown, 200, { 'Content-Type': 'text/markdown; charset=utf-8' });
+  });
+  return api;
+}

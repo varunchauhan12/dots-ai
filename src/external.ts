@@ -5,7 +5,9 @@ import type { AgentWorkflowStreamEvent, JsonValue } from '@future-agi/omega-core
 import { authorize, gitDiff, snapshotCommit } from './external-git.ts';
 import type { Target } from './external-git.ts';
 import { defaultModelLimits, parseEdits, parsePolicy } from './external-policy.ts';
-import type { Edit } from './external-policy.ts';
+import type { Edit, Policy } from './external-policy.ts';
+import type { JobContext } from './queue-contract.ts';
+import type { WorkflowControls } from './shift-contract.ts';
 import { confinedLaunch, runSuite } from './external-tests.ts';
 import type { Launch, TestResult } from './external-tests.ts';
 import { InvalidSpecialistOutput, parseDiagnosis, parseReview, runSpecialist } from './external-worker.ts';
@@ -17,11 +19,13 @@ import type { Terminal } from './recovery.ts';
 export type ExternalOptions = {
   policyFile?: string;
   runId?: string;
+  queued?: { job: JobContext; policy: Policy };
+  controls?: WorkflowControls;
   onStart?: (runId: string) => void;
   onEvent?: (event: AgentWorkflowStreamEvent) => void | Promise<void>;
 };
 type Services = { launch: Launch; specialist: Specialist };
-type RunTarget = Target & { workflowVersion?: 2 };
+type RunTarget = Target & { workflowVersion?: 2; job?: JobContext };
 const production = { launch: confinedLaunch, specialist: runSpecialist };
 
 function proposedEdits(output: unknown) {
@@ -35,11 +39,18 @@ export async function repairRepository(root: string, options: ExternalOptions, s
   const policy = options.policyFile && resolve(root, options.policyFile);
   if (Boolean(policy) === Boolean(options.runId)) throw new Error('external_policy_or_run_id_required');
   const targetOnStart = policy ? authorize(parsePolicy(readJson<unknown>(policy), dirname(policy)), join(root, '.tywin')) : undefined;
-  const store = openRun(root, options.runId);
+  const store = openRun(root, options.runId, Boolean(options.queued));
   try {
     const config = join(store.runDir, 'external.json');
     if (targetOnStart) atomicJson(config, { ...targetOnStart, workflowVersion: 2 });
+    if (options.queued && !existsSync(config) && !store.saved && !store.identity.originalWorkflowRunId) {
+      const { job, policy: queuePolicy } = options.queued;
+      const pinned = authorize({ ...queuePolicy, revision: job.headSha }, join(root, '.tywin'));
+      if (pinned.commit !== job.headSha) throw new Error('job_head_mismatch');
+      atomicJson(config, { ...pinned, workflowVersion: 2, job });
+    }
     const target = readJson<RunTarget>(config);
+    if (JSON.stringify(target.job) !== JSON.stringify(options.queued?.job)) throw new Error('queue_run_requires_matching_job');
     options.onStart?.(store.runId);
     const terminal = store.saved?.terminal ?? await execute(store, target, options, services);
     const loadTests = (stage: string) => {
@@ -48,6 +59,7 @@ export async function repairRepository(root: string, options: ExternalOptions, s
     };
     const report = { ...terminal, runId: store.runId, originalWorkflowRunId: store.identity.originalWorkflowRunId,
       repository: target.repository, revision: target.revision, commit: target.commit,
+      ...(target.job ? { job: target.job } : {}),
       tests: target.tests, baseline: loadTests('baseline'), validation: loadTests('validation'),
       ...(target.workflowVersion === 2 ? { modelLimits: target.model ?? defaultModelLimits } : {}),
       handoffs: (['investigator', 'repair_engineer', 'reviewer'] as const).flatMap((role) => {
@@ -56,7 +68,7 @@ export async function repairRepository(root: string, options: ExternalOptions, s
       }),
       diff: terminal.outcome === 'repair_validated' ? 'repair.diff' : null };
     atomicJson(join(store.runDir, 'report.json'), report);
-    store.log('external.result', terminal);
+    store.log('external.result', { ...terminal, ...target.job });
     return { ...report, runDir: store.runDir };
   } finally {
     store.close();
@@ -64,12 +76,21 @@ export async function repairRepository(root: string, options: ExternalOptions, s
 }
 
 async function execute(store: ReturnType<typeof openRun>, target: RunTarget, options: ExternalOptions, services: Services) {
-  const { runDir, saved, runId, log } = store;
+  const { runDir, saved, runId } = store;
+  const controls = options.controls;
+  const log = (kind: string, fields: Record<string, string | number | null> = {}) => {
+    store.log(kind, { ...target.job, ...fields });
+    controls?.event(kind, { ...fields, runId });
+  };
+  const launch: Launch = (command) => services.launch({ ...command, ...(controls ? { signal: controls.signal } : {}) });
   let outcome = 'external_workflow_failed';
   let terminal: Terminal | undefined;
   const withScratch = async <T>(fn: (scratch: string) => Promise<T>): Promise<T> => {
     const scratch = mkdtempSync(join(runDir, 'scratch-'));
-    try { return await fn(scratch); }
+    try {
+      controls?.signal.throwIfAborted();
+      return await fn(scratch);
+    }
     catch (error) {
       // Persist only Tywin error codes; arbitrary process diagnostics stay in private test artifacts.
       if (error instanceof Error && /^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/.test(error.message)) outcome = error.message;
@@ -89,15 +110,18 @@ async function execute(store: ReturnType<typeof openRun>, target: RunTarget, opt
   };
   const policy = { editable: target.editable, existingFilesOnly: true, testsAndConfigurationProtected: true };
   async function handoff<T extends JsonValue>(role: Role, root: string, payload: object, parse: (value: unknown) => T, signal?: AbortSignal) {
-    for (let attempt = 1; attempt <= limits.attemptsPerRole; attempt++) {
+    const attempts = Math.min(limits.attemptsPerRole, (controls?.maxRetries ?? limits.attemptsPerRole) + 1);
+    for (let attempt = 1; attempt <= attempts; attempt++) {
       signal?.throwIfAborted();
+      const reservation = controls?.reserve(limits.requestsPerAttempt);
       log('agent.attempt.started', { schemaVersion: 1, role, attempt });
       let output: T;
       try {
-        output = parse(await services.specialist({ role, root, context: JSON.stringify(payload), limits, signal }));
+        output = parse(await services.specialist({ role, root, context: JSON.stringify(payload), limits: { ...limits, requestsPerAttempt: reservation?.cap ?? limits.requestsPerAttempt }, signal,
+          ...(reservation ? { onModelSteps: reservation.observed } : {}) }));
       } catch (error) {
         const invalid = error instanceof InvalidSpecialistOutput;
-        const retry = invalid && attempt < limits.attemptsPerRole && !signal?.aborted;
+        const retry = invalid && attempt < attempts && !signal?.aborted;
         log('agent.attempt.finished', { schemaVersion: 1, role, attempt, status: invalid ? 'invalid_output' : 'failed' });
         if (retry) continue;
         if (invalid) throw new Error(`${role}_invalid_output`);
@@ -112,7 +136,7 @@ async function execute(store: ReturnType<typeof openRun>, target: RunTarget, opt
   }
   const detect = tool({ name: 'detect', description: 'Run approved test scripts on the pinned revision.', annotations: { idempotent: true }, execute: () => withScratch(async (scratch) => {
     const { workspace, files } = checked(scratch, 'baseline');
-    const tests = await runSuite(target, workspace, services.launch, join(runDir, 'baseline-tests.json'), verifyTracked(workspace, files));
+    const tests = await runSuite(target, workspace, launch, join(runDir, 'baseline-tests.json'), verifyTracked(workspace, files));
     if (tests.some((test) => test.status === 'unavailable')) throw new Error('test_results_unavailable');
     return { needsRepair: tests.some((test) => test.status === 'failed') };
   }) });
@@ -149,7 +173,8 @@ async function execute(store: ReturnType<typeof openRun>, target: RunTarget, opt
       checked(scratch, 'before');
       const { workspace, files } = checked(scratch, 'after');
       const changed = applyEdits(target, workspace, files, parseEdits(edits));
-      const tests = await runSuite(target, workspace, services.launch, join(runDir, 'validation-tests.json'), verifyTracked(workspace, files));
+      const tests = await runSuite(target, workspace, launch, join(runDir, 'validation-tests.json'), verifyTracked(workspace, files));
+      controls?.signal.throwIfAborted();
       if (tests.some((test) => test.status !== 'passed')) throw new Error('validation_failed');
       if (baseline().some((test, index) => test.inventory !== tests[index].inventory || test.total !== tests[index].total)) throw new Error('test_inventory_changed');
       const diff = join(runDir, 'repair.diff');
@@ -185,7 +210,6 @@ async function execute(store: ReturnType<typeof openRun>, target: RunTarget, opt
       if (event.kind === 'workflow.started') store.identify(event.workflowRunId);
       if (event.kind === 'workflow.step.failed' && ['investigate', 'repair', 'review'].includes(event.nodeId ?? '') &&
         event.error?.includes('its external effect is indeterminate')) outcome = `${event.nodeId}_indeterminate`;
-      log(event.kind, { workflowRunId: event.workflowRunId, nodeId: event.nodeId ?? null });
       if (event.kind === 'workflow.checkpointed' && event.checkpoint) {
         const { checkpoint, workflowRunId } = event;
         if (checkpoint.phase === 'failed') terminal = { status: 'failed', outcome };
@@ -194,12 +218,18 @@ async function execute(store: ReturnType<typeof openRun>, target: RunTarget, opt
           const result = state.nodes?.validate?.content?.outcome;
           terminal = result === 'repair_validated' || result === 'already_passing' ? { status: 'succeeded', outcome: result } : { status: 'failed', outcome };
         }
-        store.checkpoint({ runId, workflowRunId, checkpoint, ...(terminal ? { terminal } : {}) });
+        store.checkpoint({ ...target.job, runId, workflowRunId, checkpoint, ...(terminal ? { terminal } : {}) });
       }
+      log(event.kind, { workflowRunId: event.workflowRunId, nodeId: event.nodeId ?? null,
+        ...(event.checkpoint ? { checkpointId: event.checkpoint.id, phase: event.checkpoint.phase } : {}) });
       await options.onEvent?.(event);
     } });
-    if (saved) await runner.resume(workflow, { input: {} }, { checkpoint: saved.checkpoint, runId: saved.workflowRunId });
-    else await runner.run(workflow, { input: {} });
+    const input = { input: {}, signal: controls?.signal };
+    if (saved) {
+      log('run.resuming', { workflowRunId: saved.workflowRunId, checkpointId: saved.checkpoint.id });
+      await runner.resume(workflow, input, { checkpoint: saved.checkpoint, runId: saved.workflowRunId });
+    } else await runner.run(workflow, input);
+    if (!terminal && controls?.signal.aborted) throw new Error('shift_job_timeout');
     return terminal ?? { status: 'failed', outcome } satisfies Terminal;
   } finally { journal.close(); }
 }

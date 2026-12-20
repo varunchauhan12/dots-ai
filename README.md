@@ -51,6 +51,73 @@ External execution requires macOS Seatbelt (`sandbox-exec`) and fails closed whe
 
 The external run directory contains `report.json`, private test diagnostics (`baseline-tests.json` and, if reached, `validation-tests.json`), and `repair.diff` when validation passes. The diff is for human review; Tywin never applies it to the original checkout, commits, merges, or pushes. A resumed run uses the same commit and policy even if its branch has moved. If the commit is no longer available locally, recovery cannot reconstruct the snapshot. Submodules, symlinked tracked entries, non-Vitest suites, and file creation/deletion proposals are not supported. Test artifacts can contain repository-controlled diagnostics; keep them private.
 
+## GitHub PR queue
+
+Register each authorized GitHub.com repository with an operator-owned local repair policy. The Git root's `origin` must match `owner/repo`; Tywin also pins the numeric GitHub repository ID. The policy's `revision` validates the checkout at registration; queue jobs instead use the exact PR head SHA. Each registration stores its own test scripts, editable paths, install/loopback settings, model limits, and `testTimeoutSeconds` (default 90, range 1–600 per install or test command). Registrations are immutable in this phase except for enable/pause.
+
+```sh
+npm run queue -- register varunchauhan12/stockroom stockroom.policy.json
+npm run queue -- discover                            # all enabled repositories
+npm run queue -- discover varunchauhan12/stockroom     # one enabled repository
+npm run queue -- status
+npm run queue -- pause varunchauhan12/stockroom
+npm run queue -- enable varunchauhan12/stockroom
+npm run queue -- work <job-id> <full-head-sha>         # explicit approval for one trusted revision
+```
+
+Discovery uses GitHub's [list pull requests REST endpoint](https://docs.github.com/en/rest/pulls/pulls#list-pull-requests). Public repositories need no credentials. For private access, supply an existing `GH_TOKEN` or `GITHUB_TOKEN` in the process environment (prefer a fine-grained token scoped to the registered repositories, with **Pull requests: read** and standard repository metadata access). Discovery never writes to GitHub. Tokens are not stored in policies, SQLite, reports, or passed to the test or specialist subprocesses. Tywin does not use the GitHub CLI keychain or fetch commits; for missing heads, fetch into the authorized local clone separately with your normal read-only Git credentials. Do not check out or run PR code to prepare the job.
+
+`discover` does not run any PRs. Before `work`, inspect the job and trust the exact revision and its test scripts yourself. Only same-repository heads can run; fork or deleted-source heads require human review. `work` rechecks the open PR and both SHAs before execution and refreshes again before finalizing. It runs the head commit, not a synthetic merge with base. A pause prevents new work; it does not cancel an active run. The existing macOS Seatbelt confinement, approved npm/Vitest commands, and offline cache prerequisites still apply.
+
+`.tywin/queue.sqlite` persists registrations and jobs. A separate SQLite lock serializes worker and discovery operations and is released by the OS when the process exits. Re-run the same `queue work` command after interruption; the persisted job keeps its original Omega run ID. A job that lost an in-flight specialist response requires human review rather than another paid call. Changed base/head pairs and closed PRs mark older jobs historical (`current: false`), without deleting artifacts. Discover again before using a patch; only a current `repaired` job is a candidate for manual review. Tywin never applies, merges, or pushes PR patches.
+
+### Dashboard data contract
+
+Types live in [`src/queue-contract.ts`](src/queue-contract.ts). `queue status` emits JSON with `Repository[]` and `Job[]`; jobs include PR number/title, both SHAs, repository identity, `current`, run ID, outcome code, and timestamp. Status values are `queued`, `running`, `healthy`, `repaired`, `rejected`, `failed`, `interrupted`, and `needs_human_review`. A healthy job did not require a specialist; a repaired job has a verified, **unapplied** patch. `status` reconciles abandoned running claims when no worker holds the lock.
+
+For a non-null `runId`, read `.tywin/<run-id>/report.json` (`RepairReport`), `checkpoint.json` / `checkpoints.jsonl` (`JobCheckpoint`), and `events.jsonl` (Omega and `SpecialistEvent` records). Queued events and checkpoints carry `jobId`, `repositoryId`, `githubRepository`, `prNumber`, `baseSha`, `headSha`, and `runId`; reports include the job context under `job`. An interrupted run may not have its final report yet. Artifacts are local and private; no dashboard, scheduler, or notification service is included.
+
+## Autonomous Night Shift
+
+Night Shift is a foreground scheduler. It discovers across enabled registrations and automatically runs **only** same-repository PRs from the explicit `repositories` allowlist in its shift config. Listing a repository opts into running its trusted same-repository PR revisions and sharing bounded test/source context with the configured Tirion provider. Do not include repositories whose contributors or test commands you do not trust. The PR is refreshed before execution; the queue resolves its immutable head from the authorized local clone and snapshots tracked files as before. There is no automatic Git fetch: prepare exact PR objects using your normal read-only Git access. Missing objects are reported as unresolved, and forked PRs are never executed.
+
+Example operator-owned config (`night-shift.json`):
+
+```json
+{
+  "repositories": ["varunchauhan12/stockroom"],
+  "durationSeconds": 21600,
+  "discoverySeconds": 300,
+  "jobTimeoutSeconds": 900,
+  "maxJobs": 6,
+  "maxRetries": 1,
+  "maxModelRequests": 18
+}
+```
+
+```sh
+npm run shift -- start night-shift.json
+npm run shift -- inspect <shift-id>
+npm run shift -- stop <shift-id>
+npm run shift -- resume <shift-id>
+```
+
+`stop` is a durable request: it prevents further jobs and model attempts, but does not kill an in-flight process. `resume` continues an interrupted shift with the original deadline and budgets; it only returns the saved brief for an ended shift. The scheduler lock is released by the OS on exit. A job claimed by a shift is not available to manual `queue work`, which would bypass its budget; inspect unfinished claims before intervening. Polls do not replay missed discovery intervals. Completed unchanged revisions are not rerun. `maxRetries` caps both recovery re-attempts per job and malformed-output retries per specialist (the lower repository limit still wins). `jobTimeoutSeconds` bounds each workflow attempt cooperatively: test process groups and specialist commands receive cancellation, but GitHub requests, synchronous Git operations and cleanup can take additional time. Duration is a wall-clock cutoff for launching work, not a promise of exact process exit time.
+
+The model budget is charged **before** each Tirion launch using a bounded request cap, then reconciled to Tirion's `model_steps` when a reliable count is returned. Interrupted or unreported attempts keep their maximum charge and are counted separately from observed requests. A ceiling of zero is test-only: healthy jobs complete, while failing jobs stop at the first attempted model call. The existing provider security and spending controls still apply. No job automatically pushes, merges, or applies its patch.
+
+Outputs live under `.tywin/shifts/<shift-id>/`: `state.json`, `events.jsonl`, `brief.json`, and `brief.md` (briefs are written when the shift ends). The JSON and Markdown briefs summarize each repository, test counts before/after, findings, verified patch links, unresolved jobs, recovery, timing, and model usage. Execution time includes discovery and queue work; idle time is measured separately. Downtime is the gap after the last persisted heartbeat, so after abrupt termination it can include the final unobserved execution interval. Compare GitHub/queue state again before approving a patch. `ShiftEvent` in `src/shift-contract.ts` defines the versioned JSONL envelope and stable event ID for a future SSE adapter. Job events carry repository, PR, job, and run identifiers when assigned. No SSE server, notifications, or OS timer is installed.
+
+The scheduler follows Omega's [nightly scheduling recipe](https://docs.futureagi.com/docs/omega/cookbook/41-nightly-scheduled-agent/): the host advances durable schedule state, while the existing Omega queue/workflow owns execution and recovery. The [checkpoint recipe](https://docs.futureagi.com/docs/omega/cookbook/39-crash-safe-workflow/) remains the basis for replaying completed workflow steps rather than relaunching specialists.
+
+## Local API
+
+Run `npm run api` from the same Tywin checkout as the CLI. The server listens on **`127.0.0.1:4317`** only; set `TYWIN_API_PORT` to change the port. Set `TYWIN_API_TOKEN` in the server's environment to a dedicated random token (for example, `openssl rand -hex 32`). Do not reuse a GitHub, Sonar, or provider token. All endpoints, including downloads and streams, require `Authorization: Bearer <token>`. Use a same-origin client or local development proxy; the API does not enable CORS. Do not expose this single-operator API publicly or bundle its token in frontend assets.
+
+For HTTP registration, set `TYWIN_API_POLICIES` to an operator-owned JSON file mapping aliases to existing queue policy files, for example `{"stockroom":"./stockroom.policy.json"}`. Paths resolve relative to that registry file. The API request selects an alias, not a filesystem path. The queue still verifies the registered checkout, GitHub origin and repository identity. Without a registry file, existing repositories remain usable but new HTTP registrations are unavailable.
+
+See [the endpoint and streaming contract](docs/local-api.md) and [`src/api-contract.ts`](src/api-contract.ts). API tests use injected workers and do not call a model. Starting a real API shift has the same GitHub, Seatbelt, exact-commit, npm cache, and Tirion prerequisites as starting it from the CLI.
+
 ## Specialist handoffs
 
 1. **Detect (deterministic):** Run the approved baseline tests. A passing baseline skips all specialists; unavailable results stop the run.

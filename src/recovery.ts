@@ -27,7 +27,7 @@ export function validRunId(id: string) {
   return /^run-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
 }
 
-export function openRun(root: string, requestedId?: string) {
+export function openRun(root: string, requestedId?: string, initialize = false) {
   const state = join(root, '.tywin');
   mkdirSync(state, { recursive: true, mode: 0o700 });
   if (!lstatSync(state).isDirectory()) throw new Error('state_not_a_directory');
@@ -42,8 +42,9 @@ export function openRun(root: string, requestedId?: string) {
     }
     const runDir = join(state, runId);
     const manifest = join(runDir, 'run.json');
-    if (!requestedId) {
-      mkdirSync(runDir, { mode: 0o700 });
+    if (!requestedId || (initialize && !existsSync(manifest))) {
+      mkdirSync(runDir, { mode: 0o700, recursive: initialize });
+      if (!lstatSync(runDir).isDirectory()) throw new Error('invalid_run_directory');
       atomicJson(manifest, { version: 2, runId, originalWorkflowRunId: null } satisfies RunIdentity);
     }
     if (!existsSync(manifest) || !lstatSync(runDir).isDirectory()) throw new Error('unknown_run_id');

@@ -8,6 +8,7 @@ export type Policy = {
   install: boolean;
   loopback: boolean;
   model?: ModelLimits;
+  testTimeoutSeconds?: number;
 };
 
 export type ModelLimits = { attemptsPerRole: number; requestsPerAttempt: number; timeoutSeconds: number };
@@ -33,15 +34,17 @@ export function safePath(path: string) {
 export function parsePolicy(value: unknown, directory: string): Policy {
   if (!value || typeof value !== 'object') throw new Error('invalid_external_policy');
   const p = value as Partial<Policy>;
-  if (Object.keys(p).some((key) => !['repository', 'revision', 'editable', 'tests', 'install', 'loopback', 'model'].includes(key)) ||
+  if (Object.keys(p).some((key) => !['repository', 'revision', 'editable', 'tests', 'install', 'loopback', 'model', 'testTimeoutSeconds'].includes(key)) ||
     typeof p.repository !== 'string' || !p.repository.trim() ||
     typeof p.revision !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9/_-]*(?:\.[a-zA-Z0-9/_-]+)*$/.test(p.revision) ||
     !Array.isArray(p.editable) || !p.editable.length || !p.editable.every((path) => typeof path === 'string' && safePath(path.replace(/\/$/, ''))) ||
     !Array.isArray(p.tests) || !p.tests.length || p.tests.length > 8 || new Set(p.tests).size !== p.tests.length ||
     !p.tests.every((name) => typeof name === 'string' && /^test(?::[a-zA-Z0-9_-]+)?$/.test(name)) ||
     typeof p.install !== 'boolean' || typeof p.loopback !== 'boolean') throw new Error('invalid_external_policy');
+  const testTimeoutSeconds = p.testTimeoutSeconds ?? 90;
+  if (!Number.isSafeInteger(testTimeoutSeconds) || testTimeoutSeconds < 1 || testTimeoutSeconds > 600) throw new Error('invalid_test_timeout');
   return { repository: resolve(directory, p.repository), revision: p.revision, editable: p.editable,
-    tests: p.tests, install: p.install, loopback: p.loopback, model: parseLimits(p.model) };
+    tests: p.tests, install: p.install, loopback: p.loopback, model: parseLimits(p.model), testTimeoutSeconds };
 }
 
 export function editablePath(policy: Policy, path: string) {

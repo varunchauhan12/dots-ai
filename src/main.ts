@@ -21,7 +21,7 @@ if (args.length !== 0 && (!['resume', 'repair'].includes(args[0]) || args.length
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
     const expected = ['invalid_run_id', 'unknown_run_id', 'invalid_run_identity', 'invalid_checkpoint_identity', 'maintenance_in_progress',
-      'invalid_external_policy', 'unauthorized_repository', 'authorization_must_name_git_root', 'git_command_failed', 'invalid_commit'];
+      'invalid_external_policy', 'unauthorized_repository', 'authorization_must_name_git_root', 'git_command_failed', 'invalid_commit', 'queue_run_requires_matching_job'];
     console.error(expected.includes(message) ? `Tywin: ${message}` : 'Tywin could not complete the workflow. Check the sample and .tywin run artifacts.');
     process.exitCode = 1;
   }

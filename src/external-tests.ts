@@ -7,12 +7,13 @@ import { compareCodeUnits } from './compare.ts';
 import { atomicJson, readJson } from './recovery.ts';
 import type { Policy } from './external-policy.ts';
 
-export type Command = { cwd: string; args: string[]; loopback: boolean };
+export type Command = { cwd: string; args: string[]; loopback: boolean; timeoutSeconds?: number; signal?: AbortSignal };
 export type CommandResult = { exitCode: number | null; output: string; signal?: NodeJS.Signals | null };
 export type Launch = (command: Command) => Promise<CommandResult>;
 const reportName = '.tywin-vitest.json';
 
-export const confinedLaunch: Launch = async ({ cwd, args, loopback }) => {
+export const confinedLaunch: Launch = async ({ cwd, args, loopback, timeoutSeconds = 90, signal }) => {
+  signal?.throwIfAborted();
   if (process.platform !== 'darwin') throw new Error('test_confinement_unavailable');
   const home = join(cwd, '.tywin-home');
   const tmp = join(home, 'tmp');
@@ -51,15 +52,18 @@ export const confinedLaunch: Launch = async ({ cwd, args, loopback }) => {
     const collect = (chunk: Buffer) => { output = (output + chunk.toString()).slice(-48_000); };
     child.stdout.on('data', collect);
     child.stderr.on('data', collect);
-    const timer = setTimeout(() => {
+    const terminate = () => {
       if (child.pid) {
         try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already exited */ }
       }
-    }, 90_000);
+    };
+    const timer = setTimeout(terminate, timeoutSeconds * 1_000);
+    signal?.addEventListener('abort', terminate, { once: true });
     child.on('error', (error) => collect(Buffer.from(error.message)));
-    child.on('close', (exitCode, signal) => {
+    child.on('close', (exitCode, exitSignal) => {
       clearTimeout(timer);
-      resolve({ exitCode, output, signal });
+      signal?.removeEventListener('abort', terminate);
+      resolve({ exitCode, output, signal: exitSignal });
     });
   });
 };
@@ -71,7 +75,7 @@ export async function runSuite(policy: Policy, cwd: string, launch: Launch, arti
   const diagnostics: { command: string; exitCode: number | null; output: string }[] = [];
   const record = () => atomicJson(artifact, { results, diagnostics });
   const run = async (args: string[], loopback: boolean) => {
-    const result = await launch({ cwd, args, loopback });
+    const result = await launch({ cwd, args, loopback, timeoutSeconds: policy.testTimeoutSeconds });
     diagnostics.push({ command: `npm ${args.join(' ')}`, ...result });
     record();
     if (/sandbox-exec:|sandbox_apply:/.test(result.output)) throw new Error('test_confinement_unavailable');

@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "engines": { "node": ">=22.18.0" },
+  "engines": {
+    "node": ">=22.18.0"
+  },
   "scripts": {
     "check": "tsc --noEmit",
     "test": "vitest run --config vitest.config.ts",
@@ -12,11 +14,16 @@
     "test:contract": "vitest run --root sample --config \"$PWD/contract.vitest.config.ts\"",
     "demo": "node src/main.ts",
     "resume": "node src/main.ts resume",
-    "repair": "node src/main.ts repair"
+    "repair": "node src/main.ts repair",
+    "queue": "node src/queue-cli.ts",
+    "shift": "node src/shift-cli.ts",
+    "api": "node src/api-server.ts"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.5.0",
-    "@future-agi/omega-sdk": "1.5.0"
+    "@future-agi/omega-sdk": "1.5.0",
+    "@hono/node-server": "2.1.13",
+    "hono": "5.0.3"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

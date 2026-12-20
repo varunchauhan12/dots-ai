@@ -26,6 +26,14 @@ export function authorize(policy: Policy, state: string) {
 }
 
 export type Target = ReturnType<typeof authorize>;
+
+export function githubOrigin(repository: string) {
+  // Inspect the raw origin without applying Git URL rewrite rules or calling a credential helper.
+  const remote = git(repository, ['config', '--local', '--get', 'remote.origin.url']).toString().trim();
+  const match = /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([\w-]+\/[\w.-]+)$/i.exec(remote);
+  if (!match) throw new Error('unsupported_github_origin');
+  return match[1].replace(/\.git$/i, '').toLowerCase();
+}
 export type Tracked = { path: string; mode: number };
 
 export function snapshotCommit(target: Target, workspace: string): Tracked[] {

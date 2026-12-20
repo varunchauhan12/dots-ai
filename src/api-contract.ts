@@ -1,0 +1,43 @@
+import type { TestResult } from './external-tests.ts';
+import type { Diagnosis, Review, Role } from './external-worker.ts';
+import type { Edit } from './external-policy.ts';
+import type { Job, JobStatus, RepairReport, Repository } from './queue-contract.ts';
+import type { SavedCheckpoint } from './recovery.ts';
+import type { MorningBrief } from './shift-brief.ts';
+import type { EventFields, ShiftConfig, ShiftState } from './shift-contract.ts';
+
+export type { Job, JobStatus, MorningBrief, Repository, ShiftConfig, TestResult };
+export interface RegisterRepository { repository: string; policyId: string }
+export interface ShiftView {
+  persisted: ShiftState;
+  process: 'running_here' | 'not_observed_here';
+  stopRequested: boolean;
+  budget: { modelRequestLimit: number; charged: number; observed: number; remaining: number; jobLimit: number; selected: number };
+}
+export interface ApiError { error: string }
+export interface JobDetail {
+  job: Job;
+  report: Omit<RepairReport, 'repository'> | null;
+  findings: { role: Role; attempt: number; output: Diagnosis | { edits: Edit[] } | Review }[];
+  baseline: TestResult[];
+  validation: TestResult[];
+  diffAvailable: boolean;
+}
+export interface CheckpointView {
+  runId: string;
+  workflowRunId: string;
+  checkpoint: Pick<SavedCheckpoint['checkpoint'], 'id' | 'phase' | 'superstep' | 'createdAt' | 'completedNodeIds' | 'nextNodeIds'>;
+  terminal?: SavedCheckpoint['terminal'];
+}
+export interface ExecutionEvent {
+  schemaVersion: 1;
+  timestamp: string;
+  kind: string;
+  shiftId: string | null;
+  repository: string | null;
+  repositoryId: number | null;
+  jobId: number | null;
+  prNumber: number | null;
+  runId: string | null;
+  data: EventFields;
+}
