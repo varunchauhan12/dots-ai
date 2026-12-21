@@ -1,0 +1,37 @@
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { installApi, json, renderAt } from './harness.tsx';
+
+describe('connection states', () => {
+  it('shows an unauthorized banner when the API rejects the console token', async () => {
+    installApi({
+      'GET /console/status': () => json({ upstream: 'http://127.0.0.1:4317', state: 'unauthorized', latencyMs: 2, checkedAt: new Date().toISOString() }),
+      'GET /api/shifts': () => json({ error: 'unauthorized' }, 401),
+    });
+    renderAt('/');
+    expect((await screen.findAllByText(/rejected the console token/)).length).toBeGreaterThan(0);
+    expect(await screen.findByText('Not authorized')).toBeInTheDocument();
+  });
+
+  it('shows a disconnected state when the API is unreachable', async () => {
+    installApi({
+      'GET /console/status': () => json({ upstream: 'http://127.0.0.1:4317', state: 'unreachable', latencyMs: null, checkedAt: new Date().toISOString() }),
+      'GET /api/shifts': () => json({ error: 'backend_unreachable' }, 502),
+    });
+    renderAt('/');
+    expect((await screen.findAllByText(/is not reachable/)).length).toBeGreaterThan(0);
+    expect(await screen.findByText('Tywin API disconnected')).toBeInTheDocument();
+  });
+
+  it('shows a console-offline state when the proxy itself is down', async () => {
+    installApi({ 'GET /console/status': () => { throw new TypeError('Failed to fetch'); } });
+    renderAt('/settings');
+    expect(await screen.findByText(/console server is not responding/)).toBeInTheDocument();
+  });
+
+  it('renders a not-found page for unknown routes', async () => {
+    installApi();
+    renderAt('/nowhere');
+    expect(await screen.findByText('Page not found')).toBeInTheDocument();
+  });
+});

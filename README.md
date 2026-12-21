@@ -23,11 +23,14 @@ Use Node.js 22.18.0 locally to run the same checks as GitHub Actions:
 
 ```sh
 npm ci
+npm ci --prefix web
 npm run check
 npm run test:coverage
+npm run test:coverage --prefix web
+npm run build --prefix web  # includes frontend typechecking
 ```
 
-Vitest's V8 provider writes `coverage/lcov.info` for production TypeScript under `src/` and `sample/`, including files the suite does not exercise. The standalone sample contract is test code, not a coverage target. Coverage measures the Vitest process, not every CLI subprocess used by crash/recovery tests. CI uploads the LCOV file as `vitest-lcov` and runs on `macos-15` to match the platform required by the production Seatbelt launcher. Tests use injected specialists and test launchers where needed: no live Tirion calls, no Stockroom checkout, and no verification of production Seatbelt enforcement in CI.
+Vitest's V8 provider writes `coverage/lcov.info` for `src/` and `sample/` and `web/coverage/lcov.info` for `web/src/` and `web/server/`, including files the suites do not exercise. The standalone sample contract is test code, not a coverage target. Coverage measures the Vitest process, not every subprocess spawned by the tests. CI requires both LCOV reports, uploads them as `vitest-lcov`, and runs on `macos-15` to match the platform required by the production Seatbelt launcher. Tests use injected specialists and test launchers where needed: no live Tirion calls, no Stockroom checkout, and no verification of production Seatbelt enforcement in CI.
 
 The workflow checks pull requests without Sonar credentials. The official SonarQube scanner runs only on `main` pushes or manual `main` runs in `varunchauhan12/tywin-ai`, using the existing `SONAR_TOKEN` secret. `sonar-project.properties` targets organization `varunchauhan12` and [project `varunchauhan12_tywin-ai`](https://sonarcloud.io/dashboard?id=varunchauhan12_tywin-ai). The scan waits for the project's quality gate and fails if it does not pass; it does not change the gate's settings.
 
@@ -102,7 +105,9 @@ npm run shift -- stop <shift-id>
 npm run shift -- resume <shift-id>
 ```
 
-`stop` is a durable request: it prevents further jobs and model attempts, but does not kill an in-flight process. `resume` continues an interrupted shift with the original deadline and budgets; it only returns the saved brief for an ended shift. The scheduler lock is released by the OS on exit. A job claimed by a shift is not available to manual `queue work`, which would bypass its budget; inspect unfinished claims before intervening. Polls do not replay missed discovery intervals. Completed unchanged revisions are not rerun. `maxRetries` caps both recovery re-attempts per job and malformed-output retries per specialist (the lower repository limit still wins). `jobTimeoutSeconds` bounds each workflow attempt cooperatively: test process groups and specialist commands receive cancellation, but GitHub requests, synchronous Git operations and cleanup can take additional time. Duration is a wall-clock cutoff for launching work, not a promise of exact process exit time.
+The optional `authorizedPullRequests` array further restricts work to entries with a `repository` from the shift's `repositories` list, a positive PR `number`, and exact 40-character `baseSha` and `headSha` values. Each repository/PR pair may appear only once. Omit the array for repository-level authorization alone; use `[]` for monitoring without dispatch. Revisions are checked after live discovery, and the queue rechecks GitHub before running the pinned head. Changed, unlisted, and forked PRs are not dispatched and are reported in `pr.revision_rejected` events and the brief.
+
+`stop` is a durable request: it prevents further jobs and model attempts, but does not kill an in-flight process. Reaching either work budget does not end the shift. Discovery continues until the original wall-clock deadline or an explicit stop, and unchanged revisions are not rerun. `resume` keeps the original deadline, budgets and allowlist and refreshes live discovery before considering more work. An ended shift does not restart. The scheduler lock is released by the OS on exit. A job claimed by a shift is not available to manual `queue work`, which would bypass its budget; inspect unfinished claims before intervening. Polls do not replay missed discovery intervals. Completed unchanged revisions are not rerun. `maxRetries` caps both recovery re-attempts per job and malformed-output retries per specialist (the lower repository limit still wins). `jobTimeoutSeconds` bounds each workflow attempt cooperatively: test process groups and specialist commands receive cancellation, but GitHub requests, synchronous Git operations and cleanup can take additional time. Duration is a wall-clock cutoff for launching work, not a promise of exact process exit time.
 
 The model budget is charged **before** each Tirion launch using a bounded request cap, then reconciled to Tirion's `model_steps` when a reliable count is returned. Interrupted or unreported attempts keep their maximum charge and are counted separately from observed requests. A ceiling of zero is test-only: healthy jobs complete, while failing jobs stop at the first attempted model call. The existing provider security and spending controls still apply. No job automatically pushes, merges, or applies its patch.
 
@@ -117,6 +122,54 @@ Run `npm run api` from the same Tywin checkout as the CLI. The server listens on
 For HTTP registration, set `TYWIN_API_POLICIES` to an operator-owned JSON file mapping aliases to existing queue policy files, for example `{"stockroom":"./stockroom.policy.json"}`. Paths resolve relative to that registry file. The API request selects an alias, not a filesystem path. The queue still verifies the registered checkout, GitHub origin and repository identity. Without a registry file, existing repositories remain usable but new HTTP registrations are unavailable.
 
 See [the endpoint and streaming contract](docs/local-api.md) and [`src/api-contract.ts`](src/api-contract.ts). API tests use injected workers and do not call a model. Starting a real API shift has the same GitHub, Seatbelt, exact-commit, npm cache, and Tirion prerequisites as starting it from the CLI.
+
+### Web console
+
+`web/` contains the operator console (React, Vite, Tailwind) and a loopback proxy that keeps `TYWIN_API_TOKEN` on the server. With the token and `TYWIN_API_POLICIES` exported, `cd web && npm install && npm run build && npm run stack` starts the API and the console at <http://127.0.0.1:4318>. See [web/README.md](web/README.md).
+
+## Runtime SonarQube Cloud evidence
+
+Add `"sonar": { "projectKey": "varunchauhan12_stockroom", "branch": "demo/api-contract-drift" }` to a trusted standalone repair or registration policy. To configure an existing registration:
+
+```sh
+npm run queue -- sonar varunchauhan12/stockroom varunchauhan12_stockroom demo/api-contract-drift
+npm run queue -- sonar varunchauhan12/stockroom --off
+```
+
+Omitting the branch selects the project's default branch. Existing jobs are not rerun on configuration changes; initialized runs retain their original policy. Public projects need no credential. For private projects set `TYWIN_SONAR_TOKEN` only in the backend environment to a token with read/Browse access. Do not put it in policy files, browser configuration, or `VITE_*` variables. Runtime access is independent of CI's `SONAR_TOKEN`.
+
+Tywin reads [analysis history](https://sonarcloud.io/web_api/api/project_analyses/search), pins [gate status](https://sonarcloud.io/web_api/api/qualitygates/project_status) to the analysis ID, and reads up to 30 [unresolved findings](https://sonarcloud.io/web_api/api/issues/search) for an exact SHA match. Because issues are branch-scoped, it checks the latest analysis ID again after reading them and withholds findings if the analysis changed. `current` means exact SHA match; `stale` means a different SHA; `unknown` means no usable SHA; `unavailable` means history couldn't be read or was empty. Missing gate or finding data is not a pass. This integration does not retrieve PR-specific or older analyses, or Security Hotspots. Transient reads get at most one retry and each lookup has a total eight-second timeout.
+
+Only matching baseline evidence reaches specialists. Sonar data alone doesn't launch repairs or trigger model calls. A repaired candidate can be test-verified but not quality-gate-verified: the official [Cloud scanner](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/scanners) publishes analysis and requires Execute Analysis permission. Candidate scans would need a separately authorized destination, an immutable candidate revision, and trusted scanner configuration with isolated credentials. Tywin uploads nothing and does not change CI or gate settings.
+
+## Morning brief notifications
+
+When a shift ends and its brief is saved, Tywin can post a short summary to one Discord channel through an [incoming webhook](https://docs.discord.com/developers/resources/webhook#execute-webhook). Create the webhook in Discord (channel settings → Integrations → Webhooks), then set it only in the backend environment:
+
+```sh
+export TYWIN_DISCORD_WEBHOOK_URL='https://discord.com/api/webhooks/<id>/<token>'   # backend only
+export TYWIN_DISCORD_INCLUDE_REPOSITORIES=true                                    # optional
+```
+
+The URL is a credential. Don't commit it, put it in policy files or `VITE_*` variables, or paste it into logs. The API, CLI and console never print or return it; they show only `Discord webhook ••••<last 4 digits of the ID>`. The value must be an `https` `discord.com` or `discordapp.com` webhook URL with no query string; anything else is reported as invalid and never used. `web/` strips the variable from the console process.
+
+**Content.** The embed contains shift duration and runtime, PR counts (processed, healthy, verified repairs, unresolved), up to 10 unresolved outcome codes, before and after test totals, recovery event counts, SonarQube baseline status and gate counts (repaired candidates are reported as not analyzed), and model request usage. It never contains PR titles, source code, diffs, raw test output, specialist text, or SonarQube finding paths and messages. Repository names are sent only with `TYWIN_DISCORD_INCLUDE_REPOSITORIES=true`; otherwise repositories appear as `repository-1`, `repository-2`. Mentions are disabled.
+
+**Delivery and retries.** State is saved in `.tywin/shifts/<id>/notifications.json` before and after each request.
+
+| Response | Recorded as | Retried |
+| --- | --- | --- |
+| 2xx (`?wait=true` returns the message ID) | `delivered` | — |
+| 429 | `rate_limited`, waits `retry_after` (≤ 30 s) | Yes |
+| Connection refused, DNS failure | `not_sent` | Yes |
+| Other 4xx | `rejected` | No |
+| 5xx, timeout, reset, process stopped mid-request | `ambiguous` | No |
+
+A shift gets at most 3 attempts in total, counted across process restarts. Discord webhooks have no idempotency key, so a response that might mean the message was posted is never resent automatically; check the channel. There is no manual resend in this phase.
+
+**Once per shift.** Only shifts started after this feature existed are enrolled (`notifications.json` is created at start). `npm run shift -- resume <id>` on an ended shift republishes the brief but does not resend a `delivered`, `ambiguous` or `rejected` brief; it retries only a delivery that was never attempted or failed retryably below the limit. Historical shifts are never notified. Delivery runs under the scheduler lock after the brief is written, and its failures never change the shift, its jobs or its brief.
+
+**Limitations.** One Discord destination per backend. No Slack or email yet (the `BriefNotifier` interface in `src/notify-contract.ts` is the extension point). Forum channels, which need `thread_id`, are not supported. An undelivered brief stays undelivered after the attempt limit; there is no scheduled retry.
 
 ## Specialist handoffs
 

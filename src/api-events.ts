@@ -35,7 +35,8 @@ export function readEventPage(path: string, cursor: number) {
 }
 
 const fields = ['schemaVersion', 'role', 'attempt', 'status', 'artifact', 'workflowRunId', 'nodeId', 'checkpointId', 'phase',
-  'outcome', 'reason', 'open', 'error', 'cap', 'steps'] as const;
+  'outcome', 'reason', 'open', 'error', 'cap', 'steps', 'gate', 'analyzedRevision', 'findingsStatus', 'findingsCount',
+  'baseSha', 'headSha', 'headRepositoryId', 'current'] as const;
 function eventFields(value: object): EventFields {
   return Object.fromEntries(fields.flatMap((key) => {
     const item = (value as Record<string, unknown>)[key];

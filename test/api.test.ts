@@ -175,6 +175,9 @@ async function waitForEnd(send: ReturnType<typeof fixture>['send'], path: string
 test('validates shift config and holds the production scheduler lock until cooperative stop', async () => {
   const { post, send, release, work } = fixture();
   expect((await post('/api/shifts', { ...config, maxModelRequests: -1 })).status).toBe(400);
+  const invalidAuthorization = await post('/api/shifts', { ...config, authorizedPullRequests: [{ number: 1 }] });
+  expect(invalidAuthorization.status).toBe(400);
+  expect(await invalidAuthorization.json()).toMatchObject({ error: 'invalid_shift_authorized_pull_requests' });
   expect((await post('/api/shifts', { ...config, secret: 'ignored?' })).status).toBe(400);
   expect((await post('/api/shifts', { ...config, repositories: ['other/repo'] })).status).toBe(422);
   const started = await post('/api/shifts', config);

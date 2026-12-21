@@ -1,7 +1,15 @@
 import type { Job } from './queue-contract.ts';
 
+export interface AuthorizedPullRequest {
+  repository: string;
+  number: number;
+  baseSha: string;
+  headSha: string;
+}
+
 export interface ShiftConfig {
   repositories: string[];
+  authorizedPullRequests?: AuthorizedPullRequest[];
   durationSeconds: number;
   discoverySeconds: number;
   jobTimeoutSeconds: number;

@@ -25,8 +25,11 @@ const queue = createQueue(root, github, (directory, options) => repairRepository
   return role === 'investigator' ? diagnosis : { edits: [correct] };
 } }));
 try {
-  const shift = createShift(root, queue);
+  let now = Date.now();
+  const resumeClock = { now: () => now, sleep: async (ms: number) => { now += ms; } };
+  const shift = createShift(root, queue, mode === 'shift-resume' ? resumeClock : undefined);
   const result = mode === 'shift-crash' ? await shift.start({ repositories: ['example/one'], durationSeconds: 30,
+    authorizedPullRequests: pulls.map(({ number, baseSha, headSha }) => ({ repository: 'example/one', number, baseSha, headSha })),
     discoverySeconds: 10, jobTimeoutSeconds: 15, maxJobs: 1, maxRetries: 1, maxModelRequests: 3 }) :
     mode === 'shift-resume' ? await shift.resume(id) : await queue.work(Number(id), sha);
   console.log(JSON.stringify(result));

@@ -99,7 +99,7 @@ export function jobDetail(root: string, job: Job): JobDetail {
   const tests = (stage: string) => directory ? jsonArtifact<{ results: TestResult[] }>(join(directory, `${stage}-tests.json`))?.results ?? [] : [];
   const findings = directory ? (['investigator', 'repair_engineer', 'reviewer'] as const).flatMap((role) => {
     const record = jsonArtifact<JobDetail['findings'][number] & { runId: string }>(join(directory, `handoff-${role}.json`));
-    return record?.role === role && record.runId === job.runId ? [{ role, attempt: record.attempt, output: record.output }] : [];
+    return record?.role === role && record.runId === job.runId ? [{ role, attempt: record.attempt, output: record.output, ...(record.sonar ? { sonar: record.sonar } : {}) }] : [];
   }) : [];
   return { job, report, findings, baseline: report?.baseline ?? tests('baseline'), validation: report?.validation ?? tests('validation'),
     diffAvailable: verifiedDiff(root, job) !== null };

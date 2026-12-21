@@ -7,6 +7,10 @@ import { repairRepository } from '../src/external.ts';
 import type { Launch } from '../src/external-tests.ts';
 import { approval, correct, diagnosis, fixtureSpecialist, launch } from './external-child.ts';
 import type { Specialist } from '../src/external-worker.ts';
+import { missingSonar } from '../src/sonar-contract.ts';
+import { shiftStorage } from '../src/shift-state.ts';
+import { writeBrief } from '../src/shift-brief.ts';
+import type { Job } from '../src/queue-contract.ts';
 
 const project = join(import.meta.dirname, '..');
 const roots: string[] = [];
@@ -40,6 +44,37 @@ function fixture() {
   return { root, repository, owner, policyFile, policy };
 }
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
+
+test.each(['current', 'stale', 'unavailable'] as const)('keeps %s Sonar evidence separate from candidate verification', async (status) => {
+  const { owner, policyFile, policy, repository } = fixture();
+  const commit = git(repository, 'rev-parse', 'HEAD');
+  const project = { projectKey: 'fixture_app', branch: 'demo' };
+  writeFileSync(policyFile, JSON.stringify({ ...policy, sonar: project }));
+  const baseline = { ...missingSonar(project, commit), status, analyzedRevision: status === 'current' ? commit : status === 'stale' ? 'a'.repeat(40) : null };
+  const sonar = vi.fn(async () => {
+    if (status === 'unavailable') throw new Error('private transport failure');
+    return baseline;
+  });
+  const specialist = vi.fn<Specialist>(async ({ role, context }) => {
+    expect(JSON.parse(context).sonar).toEqual(status === 'current' ? baseline : undefined);
+    return role === 'investigator' ? diagnosis : role === 'repair_engineer' ? { edits: [correct] } : approval;
+  });
+  const result = await repairRepository(owner, { policyFile }, { launch, specialist, sonar });
+  expect(sonar).toHaveBeenCalledTimes(1);
+  expect(specialist).toHaveBeenCalledTimes(3);
+  expect(result).toMatchObject({ outcome: 'repair_validated', sonar: { baseline, candidate: 'not_analyzed', testVerified: true, qualityGateVerified: false } });
+  expect(readFileSync(join(result.runDir, 'events.jsonl'), 'utf8')).toContain('sonar.baseline.recorded');
+  expect(JSON.parse(readFileSync(join(result.runDir, 'handoff-reviewer.json'), 'utf8')).sonar).toEqual(status === 'current' ? baseline : undefined);
+  const storage = shiftStorage(owner);
+  const state = storage.create({ repositories: ['fixture/app'], durationSeconds: 1, discoverySeconds: 1, jobTimeoutSeconds: 1,
+    maxJobs: 1, maxRetries: 0, maxModelRequests: 0 }, 0);
+  const job: Job = { id: 1, repository: 'fixture/app', repositoryId: 1, number: 1, title: 'Fixture', baseSha: commit, headSha: commit,
+    headRepositoryId: 1, status: 'repaired', current: true, runId: result.runId, outcome: result.outcome, updatedAt: new Date(0).toISOString() };
+  state.jobs.push({ job, attempts: 1, settled: true });
+  expect(writeBrief(owner, storage, state).repositories[0].processed[0].sonar).toEqual(result.sonar);
+  expect(readFileSync(join(storage.path(state.id), 'brief.md'), 'utf8')).toContain(`SonarQube baseline: ${status}`);
+  expect(readFileSync(join(storage.path(state.id), 'brief.md'), 'utf8')).toContain('Candidate: not analyzed');
+});
 
 test('tests the authorized commit and returns an applicable diff without touching the checkout', async () => {
   const { owner, repository, policyFile } = fixture();

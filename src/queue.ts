@@ -9,6 +9,7 @@ import type { GitHub } from './github.ts';
 import type { JobContext, JobStatus, Repository } from './queue-contract.ts';
 import { openQueue } from './queue-store.ts';
 import { readJson } from './recovery.ts';
+import { sonarProject } from './sonar-contract.ts';
 import type { WorkflowControls } from './shift-contract.ts';
 
 export function createQueue(root: string, github: GitHub, repair = repairRepository) {
@@ -33,6 +34,15 @@ export function createQueue(root: string, github: GitHub, repair = repairReposit
       const registered = { ...identity, enabled: true, policy: { ...policy, repository } };
       store.register(registered);
       return registered;
+    }),
+    configureSonar: (input: string, projectKey: string, branch?: string) => store.exclusive(async () => {
+      const repo = store.repository(repositoryName(input));
+      const { sonar: _old, ...policy } = repo.policy;
+      if (projectKey === '--off') {
+        if (branch !== undefined) throw new Error('invalid_sonar_project');
+        store.setPolicy(repo.id, policy);
+      } else store.setPolicy(repo.id, { ...policy, sonar: sonarProject({ projectKey, branch }) });
+      return store.repository(repo.name);
     }),
     setEnabled: (input: string, enabled: boolean) => store.exclusive(async () => {
       const name = repositoryName(input);

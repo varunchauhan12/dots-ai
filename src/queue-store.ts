@@ -57,6 +57,9 @@ export function openQueue(root: string) {
       if (!row) throw new Error('repository_not_registered');
       return asRepository(row);
     },
+    setPolicy(id: number, policy: Repository['policy']) {
+      db.prepare('UPDATE repositories SET policy=? WHERE id=?').run(JSON.stringify(policy), id);
+    },
     setEnabled(name: string, enabled: boolean) {
       if (!db.prepare('UPDATE repositories SET enabled=? WHERE name=?').run(Number(enabled), name).changes) throw new Error('repository_not_registered');
     },

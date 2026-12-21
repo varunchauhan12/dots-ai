@@ -142,7 +142,10 @@ test('dispatches the exact registered head through Omega during a shift without 
     repairRepository(directory, options, { launch, specialist }));
   try {
     await queue.register('example/one', one.policy);
-    const brief = await createShift(root, queue).start({ repositories: ['example/one'], durationSeconds: 10, discoverySeconds: 2,
+    let now = 0;
+    const clock = { now: () => now, sleep: async (ms: number) => { now += ms; } };
+    const brief = await createShift(root, queue, clock).start({ repositories: ['example/one'], durationSeconds: 10, discoverySeconds: 2,
+      authorizedPullRequests: [{ repository: 'example/one', number: 1, baseSha, headSha: one.sha }],
       jobTimeoutSeconds: 8, maxJobs: 1, maxRetries: 0, maxModelRequests: 0 });
     const [record] = brief.repositories[0].processed;
     expect(record.job).toMatchObject({ headSha: one.sha, status: 'healthy' });
@@ -150,9 +153,31 @@ test('dispatches the exact registered head through Omega during a shift without 
     const dir = join(root, '.tywin', record.job.runId!);
     expect(readJson<JobCheckpoint>(join(dir, 'checkpoint.json'))).toMatchObject({ checkpoint: { phase: 'finished' }, shiftId: brief.shiftId });
     expect(readJson<RepairReport>(join(dir, 'report.json'))).toMatchObject({ job: { shiftId: brief.shiftId } });
-    expect(brief.reason).toBe('job_budget_exhausted');
+    expect(brief.reason).toBe('duration_elapsed');
   } finally { queue.close(); }
 }, 15_000);
+
+test('rechecks live base and head inside the queue before starting an authorized shift job', async () => {
+  const root = fixture();
+  const one = repository(root, 'one');
+  const approved = pull(1, one.sha);
+  const moved = { ...approved, baseSha: 'c'.repeat(40) };
+  const openPulls = vi.fn<GitHub['openPulls']>().mockResolvedValueOnce([approved]).mockResolvedValue([moved]);
+  const repair = vi.fn<typeof repairRepository>();
+  const queue = createQueue(root, { ...fakeGithub({}), openPulls }, repair);
+  try {
+    await queue.register('example/one', one.policy);
+    let now = 0;
+    const clock = { now: () => now, sleep: async (ms: number) => { now += ms; } };
+    const brief = await createShift(root, queue, clock).start({ repositories: ['example/one'], durationSeconds: 4, discoverySeconds: 2,
+      authorizedPullRequests: [{ repository: 'example/one', number: 1, baseSha, headSha: one.sha }],
+      jobTimeoutSeconds: 4, maxJobs: 2, maxRetries: 0, maxModelRequests: 0 });
+    expect(repair).not.toHaveBeenCalled();
+    expect(brief.repositories[0].processed).toMatchObject([{ outcome: 'job_no_longer_current', job: { current: false, runId: null } }]);
+    expect(brief.unresolved).toContainEqual(expect.objectContaining({ job: expect.objectContaining({ baseSha: moved.baseSha }), outcome: 'pr_revision_changed' }));
+    expect(openPulls).toHaveBeenCalledTimes(3);
+  } finally { queue.close(); }
+});
 
 test('keeps a result as history if the PR head changes during verification', async () => {
   const root = fixture();
@@ -200,7 +225,8 @@ test('resumes a killed shift under its original run and charges completed specia
     await expect(queue.work(job.id, one.sha)).rejects.toThrow('job_owned_by_shift');
     const resumed = spawnSync(process.execPath, [childScript, 'shift-resume', ready!.shiftId], { cwd: root, encoding: 'utf8', timeout: 12_000 });
     expect(resumed.status, resumed.stderr).toBe(0);
-    expect(JSON.parse(resumed.stdout)).toMatchObject({ shiftId: ready!.shiftId,
+    expect(JSON.parse(resumed.stdout)).toMatchObject({ shiftId: ready!.shiftId, reason: 'duration_elapsed',
+      recovery: [expect.objectContaining({ kind: 'shift.recovered' }), expect.objectContaining({ kind: 'job.recovered' })],
       modelRequests: { observed: 3, budgetCharged: 3, attemptsWithoutCount: 0 },
       repositories: [{ processed: [{ job: { runId: ready!.runId, status: 'repaired' } }] }] });
   } finally { queue.close(); }

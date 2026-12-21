@@ -1,11 +1,12 @@
 import { githubClient } from './github.ts';
 import { createQueue, errorCode } from './queue.ts';
 
-const usage = 'npm run queue -- register <owner/repo> <policy.json> | pause <owner/repo> | enable <owner/repo> | discover [owner/repo] | status | work <job-id> <head-sha>';
+const usage = 'npm run queue -- register <owner/repo> <policy.json> | pause <owner/repo> | enable <owner/repo> | discover [owner/repo] | sonar <owner/repo> <project-key|--off> [branch] | status | work <job-id> <head-sha>';
 
 export async function runQueueCommand(queue: ReturnType<typeof createQueue>, [command, ...args]: string[]) {
     switch (command) {
       case 'register': if (args.length === 2) return { data: await queue.register(args[0], args[1]), exitCode: 0 }; break;
+      case 'sonar': if (args.length === 2 || args.length === 3) return { data: await queue.configureSonar(args[0], args[1], args[2]), exitCode: 0 }; break;
       case 'pause':
       case 'enable': if (args.length === 1) return { data: await queue.setEnabled(args[0], command === 'enable'), exitCode: 0 }; break;
       case 'discover': if (args.length <= 1) {

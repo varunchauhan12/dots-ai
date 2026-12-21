@@ -9,6 +9,8 @@ import { eventStream, eventView, recoveryHistory } from './api-events.ts';
 import { repositoryName } from './github.ts';
 import type { Job, JobStatus } from './queue-contract.ts';
 import { renderBrief } from './shift-brief.ts';
+import { NOTIFICATIONS_FILE, notificationStatus, notificationView } from './notify.ts';
+import type { NotificationChannelStatus, ShiftNotifications } from './notify-contract.ts';
 import type { MorningBrief } from './shift-brief.ts';
 import { shiftConfig } from './shift-state.ts';
 import type { createShift } from './shift.ts';
@@ -29,10 +31,10 @@ function numberId(value: string, error: string) {
 }
 
 const badRequests = new Set(['invalid_json', 'invalid_job_id', 'invalid_repository_id', 'invalid_job_status', 'invalid_shift_id',
-  'invalid_shift_config', 'invalid_shift_repositories', 'invalid_shift_limits', 'invalid_registration', 'invalid_github_repository',
+  'invalid_shift_config', 'invalid_shift_repositories', 'invalid_shift_limits', 'invalid_shift_authorized_pull_requests', 'invalid_registration', 'invalid_github_repository',
   'invalid_event_cursor', 'invalid_brief_format']);
 const conflicts = new Set(['queue_busy', 'shift_scheduler_busy', 'repository_already_registered', 'shift_already_ended', 'event_cursor_expired']);
-const invalidPolicies = new Set(['invalid_external_policy', 'invalid_model_limits', 'invalid_test_timeout', 'authorization_must_name_git_root',
+const invalidPolicies = new Set(['invalid_external_policy', 'invalid_sonar_project', 'invalid_model_limits', 'invalid_test_timeout', 'authorization_must_name_git_root',
   'unauthorized_repository', 'github_origin_mismatch', 'unsupported_github_origin', 'git_command_failed', 'invalid_commit', 'shift_repository_not_registered']);
 const missing = new Set(['job_not_found', 'repository_not_found', 'shift_not_found', 'artifact_not_found', 'policy_not_found']);
 
@@ -60,8 +62,11 @@ export function createApi(options: {
   queue: Pick<ReturnType<typeof createQueue>, 'status' | 'register' | 'setEnabled'>;
   shift: Pick<ReturnType<typeof createShift>, 'start' | 'resume' | 'stop'>;
   pollMs?: number;
+  /** Configuration status only; destinations and credentials never reach this layer. */
+  notifications?: NotificationChannelStatus[];
 }) {
   const { token, policies, queue, shift } = options;
+  const notifications = options.notifications ?? notificationStatus();
   validateApiToken(token);
   const root = realpathSync(options.root);
   const tokenHash = digest(token);
@@ -181,11 +186,10 @@ export function createApi(options: {
     return stream(c.req.raw, join(directory, 'events.jsonl'), { job: row });
   });
 
+  api.get('/api/notifications', (c) => c.json(notifications));
   api.get('/api/shifts', (c) => c.json(shiftHistory(root).map(view)));
   api.post('/api/shifts', async (c) => {
-    const body = await parseBody(c.req.raw);
-    const config = shiftConfig(body);
-    if (Object.keys(body).some((key) => !Object.hasOwn(config, key))) throw new Error('invalid_shift_config');
+    const config = shiftConfig(await parseBody(c.req.raw));
     return c.json(await background((accepted) => shift.start(config, accepted)), 202);
   });
   api.get('/api/shifts/:id', (c) => c.json(view(shiftState(root, c.req.param('id')))));
@@ -207,6 +211,10 @@ export function createApi(options: {
   api.get('/api/shifts/:id/events', (c) => {
     const state = shiftState(root, c.req.param('id'));
     return stream(c.req.raw, join(shiftDirectory(root, state.id), 'events.jsonl'), { shiftId: state.id });
+  });
+  api.get('/api/shifts/:id/notifications', (c) => {
+    const { id } = shiftState(root, c.req.param('id'));
+    return c.json(notificationView(id, jsonArtifact<ShiftNotifications>(join(shiftDirectory(root, id), NOTIFICATIONS_FILE))));
   });
   api.get('/api/shifts/:id/brief', (c) => {
     const { id } = shiftState(root, c.req.param('id'));

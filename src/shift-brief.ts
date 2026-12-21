@@ -3,7 +3,10 @@ import { join } from 'node:path';
 import { atomicJson, readJson, validRunId } from './recovery.ts';
 import type { TestResult } from './external-tests.ts';
 import type { RepairReport } from './queue-contract.ts';
+import { sonarSummary } from './sonar-contract.ts';
+import type { SonarEvidence } from './sonar-contract.ts';
 import type { ShiftEvent, ShiftState } from './shift-contract.ts';
+import { revisionRejection } from './shift-state.ts';
 import type { ShiftStorage } from './shift-state.ts';
 
 function optional<T>(path: string) { return existsSync(path) ? readJson<T>(path) : undefined; }
@@ -29,12 +32,12 @@ export function writeBrief(root: string, storage: ShiftStorage, state: ShiftStat
       const tests = (stage: string) => dir ? optional<{ results: TestResult[] }>(join(dir, `${stage}-tests.json`))?.results ?? [] : [];
       const findings = dir ? ['investigator', 'repair_engineer', 'reviewer'].flatMap((role) => {
         const name = `handoff-${role}.json`;
-        const artifact = optional<{ output: unknown }>(join(dir, name));
-        return artifact ? [{ role, artifact: `../../${runId}/${name}`, output: artifact.output }] : [];
+        const artifact = optional<{ output: unknown; sonar?: SonarEvidence }>(join(dir, name));
+        return artifact ? [{ role, artifact: `../../${runId}/${name}`, output: artifact.output, ...(artifact.sonar ? { sonar: artifact.sonar } : {}) }] : [];
       }) : [];
       const diff = dir && report?.diff === 'repair.diff' && entry.job.status === 'repaired' && entry.job.current && existsSync(join(dir, 'repair.diff'))
         ? `../../${runId}/repair.diff` : null;
-      return { ...entry, baseline: report?.baseline ?? tests('baseline'), validation: report?.validation ?? tests('validation'), findings, diff };
+      return { ...entry, baseline: report?.baseline ?? tests('baseline'), validation: report?.validation ?? tests('validation'), findings, diff, ...(report?.sonar ? { sonar: report.sonar } : {}) };
     }),
   }));
   const brief = { schemaVersion: 1, shiftId: state.id, startedAt: new Date(state.startedAt).toISOString(),
@@ -42,8 +45,12 @@ export function writeBrief(root: string, storage: ShiftStorage, state: ShiftStat
     timing: { executionMs: state.executionMs, idleMs: state.idleMs, downtimeMs: state.downtimeMs },
     unresolved: repositories.flatMap(({ discovered, processed }) => {
       const attempted = new Map(processed.map((entry) => [entry.job.id, entry]));
-      return [...discovered.filter((job) => !attempted.has(job.id) && !['healthy', 'repaired'].includes(job.status))
-        .map((job) => ({ job, outcome: job.outcome ?? 'not_processed' })),
+      return [...discovered.flatMap((job) => {
+        if (attempted.has(job.id)) return [];
+        const rejection = revisionRejection(state.config, job);
+        if (!rejection && ['healthy', 'repaired'].includes(job.status)) return [];
+        return [{ job, outcome: rejection ?? job.outcome ?? 'not_processed' }];
+      }),
       ...processed.filter(({ job, settled }) => !settled || !job.current || !['healthy', 'repaired'].includes(job.status))
         .map((entry) => ({ job: entry.job, outcome: entry.outcome ?? 'unfinished' }))];
     }),
@@ -74,6 +81,12 @@ export function renderBrief(brief: MorningBrief): string {
         const output = finding.output as { rootCause?: string; findings?: string[]; edits?: unknown[] } | null;
         const summary = output?.rootCause ?? output?.findings?.join('; ') ?? (output?.edits ? `${output.edits.length} proposed edits` : 'see artifact');
         markdown.push(`  - [${finding.role}](${finding.artifact}): ${escape(summary)}`);
+      }
+      if (entry.sonar) {
+        markdown.push(`  - ${escape(sonarSummary(entry.sonar))}`);
+        for (const finding of entry.sonar.baseline.findings) {
+          markdown.push(`    - ${escape(finding.rule)} · ${escape(finding.path)}${finding.line ? `:${finding.line}` : ''}: ${escape(finding.message)}`);
+        }
       }
       if (entry.diff) markdown.push(`  - [Verified, unapplied repair](${entry.diff})`);
     }

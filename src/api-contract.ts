@@ -6,6 +6,10 @@ import type { SavedCheckpoint } from './recovery.ts';
 import type { MorningBrief } from './shift-brief.ts';
 import type { EventFields, ShiftConfig, ShiftState } from './shift-contract.ts';
 
+import type { SonarEvidence } from './sonar-contract.ts';
+
+export type { SonarEvidence, SonarFinding, SonarProject, SonarVerification } from './sonar-contract.ts';
+export type { DeliveryAttempt, DeliveryRecord, DeliveryStatus, NotificationChannelStatus, ShiftNotificationView } from './notify-contract.ts';
 export type { Job, JobStatus, MorningBrief, Repository, ShiftConfig, TestResult };
 export interface RegisterRepository { repository: string; policyId: string }
 export interface ShiftView {
@@ -18,7 +22,7 @@ export interface ApiError { error: string }
 export interface JobDetail {
   job: Job;
   report: Omit<RepairReport, 'repository'> | null;
-  findings: { role: Role; attempt: number; output: Diagnosis | { edits: Edit[] } | Review }[];
+  findings: { role: Role; attempt: number; output: Diagnosis | { edits: Edit[] } | Review; sonar?: SonarEvidence }[];
   baseline: TestResult[];
   validation: TestResult[];
   diffAvailable: boolean;

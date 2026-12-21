@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { appendFileSync, existsSync, lstatSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { repositoryName } from './github.ts';
+import { commitSha, repositoryName } from './github.ts';
 import { atomicJson, readJson } from './recovery.ts';
 import type { Job } from './queue-contract.ts';
-import type { EventFields, ShiftConfig, ShiftEvent, ShiftState } from './shift-contract.ts';
+import type { AuthorizedPullRequest, EventFields, ShiftConfig, ShiftEvent, ShiftState } from './shift-contract.ts';
 
 export function shiftConfig(value: unknown): ShiftConfig {
   if (!value || typeof value !== 'object') throw new Error('invalid_shift_config');
@@ -19,7 +19,40 @@ export function shiftConfig(value: unknown): ShiftConfig {
     if (!Number.isSafeInteger(count) || count < min || count > max) throw new Error('invalid_shift_limits');
     return [key, count];
   });
-  return { ...Object.fromEntries(numbers), repositories: [...new Set(config.repositories.map(repositoryName))] } as ShiftConfig;
+  const repositories = [...new Set(config.repositories.map(repositoryName))];
+  if (Object.keys(config).some((key) => !Object.hasOwn(limits, key) && key !== 'repositories' && key !== 'authorizedPullRequests')) {
+    throw new Error('invalid_shift_config');
+  }
+  const result = { ...Object.fromEntries(numbers), repositories } as ShiftConfig;
+  if (Object.hasOwn(config, 'authorizedPullRequests')) {
+    result.authorizedPullRequests = authorizedPullRequests(config.authorizedPullRequests, repositories);
+  }
+  return result;
+}
+
+function authorizedPullRequests(value: unknown, repositories: string[]): AuthorizedPullRequest[] {
+  const invalid = () => new Error('invalid_shift_authorized_pull_requests');
+  if (!Array.isArray(value) || value.length > 1_000) throw invalid();
+  const seen = new Set<string>();
+  return value.map((entry: Partial<AuthorizedPullRequest> | null) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry) || Object.keys(entry).length !== 4) throw invalid();
+    const { repository: name, number, baseSha, headSha } = entry;
+    if (typeof name !== 'string' || typeof number !== 'number' || !Number.isSafeInteger(number) || number < 1 ||
+        typeof baseSha !== 'string' || !commitSha.test(baseSha) || typeof headSha !== 'string' || !commitSha.test(headSha)) throw invalid();
+    const repository = repositoryName(name);
+    const key = `${repository}#${number}`;
+    if (!repositories.includes(repository) || seen.has(key)) throw invalid();
+    seen.add(key);
+    return { repository, number, baseSha, headSha };
+  });
+}
+
+export function revisionRejection(config: ShiftConfig, job: Job) {
+  if (job.headRepositoryId !== job.repositoryId) return 'untrusted_pr_head';
+  if (config.authorizedPullRequests === undefined) return;
+  const entry = config.authorizedPullRequests.find(({ repository, number }) => repository === job.repository && number === job.number);
+  if (!entry) return 'pr_not_authorized';
+  if (entry.baseSha !== job.baseSha || entry.headSha !== job.headSha) return 'pr_revision_changed';
 }
 
 export function shiftStorage(root: string) {
