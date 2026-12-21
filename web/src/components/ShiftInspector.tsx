@@ -59,8 +59,22 @@ export function ShiftInspector({ view, recovery, onClose }: { view: ShiftView; r
               ['Job timeout', duration(state.config.jobTimeoutSeconds * 1000)],
               ['Max jobs / retries', `${state.config.maxJobs} / ${state.config.maxRetries}`],
               ['Model request ceiling', state.config.maxModelRequests],
+              ['PR authorization', state.config.authorizedPullRequests === undefined ? 'Any current same-repository revision (not pinned)'
+                : state.config.authorizedPullRequests.length === 0 ? 'Monitoring only (no revision authorized)'
+                : `${state.config.authorizedPullRequests.length} exact revision(s)`],
             ]} />
           </div>
+          {!!state.config.authorizedPullRequests?.length && (
+            <ul className="mt-3 divide-y divide-line rounded-md border border-line" aria-label="Authorized revisions">
+              {state.config.authorizedPullRequests.map((entry) => (
+                <li key={`${entry.repository}#${entry.number}`} className="px-3 py-2 font-mono text-2xs text-ink-2">
+                  <span className="text-ink">{entry.repository}#{entry.number}</span>
+                  <span className="block text-ink-3">base <span title={entry.baseSha}>{entry.baseSha}</span></span>
+                  <span className="block text-ink-3">head <span title={entry.headSha}>{entry.headSha}</span></span>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <section>

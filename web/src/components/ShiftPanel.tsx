@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api/client.ts';
 import type { ExecutionEvent, Repository, ShiftView } from '../api/types.ts';
-import { duration, relative, shortId } from '../lib/format.ts';
+import { dateTime, duration, relative, shortId } from '../lib/format.ts';
 import { explain } from '../lib/messages.ts';
 import { summarizeShift } from '../lib/shift.ts';
 import { Dialog } from './Dialog.tsx';
@@ -18,7 +18,7 @@ export function ShiftPanel({ view, recovery, repositories, onChanged }: {
   repositories: Repository[];
   onChanged: () => void;
 }) {
-  const [dialog, setDialog] = useState<'start' | 'stop' | 'inspect' | null>(null);
+  const [dialog, setDialog] = useState<'start' | 'stop' | 'resume' | 'inspect' | null>(null);
   const [busy, setBusy] = useState<'stop' | 'resume' | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -60,6 +60,24 @@ export function ShiftPanel({ view, recovery, repositories, onChanged }: {
             Tywin records a cooperative stop. The scheduler finishes its current step and then ends the shift; a command already
             in flight is not killed. An unfinished shift can be resumed later under its original deadline and budgets.
           </p>
+          {failure && <p className="mt-3 text-xs text-bad" role="alert">{failure}</p>}
+        </Dialog>
+      )}
+      {dialog === 'resume' && view && (
+        <Dialog title="Resume this shift?" onClose={() => setDialog(null)} busy={busy === 'resume'}
+          footer={<>
+            <Button variant="ghost" onClick={() => setDialog(null)} disabled={busy === 'resume'}>Cancel</Button>
+            <Button variant="primary" icon={<RotateCcw className="size-3.5" />} busy={busy === 'resume'} onClick={() => act('resume')}>Resume shift</Button>
+          </>}>
+          <div className="space-y-3 text-[13px] leading-relaxed text-ink-2">
+            {view.stopRequested ? (
+              <p>A stop request is recorded for this shift. Resuming lets this server take the scheduler lock, honor the stop, record the end reason and publish the morning brief. No new repair job starts.</p>
+            ) : (
+              <p>This server takes the scheduler lock and continues the same shift under its original deadline ({dateTime(view.persisted.deadline)}) and budgets.
+                Authorized work can launch Tirion specialists and consume up to {view.budget.remaining} more model request{view.budget.remaining === 1 ? '' : 's'}.</p>
+            )}
+            <p className="text-xs text-ink-3">If another local process still owns the scheduler lock, the API refuses with shift_scheduler_busy and nothing is resumed. Interrupted work keeps its run ID; completed attempts are not replayed.</p>
+          </div>
           {failure && <p className="mt-3 text-xs text-bad" role="alert">{failure}</p>}
         </Dialog>
       )}
@@ -105,7 +123,7 @@ export function ShiftPanel({ view, recovery, repositories, onChanged }: {
           <Button variant="ghost" icon={<Eye className="size-3.5" />} onClick={() => setDialog('inspect')}>Inspect</Button>
           {summary.canStop && <Button variant="danger" icon={<Square className="size-3.5" />} onClick={() => { setFailure(null); setDialog('stop'); }}>Stop</Button>}
           {summary.canResume && (
-            <Button icon={<RotateCcw className="size-3.5" />} busy={busy === 'resume'} onClick={() => act('resume')}>Resume</Button>
+            <Button icon={<RotateCcw className="size-3.5" />} onClick={() => { setFailure(null); setDialog('resume'); }}>Resume</Button>
           )}
           {startButton}
         </div>

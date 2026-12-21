@@ -176,7 +176,19 @@ export function MorningBrief() {
                 <Stat label="Recovery events" value={data.recovery.length} hint="Interruptions and recoveries" />
               </div>
               <div className="grid gap-6 border-t border-line px-6 py-5 md:grid-cols-2">
-                <div><Label>Time accounting</Label><div className="mt-3"><TimingBar executionMs={data.timing.executionMs} idleMs={data.timing.idleMs} downtimeMs={data.timing.downtimeMs} /></div></div>
+                <div>
+                  <Label>Time accounting</Label>
+                  <div className="mt-3"><TimingBar executionMs={data.timing.executionMs} idleMs={data.timing.idleMs} downtimeMs={data.timing.downtimeMs} /></div>
+                  <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs" aria-label="Duration evidence">
+                    <dt className="text-ink-3">Wall clock</dt>
+                    <dd className="tabular text-ink-2">{data.endedAt ? duration(Date.parse(data.endedAt) - Date.parse(data.startedAt)) : 'Not ended'}</dd>
+                    <dt className="text-ink-3">Scheduler runtime</dt>
+                    <dd className="tabular text-ink-2">{duration(data.timing.executionMs + data.timing.idleMs)} <span className="text-ink-4">(execution + idle)</span></dd>
+                    <dt className="text-ink-3">Configured window</dt>
+                    <dd className="tabular text-ink-2">{shift ? duration(shift.persisted.config.durationSeconds * 1000) : '—'}</dd>
+                  </dl>
+                  <p className="mt-2 text-2xs text-ink-4">Persisted by the scheduler. Downtime is time between the last recorded heartbeat and a resume.</p>
+                </div>
                 <div>
                   <Label>Model requests</Label>
                   <p className="mt-3 text-[13px] text-ink-2">

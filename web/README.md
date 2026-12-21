@@ -61,13 +61,17 @@ To run the two processes separately, start `npm run api` in the repository root 
 | Mission Control | `GET /shifts`, `/repositories`, `/jobs`, shift SSE, `POST /shifts`, `/stop`, `/resume` |
 | Repositories | `GET /repositories`, `POST /repositories` (alias registration), `/enable`, `/pause`, latest SonarQube evidence via `GET /jobs/:id` |
 | Pull Requests | `GET /jobs` with repository and status filters, current or historical |
-| Repair Review | `GET /jobs/:id`, `/jobs/:id/diff`, findings, before/after tests, SonarQube evidence |
+| Repair Review | `GET /jobs/:id`, `/jobs/:id/diff`, findings, before/after tests, SonarQube evidence, `GET /jobs/:id/publication` (read-only, when the API serves it) |
 | Agent Activity | shift or job SSE, formatted into timestamped lines |
 | Time Machine | `GET /jobs/:id/checkpoints`, `/jobs/:id/recovery`, `/shifts/:id/recovery` |
 | Morning Brief | `GET /shifts/:id/brief` (JSON view, JSON and Markdown downloads), `GET /shifts/:id/notifications` |
 | Settings | Connection status, `GET /notifications` (read-only), repository enable/pause; everything else is server configuration |
 
-The console does not apply patches, merge, push or run commands. Repair Review can display publication eligibility, commit and check status, and the merge outcome. The separate [human-approved publication API](../docs/local-api.md#human-approved-publication) accepts write approvals only from a direct operator client, never through the browser proxy.
+The console does not apply patches, merge, push or run commands. Repair Review shows publication and merge state from `GET /api/jobs/:id/publication`: eligibility, the exact revision and patch SHA-256 an approval would bind (the digest is recomputed in the browser from the diff on screen and compared), required CI and SonarQube checks, and the recorded publish and merge outcomes. It offers no publish or merge button. The [human-approved publication API](../docs/local-api.md#human-approved-publication) accepts write approvals only from a direct operator client with the separate `X-Tywin-Approval` secret, which this proxy never forwards; the API also refuses any write that carries an `Origin` or `Sec-Fetch-Site` header. Operator commands: [docs/operator-publication.md](../docs/operator-publication.md). When publication is not configured on the API (`503 publication_disabled`), Repair Review says so; an API without the routes (`404 not_found`) is shown as not available.
+
+## Shift authorization
+
+Start shift defaults to **exact revisions**: pick current, same-repository pull requests and the console sends `authorizedPullRequests` with their full base and head SHAs. Nothing selected is a monitoring-only shift. If a pinned PR moves, the scheduler records `pr.revision_rejected` (`pr_revision_changed`) and does not run it. **Any current revision** omits the field and is labelled as unpinned. Resume asks for confirmation, because it continues paid work under the original budget.
 
 ## How the console presents evidence
 

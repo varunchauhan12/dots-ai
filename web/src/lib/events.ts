@@ -3,6 +3,7 @@
  * scheduler and specialist events, not shell output; the terminal says so in its header.
  */
 import type { ExecutionEvent } from '../api/types.ts';
+import { REJECTION_LABELS } from './authorization.ts';
 
 export type EventCategory = 'scheduler' | 'specialist' | 'workflow' | 'checkpoint' | 'model' | 'recovery' | 'result' | 'other';
 export type Tone = 'neutral' | 'muted' | 'accent' | 'success' | 'danger' | 'info';
@@ -37,8 +38,8 @@ export function categorize(event: ExecutionEvent): EventCategory {
   if (kind.startsWith('workflow.')) return 'workflow';
   if (kind.startsWith('agent.') || kind.includes('tirion')) return 'specialist';
   if (kind.startsWith('model.')) return 'model';
-  if (kind.startsWith('shift.') || kind.startsWith('discovery.') || kind.startsWith('job.') || kind.endsWith('.discovered')) return 'scheduler';
-  if (kind.endsWith('.result') || kind.startsWith('contract.') || kind.startsWith('promotion.')) return 'result';
+  if (kind.startsWith('shift.') || kind.startsWith('discovery.') || kind.startsWith('job.') || kind.startsWith('pr.') || kind.endsWith('.discovered')) return 'scheduler';
+  if (kind.endsWith('.result') || kind.startsWith('contract.') || kind.startsWith('promotion.') || kind.startsWith('sonar.')) return 'result';
   return 'other';
 }
 
@@ -67,6 +68,14 @@ const short = (value: unknown) => {
   return start < 0 ? text : text.slice(start, start + 8);
 };
 
+/** ` · base 1234abcd → head 5678ef90` when the event carries revision SHAs. */
+function revision(get: (key: string) => string | number | null): string {
+  const base = get('baseSha');
+  const head = get('headSha');
+  if (base == null && head == null) return '';
+  return ` · base ${clean(base, 40).slice(0, 8) || '?'} → head ${clean(head, 40).slice(0, 8) || '?'}`;
+}
+
 function field(event: ExecutionEvent, key: string): string | number | null {
   const value = event.data[key];
   return value === undefined ? null : value;
@@ -84,7 +93,19 @@ export function describe(event: ExecutionEvent): { text: string; tone: Tone } {
       return get('error') != null
         ? { text: `Discovery failed · ${clean(get('error'))}`, tone: 'danger' }
         : { text: `Discovery · ${clean(get('open'))} open pull request(s)`, tone: 'neutral' };
-    case 'pr.discovered': return { text: 'Pull request revision discovered', tone: 'neutral' };
+    case 'pr.discovered': return { text: `Pull request revision discovered${revision(get)}`, tone: 'neutral' };
+    case 'pr.changed':
+      return { text: `Pull request revision changed${revision(get)}${get('current') === 0 ? ' · no longer current' : ''}`, tone: 'neutral' };
+    case 'pr.revision_rejected': {
+      const outcome = clean(get('outcome'));
+      return { text: `Revision not run · ${REJECTION_LABELS[outcome] ?? outcome}${revision(get)}`, tone: 'danger' };
+    }
+    case 'sonar.baseline.recorded': {
+      const gate = get('gate') != null ? ` · gate ${clean(get('gate'))}` : '';
+      const findings = get('findingsCount') != null ? ` · ${clean(get('findingsCount'))} finding(s)` : '';
+      return { text: `SonarQube baseline ${clean(get('status'))}${gate}${findings}`, tone: get('status') === 'current' ? 'neutral' : 'muted' };
+    }
+    case 'sonar.candidate.not_analyzed': return { text: 'SonarQube did not analyze the repaired candidate · test-verified only', tone: 'muted' };
     case 'job.claimed': return { text: 'Job claimed by the queue worker', tone: 'neutral' };
     case 'job.started': return { text: `Job started · attempt ${clean(get('attempt'))}`, tone: 'neutral' };
     case 'job.recovered': return { text: `Job resumed · attempt ${clean(get('attempt'))}`, tone: 'accent' };

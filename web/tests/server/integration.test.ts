@@ -65,6 +65,30 @@ describe('console client → proxy → real Tywin API', () => {
     await expect(api.brief(shiftId, 'acme/other')).rejects.toMatchObject({ status: 404, code: 'repository_not_found' });
   });
 
+  it('validates exact revision authorization in the real shift config parser', async () => {
+    const config = { repositories: ['acme/stockroom'], durationSeconds: 60, discoverySeconds: 30, jobTimeoutSeconds: 30, maxJobs: 1, maxRetries: 0, maxModelRequests: 0 };
+    const entry = { repository: 'acme/stockroom', number: 12, baseSha: 'a'.repeat(40), headSha: 'b'.repeat(40) };
+    await expect(api.startShift({ ...config, authorizedPullRequests: [entry] })).rejects.toMatchObject({ status: 409, code: 'shift_scheduler_busy' });
+    expect(JSON.parse(backend.calls.at(-1)!.slice('start:'.length))).toEqual({ ...config, authorizedPullRequests: [entry] });
+    await expect(api.startShift({ ...config, authorizedPullRequests: [{ ...entry, headSha: 'b'.repeat(39) }] }))
+      .rejects.toMatchObject({ status: 400, code: 'invalid_shift_authorized_pull_requests' });
+    await expect(api.startShift({ ...config, authorizedPullRequests: [{ ...entry, repository: 'acme/other' }] }))
+      .rejects.toMatchObject({ status: 400, code: 'invalid_shift_authorized_pull_requests' });
+    await expect(api.startShift({ ...config, authorizedPullRequests: [entry, entry] }))
+      .rejects.toMatchObject({ status: 400, code: 'invalid_shift_authorized_pull_requests' });
+  });
+
+  it('serves brief timing that matches the persisted shift state', async () => {
+    const brief = await api.brief(shiftId);
+    const [view] = await api.shifts();
+    expect(brief.timing).toEqual({ executionMs: view!.persisted.executionMs, idleMs: view!.persisted.idleMs, downtimeMs: view!.persisted.downtimeMs });
+    expect(brief.modelRequests).toMatchObject({ observed: view!.persisted.observedRequests, budgetCharged: view!.persisted.reservedRequests });
+  });
+
+  it('reports publication as disabled when the API has no publication configuration', async () => {
+    await expect(api.publication(1)).rejects.toMatchObject({ status: 503, code: 'publication_disabled' });
+  });
+
   it('maps API validation errors for registration', async () => {
     await expect(api.registerRepository('acme/stock', 'missing')).rejects.toMatchObject({ code: 'policy_not_found' });
     await expect(api.registerRepository('acme/stock', '../escape')).rejects.toMatchObject({ code: 'invalid_registration' });

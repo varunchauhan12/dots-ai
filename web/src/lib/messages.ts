@@ -33,6 +33,7 @@ const MESSAGES: Record<string, string> = {
   invalid_shift_repositories: 'Choose between 1 and 100 repositories.',
   invalid_shift_limits: 'One of the shift limits is outside the allowed range.',
   invalid_shift_config: 'The shift configuration is invalid.',
+  invalid_shift_authorized_pull_requests: 'The authorized pull request list is invalid. Each entry needs a shift repository, a PR number and full base and head SHAs, without duplicates.',
   shift_repository_not_registered: 'Every shift repository must be registered first.',
   shift_not_found: 'This shift does not exist.',
   job_not_found: 'This job does not exist.',
