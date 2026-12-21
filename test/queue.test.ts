@@ -11,6 +11,7 @@ import { githubClient } from '../src/github.ts';
 import type { GitHub } from '../src/github.ts';
 import type { JobCheckpoint, PullRequest, RepairReport, SpecialistEvent } from '../src/queue-contract.ts';
 import { readJson } from '../src/recovery.ts';
+import { verifyPublicationArtifact } from '../src/publication-artifact.ts';
 import { launch } from './external-child.ts';
 
 const project = join(import.meta.dirname, '..');
@@ -260,6 +261,16 @@ test('recovers a killed queue worker under the same Omega run without replaying 
     expect(resumed.status, resumed.stderr).toBe(0);
     expect(JSON.parse(resumed.stdout)).toMatchObject({ status: 'repaired', runId: ready!.runId });
     const dir = join(root, '.tywin', ready!.runId);
+    const report = readJson<RepairReport>(join(dir, 'report.json'));
+    const pinned = readJson<{ job: RepairReport['job']; commit: string; revision: string; workflowVersion: number }>(join(dir, 'external.json'));
+    expect(pinned).toMatchObject({ workflowVersion: 2, commit: job.headSha, revision: job.headSha, job: report.job });
+    expect(readJson<JobCheckpoint>(join(dir, 'checkpoint.json'))).toMatchObject({ ...report.job, runId: ready!.runId,
+      checkpoint: { phase: 'finished' }, terminal: { status: 'succeeded', outcome: 'repair_validated' } });
+    expect(readJson<unknown>(join(dir, 'run.json'))).toMatchObject({ version: 2, runId: ready!.runId, originalWorkflowRunId: report.originalWorkflowRunId });
+    const saved = queue.snapshot();
+    expect(verifyPublicationArtifact(root, saved.jobs[0], saved.repositories[0]).changes).toEqual([
+      { path: 'src/value.ts', contents: Buffer.from('export const width = 3;\n').toString('base64') },
+    ]);
     expect(readJson<JobCheckpoint>(join(dir, 'checkpoint.json'))).toMatchObject({ jobId: job.id, prNumber: 1, githubRepository: 'example/one' });
     expect(readJson<RepairReport>(join(dir, 'report.json'))).toMatchObject({ job: { headSha: one.sha }, diff: 'repair.diff' });
     const events = readFileSync(join(dir, 'events.jsonl'), 'utf8').trim().split('\n').map((row) => JSON.parse(row) as SpecialistEvent);

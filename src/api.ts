@@ -12,6 +12,9 @@ import { renderBrief } from './shift-brief.ts';
 import { NOTIFICATIONS_FILE, notificationStatus, notificationView } from './notify.ts';
 import type { NotificationChannelStatus, ShiftNotifications } from './notify-contract.ts';
 import type { MorningBrief } from './shift-brief.ts';
+import { parsePublicationApproval, publicationProblem } from './publication.ts';
+import type { createPublication } from './publication.ts';
+import type { PublicationCode } from './publication-contract.ts';
 import { shiftConfig } from './shift-state.ts';
 import type { createShift } from './shift.ts';
 import type { createQueue } from './queue.ts';
@@ -38,6 +41,14 @@ const invalidPolicies = new Set(['invalid_external_policy', 'invalid_sonar_proje
   'unauthorized_repository', 'github_origin_mismatch', 'unsupported_github_origin', 'git_command_failed', 'invalid_commit', 'shift_repository_not_registered']);
 const missing = new Set(['job_not_found', 'repository_not_found', 'shift_not_found', 'artifact_not_found', 'policy_not_found']);
 
+const approvalResponses = {
+  publication_disabled: 503, approval_required: 403, invalid_approval: 400, approval_mismatch: 409,
+  repair_not_verified: 422, repair_artifact_invalid: 422, revision_stale: 409, repository_not_authorized: 403,
+  already_attempted: 409, checks_pending: 409, checks_failed: 409, checks_unavailable: 409, checks_stale: 409,
+  branch_protection_blocked: 409, publication_not_confirmed: 409, github_unavailable: 502,
+  github_write_rejected: 502, github_write_uncertain: 502,
+} as const;
+
 function failure(error: Error) {
   const code = error.message;
   if (badRequests.has(code)) return [code, 400] as const;
@@ -62,10 +73,11 @@ export function createApi(options: {
   queue: Pick<ReturnType<typeof createQueue>, 'status' | 'register' | 'setEnabled'>;
   shift: Pick<ReturnType<typeof createShift>, 'start' | 'resume' | 'stop'>;
   pollMs?: number;
+  publication?: Pick<ReturnType<typeof createPublication>, 'view' | 'execute' | 'authorize'>;
   /** Configuration status only; destinations and credentials never reach this layer. */
   notifications?: NotificationChannelStatus[];
 }) {
-  const { token, policies, queue, shift } = options;
+  const { token, policies, queue, shift, publication } = options;
   const notifications = options.notifications ?? notificationStatus();
   validateApiToken(token);
   const root = realpathSync(options.root);
@@ -88,6 +100,10 @@ export function createApi(options: {
   });
   api.use('*', bodyLimit({ maxSize: 32 * 1024, onError: (c) => c.json({ error: 'body_too_large' }, 413) }));
   api.onError((error, c) => {
+    if (Object.hasOwn(approvalResponses, error.message)) {
+      const code = error.message as PublicationCode;
+      return c.json(publicationProblem(code), approvalResponses[code]);
+    }
     const [code, status] = failure(error);
     return c.json({ error: code }, status);
   });
@@ -167,6 +183,21 @@ export function createApi(options: {
     return c.json((await queue.status()).jobs.filter((item) => (!name || item.repository === name) && (!status || item.status === status)));
   });
   api.get('/api/jobs/:id', async (c) => c.json(jobDetail(root, await job(c.req.param('id')))));
+  api.get('/api/jobs/:id/publication', async (c) => {
+    if (!publication) throw new Error('publication_disabled');
+    return c.json(await publication.view(numberId(c.req.param('id'), 'invalid_job_id')));
+  });
+  for (const action of ['publish', 'merge'] as const) {
+    api.post(`/api/jobs/:id/publication/${action}`, async (c) => {
+      if (!publication) throw new Error('publication_disabled');
+      // The browser proxy never forwards this header. Even same-origin browser calls may not authorize a GitHub write.
+      if (c.req.header('origin') !== undefined || c.req.header('sec-fetch-site') !== undefined ||
+          !publication.authorize(c.req.header('x-tywin-approval'))) throw new Error('approval_required');
+      const approval = parsePublicationApproval(action, await parseBody(c.req.raw));
+      const operation = await publication.execute(numberId(c.req.param('id'), 'invalid_job_id'), approval);
+      return operation.problem ? c.json({ ...operation.problem, operation }, approvalResponses[operation.problem.error]) : c.json(operation, 201);
+    });
+  }
   api.get('/api/jobs/:id/checkpoints', async (c) => c.json(checkpoints(root, await job(c.req.param('id')))));
   api.get('/api/jobs/:id/diff', async (c) => {
     const patch = verifiedDiff(root, await job(c.req.param('id')));

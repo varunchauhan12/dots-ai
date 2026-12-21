@@ -67,7 +67,7 @@ To run the two processes separately, start `npm run api` in the repository root 
 | Morning Brief | `GET /shifts/:id/brief` (JSON view, JSON and Markdown downloads), `GET /shifts/:id/notifications` |
 | Settings | Connection status, `GET /notifications` (read-only), repository enable/pause; everything else is server configuration |
 
-The console does not apply patches, merge, push or run commands, because the API does not offer those actions.
+The console does not apply patches, merge, push or run commands. Repair Review can display publication eligibility, commit and check status, and the merge outcome. The separate [human-approved publication API](../docs/local-api.md#human-approved-publication) accepts write approvals only from a direct operator client, never through the browser proxy.
 
 ## How the console presents evidence
 

@@ -58,6 +58,8 @@ export function createQueue(root: string, github: GitHub, repair = repairReposit
       }
       return results;
     }),
+    // Publication reads the existing queue without reconciling claims or taking the worker lock.
+    snapshot: () => ({ repositories: store.repositories(), jobs: store.jobs() }),
     async status() {
       try { await store.exclusive(async () => store.interruptAbandoned()); }
       catch (error) { if (errorCode(error) !== 'queue_busy') throw error; }

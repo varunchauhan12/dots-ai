@@ -22,6 +22,13 @@ export type {
   DeliveryRecord,
   DeliveryStatus,
   NotificationChannelStatus,
+  PublicationApproval,
+  PublicationCheck,
+  PublicationEligibility,
+  PublicationMutationFailure,
+  PublicationOperation,
+  PublicationProblem,
+  PublicationView,
   ShiftNotificationView,
 } from '../../../src/api-contract.ts';
 export type { ShiftJob, ShiftState } from '../../../src/shift-contract.ts';

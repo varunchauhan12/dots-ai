@@ -18,7 +18,39 @@ Base URL: `http://127.0.0.1:4317/api`. Every request needs `Authorization: Beare
 | `GET /jobs/:id/recovery` | `ExecutionEvent[]` for persisted recovery events in this run. |
 | `GET /jobs/:id/events` | SSE for the job's persisted run events. Returns `404` before a run ID exists. |
 
-`current` reflects the last queue reconciliation, not a fresh GitHub query. Review the PR revision before using any patch. The API does not apply patches, merge, or push.
+`current` reflects the last queue reconciliation, not a fresh GitHub query. Review the PR revision before using any patch.
+
+## Human-approved publication
+
+This interface is off unless the API starts with `TYWIN_PUBLICATION_CONFIG` pointing to an operator-owned JSON file readable only by its owner (`0600`). Keep the file outside the application and repaired checkouts. Do not use a normal shift, the console process, or an agent session to hold these credentials. The API does not give the worker or the browser access to the file or its secrets. No publication or merge is triggered by a shift, a test result, or a check update.
+
+```json
+{
+  "operatorSecret": "<64 lowercase hex digits generated privately>",
+  "credentials": { "read": "<read token>", "publish": "<publication token>", "merge": "<merge token>" },
+  "repositories": [{
+    "name": "owner/repo", "repositoryId": 123, "baseRef": "main", "headPrefix": "repairable/", "mergeMethod": "squash",
+    "checks": [
+      { "kind": "ci", "name": "build", "appId": 1234 },
+      { "kind": "sonar", "name": "SonarCloud Code Analysis", "appId": 5678 }
+    ]
+  }]
+}
+```
+
+Use the actual numeric repository and GitHub App IDs and exact check-run names; the values above are examples. The authorization is additive to the enabled queue registration, local Git origin, and editable-path policy. Only open, non-draft, same-repository PRs to the configured base can be written. Authorize a dedicated topic-branch prefix; the default branch is never a publication target. Use fine-grained credentials scoped to only the named repositories: Metadata/Pull requests/Checks read for evidence, and Contents write for the separate publish and merge identities. Do not grant branch-protection or ruleset bypass to either identity. Never use `GITHUB_TOKEN` from a workflow to publish; GitHub can suppress follow-up workflow runs for changes made by that token. Use short-lived credentials where possible. Configure the repository to run the required checks, including SonarQube, on the resulting PR head; otherwise merge remains blocked.
+
+| Method and route | Request and response |
+| --- | --- |
+| `GET /jobs/:id/publication` | `PublicationView`: exact approval payloads when eligible; persisted publish/merge outcomes and commit SHAs; app-pinned CI and Sonar check status. A status read does not reconcile or change the queue. It may query GitHub. |
+| `POST /jobs/:id/publication/publish` | Separate `X-Tywin-Approval` operator secret **plus** the normal API bearer; reviewed `PublishApproval` as JSON → `201 PublicationOperation`. |
+| `POST /jobs/:id/publication/merge` | Same two credentials; a new, explicit `MergeApproval` for the **published** SHA and exact base → `201 PublicationOperation`. No previous approval implies merge approval. |
+
+The browser can read status in Repair Review but cannot approve. Send write requests directly to the loopback API with an operator client that does not expose credentials in logs, shell history or process arguments. Inspect the diff and the exact `publish.approval` fields before submitting that object. Inspect GitHub and the new `merge.approval` before submitting a separate request. Do not pipe eligibility automatically into a POST. An unavailable feature returns `503`; a missing operator credential returns `403`. Failures include a safe `message`, a machine-readable `error`, and the persisted operation when a GitHub write was attempted.
+
+Tywin reproduces the canonical patch from the finished Omega checkpoint using the original commit and both the pinned and registered edit scope, in a temporary workspace. It compares the regenerated diff to the reviewed and saved diff and checks the recorded validation results. It rejects creations, deletions, executable files and out-of-scope edits. GitHub's [createCommitOnBranch](https://docs.github.com/en/graphql/reference/commits#createcommitonbranch) creates and publishes a single commit only if the old branch head is still the approved SHA. There is no force push or fallback ref update. Merge requires strict, active GitHub rulesets for the base (including a PR rule) and successful, unambiguous check runs from the configured apps on the exact published head. The [GitHub merge request](https://docs.github.com/en/rest/pulls/pulls#merge-a-pull-request) also pins the head SHA. GitHub does not offer an atomic expected-base parameter on either write: Tywin checks the exact base just before submission and relies on strict GitHub branch rules at merge time. Repositories with only classic branch protection, bypass privileges, or merge queues are not suitable for this direct merge flow.
+
+The separate database `.tywin/publication/operations.sqlite` stores the approval, outcome, commit SHA, and audit entries. No credentials or raw GitHub responses are logged there. A persisted `submitted` record after an interruption, or `uncertain` after a lost response, blocks automatic replay. Reconcile the PR and branch on GitHub using the operation ID and persist the database as evidence; do not delete it to retry. A preflight rejection (such as pending checks) did not send a write and can be reviewed again when conditions change.
 
 ## Shifts and morning briefs
 

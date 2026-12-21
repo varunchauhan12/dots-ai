@@ -52,7 +52,7 @@ describe('forwarding', () => {
   it('injects the bearer token and strips browser credentials', async () => {
     const response = await send(proxy.port, {
       path: '/api/jobs?repository=acme%2Fstock',
-      headers: { Host: host(), Authorization: 'Bearer attacker-supplied', Cookie: 'a=b', Origin: proxy.origin, 'Sec-Fetch-Site': 'same-origin', 'X-Forwarded-For': '1.2.3.4' },
+      headers: { Host: host(), Authorization: 'Bearer attacker-supplied', Cookie: 'a=b', Origin: proxy.origin, 'Sec-Fetch-Site': 'same-origin', 'X-Forwarded-For': '1.2.3.4', 'X-Tywin-Approval': 'must-not-forward' },
     });
     expect(response.status).toBe(200);
     const [request] = seen;
@@ -62,6 +62,7 @@ describe('forwarding', () => {
     expect(request!.headers.origin).toBeUndefined();
     expect(request!.headers['sec-fetch-site']).toBeUndefined();
     expect(request!.headers['x-forwarded-for']).toBeUndefined();
+    expect(request!.headers['x-tywin-approval']).toBeUndefined();
   });
 
   it('passes only allowlisted response headers and never echoes the token', async () => {

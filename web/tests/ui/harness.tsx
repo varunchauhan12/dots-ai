@@ -37,7 +37,9 @@ export function installApi(handlers: Record<string, Handler> = {}) {
     const headers = new Headers(init.headers);
     calls.push({ method, path: url.pathname, search: url.search, headers, body });
     const handler = routes[`${method} ${url.pathname}`];
-    return handler ? handler({ method, url, body, headers }) : json({ error: 'not_found' }, 404);
+    if (handler) return handler({ method, url, body, headers });
+    if (method === 'GET' && /^\/api\/jobs\/\d+\/publication$/.test(url.pathname)) return json({ error: 'publication_disabled' }, 503);
+    return json({ error: 'not_found' }, 404);
   });
   return calls;
 }

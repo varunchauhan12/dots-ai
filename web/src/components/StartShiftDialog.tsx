@@ -107,7 +107,7 @@ export function StartShiftDialog({ repositories, onClose, onStarted }: {
         <div className="flex gap-2.5 rounded-md border border-gold-line bg-gold-soft px-3 py-2.5 text-xs leading-relaxed text-ink-2">
           <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-gold" />
           This starts real work: Tirion specialists run against the selected repositories and consume model requests up to the budget.
-          Tywin never pushes, merges or applies patches.
+          Shifts never publish, merge or apply patches.
         </div>
         {failure && <p className="text-xs text-bad" role="alert">{failure}</p>}
         <button type="submit" hidden />

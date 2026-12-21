@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { DIFF, detail, job } from './fixtures.ts';
+import type { PublicationView } from '../../src/api/types.ts';
 import { installApi, json, renderAt } from './harness.tsx';
 
 describe('Repair Review', () => {
@@ -15,6 +16,26 @@ describe('Repair Review', () => {
     const added = await screen.findByText((_, element) => element?.tagName === 'TD' && element.textContent === "  router.get('/products', handler);");
     expect(added.closest('tr')).toHaveClass('text-ok');
     expect(screen.getByRole('link', { name: /repair\.diff/ })).toHaveAttribute('href', '/api/jobs/1/diff');
+  });
+
+  it('shows persisted publication and check status without sending an approval', async () => {
+    const commitSha = 'c'.repeat(40);
+    const publication: PublicationView = {
+      jobId: job.id, publish: { eligible: false, error: 'already_attempted', message: 'Already published.' },
+      merge: { eligible: false, error: 'checks_stale', message: 'Check evidence does not match the published revision.' },
+      publication: { id: 'operation', action: 'publish', state: 'succeeded', requestedAt: job.updatedAt, finishedAt: job.updatedAt,
+        approval: { action: 'publish', baseRef: 'main', headRef: 'topic/fix', baseSha: job.baseSha, headSha: job.headSha, patchSha256: 'f'.repeat(64) },
+        problem: null, checks: [], commitSha }, merger: null,
+      checks: [{ kind: 'sonar', name: 'SonarCloud Code Analysis', appId: 42, status: 'stale' }],
+    };
+    const calls = installApi({ 'GET /api/jobs/1': () => json(detail), 'GET /api/jobs/1/diff': () => new Response(DIFF),
+      'GET /api/jobs/1/publication': () => json(publication) });
+    renderAt('/repairs/1');
+    expect(await screen.findByText(publication.merge.eligible ? '' : publication.merge.message)).toBeInTheDocument();
+    expect(screen.getByTitle(commitSha)).toBeInTheDocument();
+    expect(screen.getByText('SonarQube · SonarCloud Code Analysis')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /approve|^merge$|^publish$/i })).not.toBeInTheDocument();
+    expect(calls.every(({ method }) => method === 'GET')).toBe(true);
   });
 
   it('explains why no diff is served for a historical revision', async () => {

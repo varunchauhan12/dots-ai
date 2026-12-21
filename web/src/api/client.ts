@@ -10,6 +10,7 @@ import type {
   JobStatus,
   MorningBrief,
   NotificationChannelStatus,
+  PublicationView,
   Repository,
   ShiftConfig,
   ShiftNotificationView,
@@ -134,6 +135,7 @@ export const api = {
 
   jobs: (filter: { repository?: string; status?: JobStatus } = {}) => json<Job[]>(`/api/jobs${jobsQuery(filter)}`),
   job: (jobId: number) => json<JobDetail>(`/api/jobs/${id(jobId)}`),
+  publication: (jobId: number) => json<PublicationView>(`/api/jobs/${id(jobId)}/publication`),
   jobDiff: async (jobId: number) => (await request(`/api/jobs/${id(jobId)}/diff`, { headers: { Accept: 'text/plain' } })).text(),
   jobCheckpoints: (jobId: number) => json<CheckpointView[]>(`/api/jobs/${id(jobId)}/checkpoints`),
   jobRecovery: (jobId: number) => json<ExecutionEvent[]>(`/api/jobs/${id(jobId)}/recovery`),

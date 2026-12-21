@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { api } from '../api/client.ts';
 import type { JobDetail } from '../api/types.ts';
 import { JobTable } from '../components/JobTable.tsx';
+import { PublicationStatus } from '../components/PublicationStatus.tsx';
 import { DiffViewer, Findings, TestComparison } from '../components/review.tsx';
 import { SonarEvidencePanel } from '../components/sonar.tsx';
 import { Badge, EmptyState, ErrorState, JobStatusBadge, KeyValue, LoadingBlock, Mono, PageHeader, Panel, PanelHeader } from '../components/ui.tsx';
@@ -80,12 +81,13 @@ export function RepairReview() {
             <Findings findings={findings} />
           </Panel>
           <Panel>
-            <PanelHeader title="Verified diff" subtitle="The exact patch that passed validation. Tywin does not apply, push or merge it." />
+            <PanelHeader title="Verified diff" subtitle="The exact patch that passed validation. The repair workflow does not apply or publish it." />
             {!diffAvailable ? <EmptyState icon={<FileDiff className="size-5" />} title="No verified diff">{diffExplanation(detail.data)}</EmptyState>
               : diff.error ? <ErrorState error={diff.error} onRetry={diff.reload} compact />
               : diff.data === undefined ? <LoadingBlock rows={6} label="Loading diff" />
               : <DiffViewer patch={diff.data} downloadHref={`/api/jobs/${job.id}/diff`} />}
           </Panel>
+          {job.status === 'repaired' && <PublicationStatus jobId={job.id} />}
         </div>
 
         <Panel className="xl:sticky xl:top-20">

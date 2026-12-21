@@ -67,7 +67,7 @@ async function main() {
     for (let attempt = 0; attempt < 50 && !(await listening(apiPort)); attempt++) await new Promise((r) => setTimeout(r, 200));
   }
   // The webhook credential is backend-only: the console process never receives it.
-  const { TYWIN_DISCORD_WEBHOOK_URL: _webhook, ...consoleEnv } = process.env;
+  const { TYWIN_DISCORD_WEBHOOK_URL: _webhook, TYWIN_PUBLICATION_CONFIG: _publication, ...consoleEnv } = process.env;
   run('console', ['server/main.ts', ...(dev ? ['--dev'] : [])], webRoot, {
     ...consoleEnv,
     TYWIN_API_URL: process.env.TYWIN_API_URL ?? `http://127.0.0.1:${apiPort}`,

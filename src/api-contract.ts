@@ -11,6 +11,7 @@ import type { SonarEvidence } from './sonar-contract.ts';
 export type { SonarEvidence, SonarFinding, SonarProject, SonarVerification } from './sonar-contract.ts';
 export type { DeliveryAttempt, DeliveryRecord, DeliveryStatus, NotificationChannelStatus, ShiftNotificationView } from './notify-contract.ts';
 export type { Job, JobStatus, MorningBrief, Repository, ShiftConfig, TestResult };
+export type { PublicationApproval, PublicationCheck, PublicationEligibility, PublicationMutationFailure, PublicationOperation, PublicationProblem, PublicationView } from './publication-contract.ts';
 export interface RegisterRepository { repository: string; policyId: string }
 export interface ShiftView {
   persisted: ShiftState;

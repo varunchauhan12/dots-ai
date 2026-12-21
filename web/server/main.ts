@@ -28,6 +28,7 @@ export function consoleConfiguration(env = process.env) {
   delete env.TYWIN_API_TOKEN;
   // The console never sends notifications; drop backend-only notification credentials if inherited.
   delete env.TYWIN_DISCORD_WEBHOOK_URL;
+  delete env.TYWIN_PUBLICATION_CONFIG;
   return { token, upstream, port };
 }
 
