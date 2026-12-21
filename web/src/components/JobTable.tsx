@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import type { Job } from '../api/types.ts';
 import { humanize, relative, shortSha } from '../lib/format.ts';
 import { Badge, JobStatusBadge, Mono, cx } from './ui.tsx';
@@ -26,8 +26,8 @@ export function JobTable({ jobs, showRepository = true, dense }: { jobs: Job[]; 
               <td className={cx(cell, 'max-w-[380px] pr-3 pl-5')}>
                 <div className="flex items-center gap-2">
                   <Mono className="text-ink-3">#{job.number}</Mono>
-                  <a href={`/repairs/${job.id}`} onClick={(event) => { event.preventDefault(); navigate(`/repairs/${job.id}`); }}
-                    className="truncate text-ink hover:text-gold">{job.title}</a>
+                  <Link to={`/repairs/${job.id}`} onClick={(event) => event.stopPropagation()}
+                    className="truncate text-ink hover:text-gold">{job.title}</Link>
                   {!job.current && <Badge tone="muted" title="An older revision of this pull request, kept for history">Historical</Badge>}
                 </div>
               </td>

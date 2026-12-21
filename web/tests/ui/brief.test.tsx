@@ -33,6 +33,20 @@ describe('Morning Brief', () => {
     expect(screen.getByRole('link', { name: /Markdown/ })).toHaveAttribute('href', `/api/shifts/${shiftId}/brief?repository=acme%2Fstockroom&format=md`);
   });
 
+  it('lists unique repository choices in locale-aware order', async () => {
+    const names = ['acme/stock-room', 'acme/stock_room'];
+    const shift = { ...ended, persisted: { ...ended.persisted, config: { ...ended.persisted.config, repositories: [names[0]!] } } };
+    installApi({
+      'GET /api/shifts': () => json([shift]),
+      'GET /api/repositories': () => json(names.map((name, index) => ({ ...repo, name, id: index + 1 }))),
+      [`GET /api/shifts/${shiftId}/brief`]: () => json(brief),
+    });
+    renderAt('/brief');
+    await screen.findByRole('option', { name: names[1] });
+    const filter = screen.getByLabelText<HTMLSelectElement>('Repository filter');
+    expect(Array.from(filter.options, (option) => option.value)).toEqual(['', ...names.sort((left, right) => left.localeCompare(right))]);
+  });
+
   it('explains when the brief has not been published yet', async () => {
     installApi({ 'GET /api/shifts': () => json([shiftView()]), [`GET /api/shifts/${shiftId}/brief`]: () => json({ error: 'artifact_not_found' }, 404) });
     renderAt('/brief');

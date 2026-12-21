@@ -53,8 +53,18 @@ export function clean(value: unknown, max = 240): string {
 
 const short = (value: unknown) => {
   const text = clean(value, 80);
-  const match = /([0-9a-f]{8})[0-9a-f-]*$/i.exec(text);
-  return match ? match[1] : text;
+  // Walk the trailing hex/dash suffix once and find its first run of at least eight hex digits.
+  const hex = /^[0-9a-f]$/i;
+  let run = 0;
+  let start = -1;
+  for (let index = text.length - 1; index >= 0; index--) {
+    const char = text.charAt(index);
+    if (hex.test(char)) {
+      if (++run >= 8) start = index;
+    } else if (char === '-') run = 0;
+    else break;
+  }
+  return start < 0 ? text : text.slice(start, start + 8);
 };
 
 function field(event: ExecutionEvent, key: string): string | number | null {

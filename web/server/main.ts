@@ -15,20 +15,19 @@ import { extname, join, normalize, resolve, sep } from 'node:path';
 import { createProxy, securityHeaders, validateToken, validateUpstream } from './proxy.ts';
 
 const webRoot = resolve(import.meta.dirname, '..');
-const dev = process.argv.includes('--dev');
 
-function configuration() {
-  const token = process.env.TYWIN_API_TOKEN ?? '';
+export function consoleConfiguration(env = process.env) {
+  const token = env.TYWIN_API_TOKEN ?? '';
   try { validateToken(token); } catch { throw new Error('TYWIN_API_TOKEN is missing or invalid (32-256 characters of A-Z a-z 0-9 _ ~ + . / = -).'); }
   let upstream: URL;
-  try { upstream = validateUpstream(process.env.TYWIN_API_URL ?? 'http://127.0.0.1:4317'); }
+  try { upstream = validateUpstream(env.TYWIN_API_URL ?? 'http://127.0.0.1:4317'); }
   catch { throw new Error('TYWIN_API_URL must be a loopback http origin, for example http://127.0.0.1:4317.'); }
-  const port = Number(process.env.TYWIN_WEB_PORT ?? '4318');
+  const port = Number(env.TYWIN_WEB_PORT ?? '4318');
   if (!Number.isSafeInteger(port) || port < 1 || port > 65_535) throw new Error('TYWIN_WEB_PORT must be an integer between 1 and 65535.');
   // Keep the token out of the environment of anything this process loads or spawns (Vite, plugins).
-  delete process.env.TYWIN_API_TOKEN;
+  delete env.TYWIN_API_TOKEN;
   // The console never sends notifications; drop backend-only notification credentials if inherited.
-  delete process.env.TYWIN_DISCORD_WEBHOOK_URL;
+  delete env.TYWIN_DISCORD_WEBHOOK_URL;
   return { token, upstream, port };
 }
 
@@ -61,8 +60,7 @@ function staticHandler(directory: string) {
   };
 }
 
-async function main() {
-  const { token, upstream, port } = configuration();
+export async function createConsoleServer({ token, upstream, port }: ReturnType<typeof consoleConfiguration>, dev: boolean, directory = join(webRoot, 'dist')) {
   const allowedHosts = [`127.0.0.1:${port}`, `localhost:${port}`];
   const proxy = createProxy({ upstream, token, allowedHosts, log: (line) => console.log(`[console] ${line}`) });
   const headers = securityHeaders(dev);
@@ -87,9 +85,16 @@ async function main() {
     });
     app = (req, res) => vite.middlewares(req, res);
   } else {
-    app = staticHandler(join(webRoot, 'dist'));
+    app = staticHandler(directory);
   }
+  return server;
+}
 
+async function main() {
+  const dev = process.argv.includes('--dev');
+  const config = consoleConfiguration();
+  const { port, upstream } = config;
+  const server = await createConsoleServer(config, dev);
   server.on('error', (error: NodeJS.ErrnoException) => {
     console.error(error.code === 'EADDRINUSE' ? `[console] Port ${port} is already in use. Set TYWIN_WEB_PORT.` : '[console] Server error.');
     process.exit(1);
@@ -101,7 +106,9 @@ async function main() {
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => { server.close(); process.exit(0); });
 }
 
-main().catch((error: unknown) => {
-  console.error(`[console] ${error instanceof Error ? error.message : 'Startup failed.'}`);
-  process.exitCode = 1;
-});
+if (process.argv[1] === import.meta.filename) {
+  main().catch((error: unknown) => {
+    console.error(`[console] ${error instanceof Error ? error.message : 'Startup failed.'}`);
+    process.exitCode = 1;
+  });
+}

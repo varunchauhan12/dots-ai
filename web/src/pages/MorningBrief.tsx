@@ -112,7 +112,8 @@ export function MorningBrief() {
   const delivery = useResource(shiftId ? `notifications:${shiftId}` : null, () => api.shiftNotifications(shiftId!), { intervalMs: 10_000 });
   const channels = useResource('notifications', api.notifications);
   const shift = shifts.data?.find((view) => view.persisted.id === shiftId);
-  const repoOptions = [...new Set([...(shift?.persisted.config.repositories ?? []), ...(registered.data?.map((repo) => repo.name) ?? [])])].sort();
+  const repoOptions = [...new Set([...(shift?.persisted.config.repositories ?? []), ...(registered.data?.map((repo) => repo.name) ?? [])])]
+    .sort((left, right) => left.localeCompare(right));
   const set = (key: string, value: string) => { const next = new URLSearchParams(params); if (value) next.set(key, value); else next.delete(key); setParams(next, { replace: true }); };
 
   const notPublished = brief.error instanceof ApiError && brief.error.code === 'artifact_not_found';

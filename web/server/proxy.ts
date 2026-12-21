@@ -214,7 +214,10 @@ export function createProxy(options: ProxyOptions) {
         sendJson(res, 502, { error: 'backend_unreachable' });
       }
     }
-    log(`${req.method} ${path} ${res.statusCode} ${Math.round(performance.now() - started)}ms`);
+    // Log only server-controlled labels. The request target can contain private data or log delimiters.
+    const methodLabel = req.method === 'GET' ? 'GET' : req.method === 'POST' ? 'POST' : 'OTHER';
+    const routeLabel = path === '/console/status' ? '/console/status' : '/api/*';
+    log(`${methodLabel} ${routeLabel} ${res.statusCode} ${Math.round(performance.now() - started)}ms`);
     return true;
   }
 

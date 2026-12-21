@@ -36,7 +36,7 @@ jobs:
         run: npm run build --prefix web
       - name: Verify backend and frontend LCOV exist
         run: test -s coverage/lcov.info && test -s web/coverage/lcov.info
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: vitest-lcov
           path: |

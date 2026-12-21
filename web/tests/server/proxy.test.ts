@@ -180,11 +180,18 @@ describe('failures and status', () => {
     await close(wrong.server);
   });
 
-  it('logs method, path and status only', async () => {
-    await send(proxy.port, { path: '/api/jobs?repository=secret%2Frepo', headers: { Host: host(), Authorization: 'Bearer x' } });
-    expect(proxy.logs).toHaveLength(1);
-    expect(proxy.logs[0]).toMatch(/^GET \/api\/jobs 200 \d+ms$/);
-    expect(proxy.logs.join('\n')).not.toContain(TOKEN);
+  it('logs only server-controlled route and method labels, status, and timing', async () => {
+    const path = '/api/jobs/private-id?repository=secret%2Frepo';
+    const response = await send(proxy.port, { path, headers: { Host: host(), Authorization: 'Bearer x' } });
+    expect(response.status).toBe(200);
+    expect(seen[0]?.url).toBe(path);
+    await send(proxy.port, { path: '/console/status', headers: { Host: host() } });
+    await send(proxy.port, { method: 'DELETE', path, headers: { Host: host() } });
+    expect(proxy.logs).toEqual([
+      expect.stringMatching(/^GET \/api\/\* 200 \d+ms$/),
+      expect.stringMatching(/^GET \/console\/status 200 \d+ms$/),
+      expect.stringMatching(/^OTHER \/api\/\* 405 \d+ms$/),
+    ]);
   });
 });
 

@@ -50,6 +50,15 @@ describe('event formatting', () => {
     expect(plainLine(event('shift.started'))).toMatch(/^\d\d:\d\d:\d\d\.\d{3}  SCHEDULER\s+Shift started  \[acme\/stock#12 · job 3\]$/);
   });
 
+  it('shortens only a trailing ID with a full hexadecimal segment', () => {
+    const checkpoint = (checkpointId: string) => describeEvent(event('workflow.checkpointed', { checkpointId })).text;
+    expect(checkpoint('cp-1234-89ABCDEF-1234')).toBe('Checkpoint 89ABCDEF');
+    expect(checkpoint('cp-0123456789abcdef-12345678')).toBe('Checkpoint 01234567');
+    expect(checkpoint('cp-1234567-1234')).toBe('Checkpoint cp-1234567-1234');
+    expect(checkpoint('cp-0123456789-note')).toBe('Checkpoint cp-0123456789-note');
+    expect(checkpoint(`${'a'.repeat(10_000)}!`)).toBe(`Checkpoint ${'a'.repeat(79)}…`);
+  });
+
   it('pairs specialist attempt start and finish events', () => {
     const attempts = specialistAttempts([
       event('agent.attempt.started', { role: 'reviewer', attempt: 1 }, { timestamp: '2026-12-20T10:00:00.000Z' }),
