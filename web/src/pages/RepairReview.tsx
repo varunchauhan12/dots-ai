@@ -4,6 +4,7 @@ import { api } from '../api/client.ts';
 import type { JobDetail } from '../api/types.ts';
 import { JobTable } from '../components/JobTable.tsx';
 import { DiffViewer, Findings, TestComparison } from '../components/review.tsx';
+import { PublicationPanel } from '../components/publication.tsx';
 import { SonarEvidencePanel } from '../components/sonar.tsx';
 import { Badge, EmptyState, ErrorState, JobStatusBadge, KeyValue, LoadingBlock, Mono, PageHeader, Panel, PanelHeader } from '../components/ui.tsx';
 import { useResource } from '../hooks/useResource.ts';
@@ -85,6 +86,10 @@ export function RepairReview() {
               : diff.error ? <ErrorState error={diff.error} onRetry={diff.reload} compact />
               : diff.data === undefined ? <LoadingBlock rows={6} label="Loading diff" />
               : <DiffViewer patch={diff.data} downloadHref={`/api/jobs/${job.id}/diff`} />}
+          </Panel>
+          <Panel>
+            <PanelHeader title="Publication and merge" subtitle="Human-approved GitHub writes, bound to the exact revision and patch. Read-only in this console." />
+            <PublicationPanel job={job} patch={diffAvailable ? diff.data : undefined} />
           </Panel>
         </div>
 

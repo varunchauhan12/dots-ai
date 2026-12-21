@@ -43,12 +43,13 @@ function TestColumn({ title, result }: { title: string; result: TestResult | und
   );
 }
 
-function FailureList({ failures }: { failures: string[] }) {
+function FailureList({ failures, stage }: { failures: string[]; stage: string }) {
   const [open, setOpen] = useState(false);
   if (failures.length === 0) return null;
   const shown = open ? failures : failures.slice(0, 4);
   return (
     <div className="mt-3">
+      <div className="mb-1 text-2xs text-ink-4">{failures.length} failing test{failures.length === 1 ? '' : 's'} {stage}</div>
       <ul className="space-y-1">
         {shown.map((failure, index) => (
           <li key={index} className="truncate font-mono text-[11.5px] text-ink-3" title={failure}>
@@ -59,7 +60,7 @@ function FailureList({ failures }: { failures: string[] }) {
       {failures.length > 4 && (
         <button type="button" onClick={() => setOpen(!open)} className="mt-1.5 flex items-center gap-1 text-2xs text-ink-3 hover:text-ink-2">
           <ChevronDown className={cx('size-3 transition-transform', open && 'rotate-180')} />
-          {open ? 'Show fewer' : `Show all ${failures.length} baseline failures`}
+          {open ? 'Show fewer' : `Show all ${failures.length} failures ${stage}`}
         </button>
       )}
     </div>
@@ -90,7 +91,8 @@ export function TestComparison({ baseline, validation }: { baseline: TestResult[
               <ArrowRight className="mx-auto hidden size-4 text-ink-4 md:block" />
               <TestColumn title="After repair" result={after} />
             </div>
-            {before && <FailureList failures={before.failures} />}
+            {before && <FailureList failures={before.failures} stage="before repair" />}
+            {after && <FailureList failures={after.failures} stage="after repair" />}
           </div>
         );
       })}

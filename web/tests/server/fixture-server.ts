@@ -25,7 +25,8 @@ export async function startBackend() {
   type Shift = Parameters<typeof createApi>[0]['shift'];
   type Brief = Awaited<ReturnType<Shift['resume']>>;
   const shift: Shift = {
-    start: async () => { throw new Error('shift_scheduler_busy'); },
+    // Records the config the real API validated, then refuses like a held scheduler lock; nothing starts.
+    start: async (config) => { calls.push(`start:${JSON.stringify(config)}`); throw new Error('shift_scheduler_busy'); },
     // The stub never publishes a brief; the API only awaits settlement, not the value.
     resume: async (id, accepted) => {
       calls.push(`resume:${id}`);

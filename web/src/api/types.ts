@@ -24,7 +24,7 @@ export type {
   NotificationChannelStatus,
   ShiftNotificationView,
 } from '../../../src/api-contract.ts';
-export type { ShiftJob, ShiftState } from '../../../src/shift-contract.ts';
+export type { AuthorizedPullRequest, ShiftJob, ShiftState } from '../../../src/shift-contract.ts';
 export type { Diagnosis, Review, Role } from '../../../src/external-worker.ts';
 export type { Edit } from '../../../src/external-policy.ts';
 

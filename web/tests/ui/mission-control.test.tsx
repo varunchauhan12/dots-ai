@@ -45,6 +45,9 @@ describe('Mission Control', () => {
     const calls = installApi(base({ [`POST /api/shifts/${shiftId}/resume`]: () => json(shiftView({ process: 'running_here' }), 202) }));
     renderAt('/');
     await userEvent.click(await screen.findByRole('button', { name: 'Resume' }));
+    const dialog = screen.getByRole('dialog', { name: 'Resume this shift?' });
+    expect(calls.some((call) => call.path.endsWith('/resume'))).toBe(false);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Resume shift' }));
     await waitFor(() => expect(calls.some((call) => call.method === 'POST' && call.path.endsWith('/resume'))).toBe(true));
     const resume = calls.find((call) => call.path.endsWith('/resume'))!;
     expect(resume.headers.get('X-Tywin-Console')).toBe('1');
@@ -79,6 +82,8 @@ describe('Mission Control', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Start shift' }));
     await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
       repositories: ['acme/stockroom'], durationSeconds: 3600, discoverySeconds: 300, jobTimeoutSeconds: 900, maxJobs: 3, maxRetries: 1, maxModelRequests: 12,
+      // Exact-revision mode is the default; with nothing selected the shift is monitoring-only.
+      authorizedPullRequests: [],
     }));
   });
 

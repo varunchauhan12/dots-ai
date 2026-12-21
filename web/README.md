@@ -61,13 +61,17 @@ To run the two processes separately, start `npm run api` in the repository root 
 | Mission Control | `GET /shifts`, `/repositories`, `/jobs`, shift SSE, `POST /shifts`, `/stop`, `/resume` |
 | Repositories | `GET /repositories`, `POST /repositories` (alias registration), `/enable`, `/pause`, latest SonarQube evidence via `GET /jobs/:id` |
 | Pull Requests | `GET /jobs` with repository and status filters, current or historical |
-| Repair Review | `GET /jobs/:id`, `/jobs/:id/diff`, findings, before/after tests, SonarQube evidence |
+| Repair Review | `GET /jobs/:id`, `/jobs/:id/diff`, findings, before/after tests, SonarQube evidence, `GET /jobs/:id/publication` (read-only, when the API serves it) |
 | Agent Activity | shift or job SSE, formatted into timestamped lines |
 | Time Machine | `GET /jobs/:id/checkpoints`, `/jobs/:id/recovery`, `/shifts/:id/recovery` |
 | Morning Brief | `GET /shifts/:id/brief` (JSON view, JSON and Markdown downloads), `GET /shifts/:id/notifications` |
 | Settings | Connection status, `GET /notifications` (read-only), repository enable/pause; everything else is server configuration |
 
-The console does not apply patches, merge, push or run commands, because the API does not offer those actions.
+The console does not apply patches, merge, push or run commands. Human-approved publication and merge are being added to the API with write routes that refuse browser requests and need a separate operator approval the proxy never forwards. The console shows their eligibility, the exact revision and patch SHA-256 an approval would bind (checked against the diff on screen), required checks and recorded outcomes. It offers no publish or merge button. Until the API serves `GET /jobs/:id/publication`, Repair Review says the feature is not available in this server. The provisional types live in `src/api/publication.ts`.
+
+## Shift authorization
+
+Start shift defaults to **exact revisions**: pick current, same-repository pull requests and the console sends `authorizedPullRequests` with their full base and head SHAs. Nothing selected is a monitoring-only shift. If a pinned PR moves, the scheduler records `pr.revision_rejected` (`pr_revision_changed`) and does not run it. **Any current revision** omits the field and is labelled as unpinned. Resume asks for confirmation, because it continues paid work under the original budget.
 
 ## How the console presents evidence
 
