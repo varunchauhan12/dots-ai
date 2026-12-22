@@ -70,11 +70,58 @@ Open **http://127.0.0.1:4318**. Ctrl-C stops Tywin. Running the same commands ag
 
 You don't need write access to Stockroom for any of this. Tywin only reads the repository and its PRs. Patches stay local and unapplied, and model calls use your own Tirion account. To test publishing, use a repository you own (see section 8).
 
+## 3a. Dispatch: a second demonstration repository
+
+[Dispatch](https://github.com/varunchauhan12/dispatch) is a small, independent task tracker: projects and membership, a task workflow, priorities, labels, search, statistics and a REST API. It has 70 deterministic Vitest tests and five open PRs:
+
+| PR | Kind | Expected baseline in Tywin |
+| --- | --- | --- |
+| #1 `demo/status-transition-regression` | Intentional regression: tasks can skip review | 7 of 70 tests fail, so specialists are asked to repair it |
+| #2 `demo/priority-sort-regression` | Intentional regression: `low` sorts before `medium` | 4 of 70 fail |
+| #3 `demo/membership-permission-regression` | Intentional regression: a pending invite acts as membership | 7 of 70 fail |
+| #4 `feature/task-label-management` | Healthy feature with 8 new tests | 78 of 78 pass, so it ends `already_passing` with no model call |
+| #5 `feature/improved-task-search` | Healthy improvement with 7 new tests | 77 of 77 pass, so it ends `already_passing` |
+
+The regressions are documented as intentional in their commit messages and in `docs/demo-pull-requests.md` in that repository. They are never merged.
+
+**Dispatch is an in-memory demonstration application, not a production authentication system.** Its data lives only while the process runs, and its "accounts" (`ada`, `grace`, `linus`, `margaret`, `ken`) are fictional. A request picks its account with an `X-Dispatch-User` header, with no password or token.
+
+To connect it:
+1. Go to **Repositories → Connect a GitHub repository** and paste `https://github.com/varunchauhan12/dispatch`.
+2. Click **Inspect repository**. The review shows `main @ 40ac1c4`, the editable folder `src/` and the test script `npm run test`.
+3. Leave loopback networking off; Dispatch's tests call the API in-process. Approve.
+4. Tywin discovers the five PRs.
+
+With Stockroom connected as well, **Mission Control → Start shift** lists all 11 revisions. You can pin any mix across both repositories, and **Pull Requests** and **Morning Brief** can be filtered per repository.
+
 ## 4. Connect your own repository
 
 Paste `https://github.com/owner/repo` or `owner/repo` into **Repositories → Connect a GitHub repository → Inspect repository**. Private repositories need the read-only `GH_TOKEN` described above. The rest is the same as for Stockroom: review readiness, prepare dependencies if asked, approve, and start a shift.
 
+Check the requirements in [Supported projects](#supported-projects-and-known-limitations) first; the console also lists them above the URL field.
+
 The review only suggests conventional source folders (`src/`, `lib/`, `app/` and similar, including `backend/src/` and `packages/x/src/`). Other code folders and root-level files such as `routes/` or `server.js` are listed unticked. Tick them only if specialists may edit them. Tests, configuration, scripts and build output are always protected.
+
+### Prepare dependencies
+
+Runs install dependencies offline inside the sandbox, from your local npm cache. If the review reports missing dependencies, run this once from the `tywin-ai` folder:
+
+```sh
+TYWIN_STATE_ROOT=~/tywin-state npm run prepare-dependencies -- owner/repo
+```
+
+It downloads the locked packages with install scripts disabled. Then inspect the repository again; the review should report every dependency cached. The command reads the default branch's lockfile only. If a PR adds or changes dependencies, the packages it needs may not be cached, and that PR's run stops at installation (`dependency_install_failed`). Keep demo PRs to source changes.
+
+### Create a controlled test PR
+
+To watch Tywin repair something in a repository you own:
+
+1. Create a branch **in the same repository**, not a fork; Tywin never runs heads from forks: `git switch -c demo/off-by-one`.
+2. Make a small source change under an editable folder that an existing test catches. For example, change a `<` to `<=` in a function your tests cover. Don't edit or delete tests: Tywin compares the test inventory before and after a repair and protects test and config files from specialists.
+3. Run `npm test` locally and confirm that one or more tests now fail.
+4. Push the branch and open a PR against the default branch: `git push -u origin demo/off-by-one`, then open the PR on GitHub.
+5. In Tywin, click **Discover PRs** on the repository's card, then **Mission Control → Start shift**. Pin only that PR and set a model-request budget of 3, which is one attempt for each of the three specialists.
+6. Review the result in **Repair Review**. The patch stays local and unapplied. Close the PR when you're done; Tywin never pushes or merges as part of a shift.
 
 ## Supported projects and known limitations
 
@@ -90,12 +137,24 @@ The current execution adapter supports **Node.js projects using npm and Vitest, 
 | At most 2,000 tracked files and 24 MB. No symlinks or submodules. No tracked `.env`, `.npmrc` or `node_modules`. | The checkout is reproduced from Git objects inside the sandbox. |
 | Same-repository PRs only | Heads from forks are never run. |
 
+**Supported today**
+
+| Area | Supported |
+| --- | --- |
+| Platform | macOS, with the Seatbelt sandbox |
+| Language | JavaScript and TypeScript on Node.js 22.18+ |
+| Package manager | npm, with a committed `package-lock.json` (v2 or v3) |
+| Test runner | Vitest, run once by a root `test` or `test:<name>` script |
+| Layouts | Root-level projects, `frontend/` and `backend/` folders under a root package, npm workspaces with a root `package.json` and lockfile |
+| Hosting | Public GitHub repositories, or private ones readable by the API's read-only token. Same-repository PRs only. |
+
 **Not supported:**
 - Yarn, pnpm or Bun projects.
 - Jest, Mocha, Playwright or Cypress tests.
 - Repositories whose `package.json` is only in a subfolder (for example `frontend/` and `backend/` with no root package). npm workspaces with a root `package.json` and lockfile are supported.
-- Non-JavaScript languages.
+- Non-JavaScript ecosystems, such as Python, Ruby, Go, Rust, Java or .NET.
 - Linux and Windows.
+- PRs from forks.
 
 Tywin never modifies your repository and never installs anything without your explicit command.
 

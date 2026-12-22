@@ -19,7 +19,16 @@ cd web && npm run stack                                   # open http://127.0.0.
 
 In the console, go to **Repositories → Try Stockroom**. Review the suggested policy, then **Approve and register**. Next, open **Mission Control → Start shift**, pin the PR revisions to repair, set a small model-request budget, and start. Nothing runs and no model is called until you start a shift.
 
-**Supported projects:** Node.js with npm and Vitest, run on macOS. package.json, package-lock.json and a Vitest test script must be committed at the repository root, and dependencies must come from the public npm registry. See [Supported projects](docs/judges.md#supported-projects-and-known-limitations).
+**Demonstration repositories** (public, read-only for judges):
+
+| Repository | What it is | Open demo PRs |
+| --- | --- | --- |
+| [varunchauhan12/stockroom](https://github.com/varunchauhan12/stockroom) | Inventory app, Node.js backend and React frontend, 133 Vitest tests | 6: five regressions, one clean feature |
+| [varunchauhan12/dispatch](https://github.com/varunchauhan12/dispatch) | In-memory issue and task tracker with a REST API, 70 Vitest tests. A demo, not a production authentication system. | 5: three regressions, two healthy features |
+
+Connect Stockroom with **Try Stockroom**, and Dispatch by pasting its URL into **Connect a GitHub repository**. A shift can authorize PRs from both at once.
+
+**Supported projects:** Node.js with npm and Vitest, run on macOS. package.json, package-lock.json and a Vitest test script must be committed at the repository root, and dependencies must come from the public npm registry. Other ecosystems (Yarn, pnpm, Bun, Jest, Python, Go and others) are not supported. See [Supported projects](docs/judges.md#supported-projects-and-known-limitations).
 
 
 Tywin coordinates three AI specialists and deterministic verification with Omega for explicitly authorized local Git repositories. The built-in frontend/backend mismatch demo remains available. Omega runs the graph and delegates each specialist to a separate headless Tirion session; Omega does not need its own model provider. Tirion still needs an authenticated provider and retains its configured security and spending controls.
