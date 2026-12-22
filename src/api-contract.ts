@@ -20,6 +20,8 @@ export interface ShiftView {
   budget: { modelRequestLimit: number; charged: number; observed: number; remaining: number; jobLimit: number; selected: number };
 }
 export interface ApiError { error: string }
+/** `POST /repositories/:id/discover`: open PR count from GitHub and the repository's current queue rows afterwards. */
+export interface DiscoveryResult { repository: string; open: number; jobs: Job[] }
 export interface JobDetail {
   job: Job;
   report: Omit<RepairReport, 'repository'> | null;

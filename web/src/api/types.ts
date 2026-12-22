@@ -19,6 +19,7 @@ export type {
   SonarProject,
   SonarVerification,
   DeliveryAttempt,
+  DiscoveryResult,
   DeliveryRecord,
   DeliveryStatus,
   NotificationChannelStatus,

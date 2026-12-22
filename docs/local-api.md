@@ -10,6 +10,7 @@ Base URL: `http://127.0.0.1:4317/api`. Every request needs `Authorization: Beare
 | `POST /repositories` | `{ "repository": "owner/repo", "policyId": "approved-alias" }` → `201 Repository`. Alias must be configured on the server. |
 | `GET /repositories/:id` | `Repository`, including its registered policy. `id` is the numeric GitHub repository ID. |
 | `POST /repositories/:id/enable` or `/pause` | Updated `Repository`. No request body. |
+| `POST /repositories/:id/discover` | `{ repository, open, jobs: Job[] }` after a read-only GitHub reconciliation of the repository's open PRs. No request body. Runs no job and makes no model call. `409 repository_paused` for a paused repository, `409 queue_busy` while a shift holds the queue worker lock, `502` for a GitHub failure. |
 | `GET /repositories/:id/prs` | `Job[]` for current discovered PR revisions. No GitHub fetch is triggered by this read. |
 | `GET /jobs?repository=owner%2Frepo&status=repaired` | `Job[]`; both filters are optional. Includes historical rows (`current: false`). |
 | `GET /jobs/:id` | `JobDetail`: persisted job, structured report if available, specialist handoffs, before/after test results, and patch availability. Raw test command diagnostics and provider output are not served. |

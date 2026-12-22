@@ -6,15 +6,22 @@
  *   node server/stack.ts --dev   API + console with Vite HMR
  *
  * If something already listens on the API port, it is reused instead of starting a second API.
+ *
+ * TYWIN_STATE_ROOT selects the directory whose `.tywin/` holds the queue, runs and shifts (default: the
+ * repository root). The API uses its working directory as that root, so the stack starts it there.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { connect } from 'node:net';
-import { resolve } from 'node:path';
+import { existsSync, statSync } from 'node:fs';
+import { isAbsolute, resolve } from 'node:path';
 
 const repositoryRoot = resolve(import.meta.dirname, '..', '..');
 const webRoot = resolve(import.meta.dirname, '..');
 const dev = process.argv.includes('--dev');
 const apiPort = Number(process.env.TYWIN_API_PORT ?? '4317');
+const stateRoot = resolve(process.env.TYWIN_STATE_ROOT ?? repositoryRoot);
+/** Paths the API reads relative to its working directory must keep meaning what the operator typed. */
+const absolute = (value: string | undefined) => (value && !isAbsolute(value) ? resolve(value) : value);
 const children: ChildProcess[] = [];
 
 function listening(port: number): Promise<boolean> {
@@ -63,7 +70,14 @@ async function main() {
   if (await listening(apiPort)) {
     console.log(`stack  | Reusing the Tywin API already listening on 127.0.0.1:${apiPort}. It must use the same TYWIN_API_TOKEN.`);
   } else {
-    run('api', ['src/api-server.ts'], repositoryRoot, { ...process.env, TYWIN_API_PORT: String(apiPort) });
+    if (!existsSync(stateRoot) || !statSync(stateRoot).isDirectory()) {
+      console.error(`TYWIN_STATE_ROOT is not a directory: ${stateRoot}`);
+      process.exit(1);
+    }
+    console.log(`stack  | Tywin state root: ${stateRoot}`);
+    const env: NodeJS.ProcessEnv = { ...process.env, TYWIN_API_PORT: String(apiPort) };
+    for (const key of ['TYWIN_API_POLICIES', 'TYWIN_PUBLICATION_CONFIG'] as const) if (env[key]) env[key] = absolute(env[key]);
+    run('api', [resolve(repositoryRoot, 'src/api-server.ts')], stateRoot, env);
     for (let attempt = 0; attempt < 50 && !(await listening(apiPort)); attempt++) await new Promise((r) => setTimeout(r, 200));
   }
   // The webhook credential is backend-only: the console process never receives it.

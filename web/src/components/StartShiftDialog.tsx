@@ -1,4 +1,4 @@
-import { AlertTriangle, Lock, Play } from 'lucide-react';
+import { AlertTriangle, Lock, Play, RefreshCw } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { api } from '../api/client.ts';
 import { SHIFT_LIMITS, type AuthorizedPullRequest, type Repository, type ShiftConfig, type ShiftView } from '../api/types.ts';
@@ -58,12 +58,12 @@ function RevisionRow({ candidate, checked, onToggle }: { candidate: RevisionCand
       <input type="checkbox" className="mt-0.5 accent-[#D6BC87]" checked={checked} disabled={blocked !== null} onChange={onToggle}
         aria-label={`Authorize ${job.repository}#${job.number} at head ${shortSha(job.headSha)}`} />
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2">
+        <span className="flex min-w-0 items-center gap-2">
           <Mono className="shrink-0 text-ink">#{job.number}</Mono>
           <span className="truncate text-ink-2" title={job.title}>{job.title}</span>
           <span className="ml-auto shrink-0"><JobStatusBadge status={job.status} /></span>
         </span>
-        <span className="mt-0.5 block font-mono text-2xs text-ink-3">
+        <span className="mt-0.5 block break-words font-mono text-2xs text-ink-3">
           <span title={`Base ${job.baseSha}`}>base {shortSha(job.baseSha)}</span> → <span title={`Head ${job.headSha}`}>head {shortSha(job.headSha)}</span>
           <span className="text-ink-4"> · {job.repository} · recorded {relative(job.updatedAt)}</span>
         </span>
@@ -73,15 +73,23 @@ function RevisionRow({ candidate, checked, onToggle }: { candidate: RevisionCand
   );
 }
 
-function RevisionAuthorization({ repositories, mode, onMode, chosen, onToggle, candidates, loading, error }: {
+function RevisionAuthorization({ repositories, mode, onMode, chosen, onToggle, candidates, loading, error, onRefresh, refreshing, refreshNote }: {
   repositories: string[]; mode: AuthorizationMode; onMode: (mode: AuthorizationMode) => void;
   chosen: ReadonlySet<string>; onToggle: (key: string) => void;
   candidates: RevisionCandidate[]; loading: boolean; error: unknown;
+  onRefresh: () => void; refreshing: boolean; refreshNote: string | null;
 }) {
   const count = candidates.filter((candidate) => candidate.blocked === null && chosen.has(candidate.key)).length;
   return (
-    <fieldset>
-      <legend className="mb-2 text-xs font-medium text-ink-2">Pull request authorization</legend>
+    // min-w-0: fieldsets default to min-content width, which lets long revision rows overflow the dialog.
+    <fieldset className="min-w-0">
+      <legend className="mb-2 flex w-full items-center justify-between gap-2 text-xs font-medium text-ink-2">
+        <span>Pull request authorization</span>
+        {mode === 'pinned' && repositories.length > 0 && (
+          <Button size="sm" variant="ghost" icon={<RefreshCw className="size-3.5" />} busy={refreshing} onClick={onRefresh}
+            title="Read open pull requests from GitHub for the selected repositories. Runs no job and makes no model call.">Refresh from GitHub</Button>
+        )}
+      </legend>
       <div className="mb-2.5 flex rounded-md border border-line p-0.5" role="radiogroup" aria-label="Authorization mode">
         {([['pinned', 'Exact revisions'], ['unpinned', 'Any current revision']] as const).map(([value, label]) => (
           <button key={value} type="button" role="radio" aria-checked={mode === value} onClick={() => onMode(value)}
@@ -103,7 +111,8 @@ function RevisionAuthorization({ repositories, mode, onMode, chosen, onToggle, c
         <p className="text-xs text-bad" role="alert">Pull request revisions could not be loaded: {explain(error)} Exact authorization needs them.</p>
       ) : (
         <div className="space-y-1.5">
-          {candidates.length === 0 && <p className="text-xs text-ink-3">The queue has no current pull request revisions for the selected repositories.</p>}
+          {refreshNote && <p className="text-xs text-ink-2" role="status">{refreshNote}</p>}
+          {candidates.length === 0 && <p className="text-xs text-ink-3">The queue has no current pull request revisions for the selected repositories. Refresh from GitHub to discover them.</p>}
           {candidates.map((candidate) => (
             <RevisionRow key={candidate.key} candidate={candidate} checked={chosen.has(candidate.key)} onToggle={() => onToggle(candidate.key)} />
           ))}
@@ -132,6 +141,20 @@ export function StartShiftDialog({ repositories, onClose, onStarted }: {
   const [busy, setBusy] = useState(false);
   const base = useId();
   const jobs = useResource('start-shift:jobs', () => api.jobs());
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshNote, setRefreshNote] = useState<string | null>(null);
+  async function refresh() {
+    setRefreshing(true);
+    setRefreshNote(null);
+    const failures: string[] = [];
+    for (const repo of repositories.filter((item) => selected.includes(item.name))) {
+      try { await api.discoverRepository(repo.id); }
+      catch (error) { failures.push(`${repo.name}: ${explain(error)}`); }
+    }
+    jobs.reload();
+    setRefreshNote(failures.length ? `Discovery failed for ${failures.join(' ')}` : 'Revisions refreshed from GitHub.');
+    setRefreshing(false);
+  }
   const candidates = useMemo(() => revisionCandidates(jobs.data ?? [], selected), [jobs.data, selected]);
   const pinned = authorizedPullRequests(candidates, chosen);
   const maxJobs = Number(values.maxJobs);
@@ -167,7 +190,7 @@ export function StartShiftDialog({ repositories, onClose, onStarted }: {
       busy={busy}
       footer={<>
         <Button variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
-        <Button variant="primary" icon={<Play className="size-3.5" />} busy={busy} disabled={pinnedUnavailable} onClick={submit}>Start shift</Button>
+        <Button variant="primary" icon={<Play className="size-3.5" />} busy={busy} disabled={pinnedUnavailable || refreshing} onClick={submit}>Start shift</Button>
       </>}
     >
       <form onSubmit={(event) => { event.preventDefault(); if (!pinnedUnavailable) void submit(); }} noValidate className="space-y-5">
@@ -190,7 +213,8 @@ export function StartShiftDialog({ repositories, onClose, onStarted }: {
           {errors.repositories && <p className="mt-1.5 text-xs text-bad" role="alert">{errors.repositories}</p>}
         </fieldset>
         <RevisionAuthorization repositories={selected} mode={mode} onMode={setMode} chosen={chosen} onToggle={toggleRevision}
-          candidates={candidates} loading={jobs.loading} error={jobs.data === undefined ? jobs.error : undefined} />
+          candidates={candidates} loading={jobs.loading} error={jobs.data === undefined ? jobs.error : undefined}
+          onRefresh={() => { void refresh(); }} refreshing={refreshing} refreshNote={refreshNote} />
         <div className="grid grid-cols-2 gap-4">
           {FIELDS.map(({ key, label, hint }) => {
             const value = Number(values[key]);

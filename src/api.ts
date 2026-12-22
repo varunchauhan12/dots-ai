@@ -36,10 +36,10 @@ function numberId(value: string, error: string) {
 const badRequests = new Set(['invalid_json', 'invalid_job_id', 'invalid_repository_id', 'invalid_job_status', 'invalid_shift_id',
   'invalid_shift_config', 'invalid_shift_repositories', 'invalid_shift_limits', 'invalid_shift_authorized_pull_requests', 'invalid_registration', 'invalid_github_repository',
   'invalid_event_cursor', 'invalid_brief_format']);
-const conflicts = new Set(['queue_busy', 'shift_scheduler_busy', 'repository_already_registered', 'shift_already_ended', 'event_cursor_expired']);
+const conflicts = new Set(['queue_busy', 'repository_paused', 'shift_scheduler_busy', 'repository_already_registered', 'shift_already_ended', 'event_cursor_expired']);
 const invalidPolicies = new Set(['invalid_external_policy', 'invalid_sonar_project', 'invalid_model_limits', 'invalid_test_timeout', 'authorization_must_name_git_root',
   'unauthorized_repository', 'github_origin_mismatch', 'unsupported_github_origin', 'git_command_failed', 'invalid_commit', 'shift_repository_not_registered']);
-const missing = new Set(['job_not_found', 'repository_not_found', 'shift_not_found', 'artifact_not_found', 'policy_not_found']);
+const missing = new Set(['not_found', 'job_not_found', 'repository_not_found', 'shift_not_found', 'artifact_not_found', 'policy_not_found']);
 
 const approvalResponses = {
   publication_disabled: 503, approval_required: 403, invalid_approval: 400, approval_mismatch: 409,
@@ -57,7 +57,7 @@ function failure(error: Error) {
   if (invalidPolicies.has(code)) return [code, 422] as const;
   if (code === 'artifact_too_large') return [code, 413] as const;
   if (code === 'too_many_event_streams') return [code, 429] as const;
-  if (/^github_(?:http_\d{3}|repository_identity_mismatch)$/.test(code)) return [code, 502] as const;
+  if (/^github_(?:http_\d{3}|repository_identity_mismatch)$/.test(code) || code === 'discovery_failed') return [code, 502] as const;
   return ['internal_error', 500] as const;
 }
 
@@ -70,7 +70,8 @@ export function createApi(options: {
   root: string;
   token: string;
   policies: ReadonlyMap<string, string>;
-  queue: Pick<ReturnType<typeof createQueue>, 'status' | 'register' | 'setEnabled'>;
+  /** `discover` is optional so read-only embeddings can omit GitHub access; the API server always provides it. */
+  queue: Pick<ReturnType<typeof createQueue>, 'status' | 'register' | 'setEnabled'> & Partial<Pick<ReturnType<typeof createQueue>, 'discover'>>;
   shift: Pick<ReturnType<typeof createShift>, 'start' | 'resume' | 'stop'>;
   pollMs?: number;
   publication?: Pick<ReturnType<typeof createPublication>, 'view' | 'execute' | 'authorize'>;
@@ -169,6 +170,18 @@ export function createApi(options: {
   });
   api.get('/api/repositories/:id', async (c) => c.json((await repo(c.req.param('id'))).repository));
   api.get('/api/repositories/:id/prs', async (c) => c.json((await repo(c.req.param('id'))).jobs.filter((item) => item.current)));
+  // Read-only GitHub reconciliation of one enabled repository's open PRs. It runs no job and makes no model call.
+  // It takes the queue worker lock, so it returns 409 queue_busy while a shift is executing a job.
+  api.post('/api/repositories/:id/discover', async (c) => {
+    const { repository } = await repo(c.req.param('id'));
+    if (!queue.discover) throw new Error('not_found');
+    if (!repository.enabled) throw new Error('repository_paused');
+    const [result] = await queue.discover(repository.name);
+    if (!result) throw new Error('repository_paused');
+    if (result.error) throw new Error(/^github_(?:http_\d{3}|repository_identity_mismatch)$/.test(result.error) || result.error === 'queue_busy' ? result.error : 'discovery_failed');
+    const jobs = (await queue.status()).jobs.filter((item) => item.repositoryId === repository.id && item.current);
+    return c.json({ repository: repository.name, open: result.open ?? 0, jobs });
+  });
   for (const action of ['enable', 'pause'] as const) {
     api.post(`/api/repositories/:id/${action}`, async (c) => {
       const { repository } = await repo(c.req.param('id'));

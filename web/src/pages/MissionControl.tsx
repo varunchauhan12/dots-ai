@@ -44,8 +44,8 @@ export function MissionControl() {
 
       <Panel aria-label="Fleet summary">
         <div className="grid divide-y divide-line sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
-          <Stat label="Repositories" value={repositories.data ? `${enabled}` : '—'} hint={repositories.data ? `${repositories.data.length} registered · ${repositories.data.length - enabled} paused` : 'Loading'} />
-          <Stat label="Current revisions" value={jobs.data ? current.length : '—'} hint={jobs.data ? `${allJobs.length - current.length} historical rows` : 'Loading'} />
+          <Stat label="Repositories" value={repositories.data ? `${enabled}` : '—'} hint={repositories.data ? `${repositories.data.length} registered · ${repositories.data.length - enabled} paused` : repositories.error ? 'Unavailable' : 'Loading'} />
+          <Stat label="Current revisions" value={jobs.data ? current.length : '—'} hint={jobs.data ? `${allJobs.length - current.length} historical rows` : jobs.error ? 'Unavailable' : 'Loading'} />
           <Stat label="Verified repairs" value={jobs.data ? repaired.length : '—'} accent hint="Validated, unapplied patches" />
           <Stat label="Needs attention" value={jobs.data ? attention.length : '—'} hint="Review, failed, rejected or interrupted" />
         </div>
@@ -55,7 +55,7 @@ export function MissionControl() {
         <Panel className="flex min-h-[420px] flex-col overflow-hidden">
           <PanelHeader
             title={<span className="flex items-center gap-2"><Radio className="size-3.5 text-gold" /> Live execution</span>}
-            subtitle={shiftId ? <>Persisted events for <Mono>{shortId(shiftId)}</Mono>, streamed over SSE</> : 'Start a shift to stream its events'}
+            subtitle={shiftId ? <>Persisted events for <Mono>{shortId(shiftId)}</Mono>, streamed over SSE</> : shifts.error && !shifts.data ? 'Waiting for the Tywin API' : 'Start a shift to stream its events'}
             actions={shiftId && <><StreamStatus state={stream.state} reconnects={stream.reconnects} replays={stream.replays} />
               <Link to={`/activity?shift=${encodeURIComponent(shiftId)}`} className="text-xs text-ink-3 hover:text-gold">Open <ArrowUpRight className="inline size-3" /></Link></>}
           />
@@ -65,7 +65,9 @@ export function MissionControl() {
               <div className="border-t border-line px-5 py-3"><ActivityHistogram events={stream.events} /></div>
             </>
           ) : (
-            <EmptyState icon={<Radio className="size-5" />} title="Nothing is streaming">There is no shift yet. Events appear here as soon as one starts.</EmptyState>
+            shifts.error && !shifts.data
+              ? <EmptyState icon={<Radio className="size-5" />} title="Not connected">Shift events stream here once the Tywin API is reachable again.</EmptyState>
+              : <EmptyState icon={<Radio className="size-5" />} title="Nothing is streaming">There is no shift yet. Events appear here as soon as one starts.</EmptyState>
           )}
         </Panel>
 

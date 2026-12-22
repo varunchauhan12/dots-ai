@@ -49,6 +49,7 @@ To run the two processes separately, start `npm run api` in the repository root 
 | `TYWIN_API_TOKEN` | API and console | required | Shared bearer token, 32–256 characters. Do not reuse a GitHub or provider token. |
 | `TYWIN_API_POLICIES` | API | none | JSON file mapping policy aliases to policy files. Without it, registration returns `policy_not_found`. |
 | `TYWIN_API_PORT` | API, `stack` | `4317` | Loopback port of the API. |
+| `TYWIN_STATE_ROOT` | `stack` | repository root | Directory whose `.tywin/` holds the queue, runs and shifts. The stack starts the API with this as its working directory and makes `TYWIN_API_POLICIES` and `TYWIN_PUBLICATION_CONFIG` absolute first. |
 | `TYWIN_API_URL` | console | `http://127.0.0.1:4317` | API origin. Must be loopback `http`. |
 | `TYWIN_WEB_PORT` | console | `4318` | Loopback port of the console. |
 | `TYWIN_DISCORD_WEBHOOK_URL` | API only | none | Morning brief webhook. `npm run stack` removes it from the console process. See the root README. |
@@ -59,7 +60,7 @@ To run the two processes separately, start `npm run api` in the repository root 
 | Page | Backend endpoints |
 | --- | --- |
 | Mission Control | `GET /shifts`, `/repositories`, `/jobs`, shift SSE, `POST /shifts`, `/stop`, `/resume` |
-| Repositories | `GET /repositories`, `POST /repositories` (alias registration), `/enable`, `/pause`, latest SonarQube evidence via `GET /jobs/:id` |
+| Repositories | `GET /repositories`, `POST /repositories` (alias registration), `/enable`, `/pause`, `/discover` (read-only GitHub PR discovery), latest SonarQube evidence via `GET /jobs/:id` |
 | Pull Requests | `GET /jobs` with repository and status filters, current or historical |
 | Repair Review | `GET /jobs/:id`, `/jobs/:id/diff`, findings, before/after tests, SonarQube evidence, `GET /jobs/:id/publication` (read-only, when the API serves it) |
 | Agent Activity | shift or job SSE, formatted into timestamped lines |
@@ -68,6 +69,13 @@ To run the two processes separately, start `npm run api` in the repository root 
 | Settings | Connection status, `GET /notifications` (read-only), repository enable/pause; everything else is server configuration |
 
 The console does not apply patches, merge, push or run commands. Repair Review shows publication and merge state from `GET /api/jobs/:id/publication`: eligibility, the exact revision and patch SHA-256 an approval would bind (the digest is recomputed in the browser from the diff on screen and compared), required CI and SonarQube checks, and the recorded publish and merge outcomes. It offers no publish or merge button. The [human-approved publication API](../docs/local-api.md#human-approved-publication) accepts write approvals only from a direct operator client with the separate `X-Tywin-Approval` secret, which this proxy never forwards; the API also refuses any write that carries an `Origin` or `Sec-Fetch-Site` header. Operator commands: [docs/operator-publication.md](../docs/operator-publication.md). When publication is not configured on the API (`503 publication_disabled`), Repair Review says so; an API without the routes (`404 not_found`) is shown as not available.
+
+## Operating shifts from the console
+
+1. **Repositories:** register a repository with a policy alias, then **Discover PRs** to read its open pull requests from GitHub. Discovery is read-only and runs no job.
+2. **Mission Control → Start shift:** choose repositories, pin exact revisions (**Refresh from GitHub** re-reads them), set the window, discovery interval, job timeout, job and retry limits and the model-request budget. Only `queued` revisions can be pinned; already processed revisions are listed but cannot be selected, because the scheduler never runs them again.
+3. The API runs the real scheduler (`createShift`) and the external Omega workflow in its own process. Closing or refreshing the browser does not affect it. Stopping the stack (Ctrl-C) or the API does stop it; resume it later from Mission Control under its original deadline and budget.
+4. **Stop** records a cooperative stop and **Resume** asks for confirmation. A second shift is refused with `shift_scheduler_busy` while one holds the scheduler lock, including a shift started by the CLI.
 
 ## Shift authorization
 

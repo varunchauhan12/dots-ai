@@ -4,6 +4,7 @@
  */
 import type {
   CheckpointView,
+  DiscoveryResult,
   ExecutionEvent,
   Job,
   JobDetail,
@@ -132,6 +133,8 @@ export const api = {
   setRepositoryEnabled: (repositoryId: number, enabled: boolean) =>
     post<Repository>(`/api/repositories/${id(repositoryId)}/${enabled ? 'enable' : 'pause'}`),
   repositoryPullRequests: (repositoryId: number) => json<Job[]>(`/api/repositories/${id(repositoryId)}/prs`),
+  /** Read-only GitHub reconciliation of open PRs. Runs no job and makes no model call. */
+  discoverRepository: (repositoryId: number) => post<DiscoveryResult>(`/api/repositories/${id(repositoryId)}/discover`),
 
   jobs: (filter: { repository?: string; status?: JobStatus } = {}) => json<Job[]>(`/api/jobs${jobsQuery(filter)}`),
   job: (jobId: number) => json<JobDetail>(`/api/jobs/${id(jobId)}`),

@@ -1,4 +1,4 @@
-import { FolderGit2, Pause, Play, Plus } from 'lucide-react';
+import { FolderGit2, Pause, Play, Plus, RefreshCw } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api/client.ts';
@@ -92,8 +92,12 @@ function LatestSonarEvidence({ jobs }: { jobs: Job[] | undefined }) {
   );
 }
 
-function RepositoryCard({ repository, jobs, onChanged }: { repository: Repository; jobs: Job[] | undefined; onChanged: () => void }) {
+function RepositoryCard({ repository, jobs, onChanged, onDiscovered }: {
+  repository: Repository; jobs: Job[] | undefined; onChanged: () => void; onDiscovered: () => void;
+}) {
   const [busy, setBusy] = useState(false);
+  const [discovering, setDiscovering] = useState(false);
+  const [discovered, setDiscovered] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const { policy } = repository;
   const current = jobs?.filter((job) => job.current) ?? [];
@@ -104,6 +108,18 @@ function RepositoryCard({ repository, jobs, onChanged }: { repository: Repositor
     try { await api.setRepositoryEnabled(repository.id, !repository.enabled); onChanged(); }
     catch (error) { setFailure(explain(error)); }
     finally { setBusy(false); }
+  }
+
+  async function discover() {
+    setDiscovering(true);
+    setFailure(null);
+    setDiscovered(null);
+    try {
+      const result = await api.discoverRepository(repository.id);
+      setDiscovered(`GitHub reports ${result.open} open pull request${result.open === 1 ? '' : 's'}; ${result.jobs.length} current revision${result.jobs.length === 1 ? '' : 's'} in the queue.`);
+      onDiscovered();
+    } catch (error) { setFailure(explain(error)); }
+    finally { setDiscovering(false); }
   }
 
   return (
@@ -121,7 +137,11 @@ function RepositoryCard({ repository, jobs, onChanged }: { repository: Repositor
             className="inline-flex h-8 items-center rounded-md px-3 text-[13px] text-ink-2 transition-colors hover:bg-hover hover:text-ink">
             {jobs ? `${current.length} current PR revision${current.length === 1 ? '' : 's'}` : 'Pull requests'}
           </Link>
-          <Button busy={busy} onClick={toggle} icon={repository.enabled ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}>
+          <Button busy={discovering} disabled={!repository.enabled || busy} onClick={discover} icon={<RefreshCw className="size-3.5" />}
+            title="Read open pull requests from GitHub now. Runs no job and makes no model call.">
+            Discover PRs
+          </Button>
+          <Button busy={busy} disabled={discovering} onClick={toggle} icon={repository.enabled ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}>
             {repository.enabled ? 'Pause' : 'Enable'}
           </Button>
         </div>
@@ -161,6 +181,7 @@ function RepositoryCard({ repository, jobs, onChanged }: { repository: Repositor
           <div className="mt-2.5"><LatestSonarEvidence jobs={jobs} /></div>
         </div>
       )}
+      {discovered && <p className="border-t border-line px-5 py-2.5 text-xs text-ok" role="status">{discovered}</p>}
       {failure && <p className="border-t border-line px-5 py-2.5 text-xs text-bad" role="alert">{failure}</p>}
     </Panel>
   );
@@ -186,7 +207,7 @@ export function Repositories() {
               </EmptyState></Panel>
             ) : list.map((repository) => (
               <RepositoryCard key={repository.id} repository={repository} jobs={jobs.data?.filter((job) => job.repositoryId === repository.id)}
-                onChanged={repositories.reload} />
+                onChanged={repositories.reload} onDiscovered={jobs.reload} />
             ))}
         </div>
         <RegisterForm onRegistered={(repository) => { setNotice(`Registered ${repository.name}.`); repositories.reload(); }} />

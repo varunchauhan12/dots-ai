@@ -35,3 +35,14 @@ describe('connection states', () => {
     expect(await screen.findByText('Page not found')).toBeInTheDocument();
   });
 });
+
+describe('Mission Control while the API is unreachable', () => {
+  it('does not claim there is no shift', async () => {
+    installApi({ 'GET /api/shifts': () => json({ error: 'backend_unreachable' }, 502), 'GET /api/jobs': () => json({ error: 'backend_unreachable' }, 502),
+      'GET /api/repositories': () => json({ error: 'backend_unreachable' }, 502) });
+    renderAt('/');
+    expect(await screen.findByText('Not connected')).toBeInTheDocument();
+    expect(screen.queryByText('There is no shift yet. Events appear here as soon as one starts.')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Unavailable').length).toBeGreaterThan(0);
+  });
+});

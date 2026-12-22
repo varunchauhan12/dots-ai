@@ -219,3 +219,41 @@ test('resumes persisted state under the original id and serves completed JSON an
   expect((await (await send('/api/shifts')).json()).map((item: ShiftView) => item.persisted.id)).toContain(state.id);
   expect(await (await send(`${path}/recovery`)).json()).toMatchObject([{ kind: 'shift.recovered', shiftId: state.id }]);
 });
+
+test('discovers one repository on request and maps discovery failures without leaking diagnostics', async () => {
+  const root = mkdtempSync(join(realpathSync(tmpdir()), 'tywin-api-discover-'));
+  roots.push(root);
+  let enabled = true;
+  let result: { repository: string; open?: number; error?: string } = { repository: repository.name, open: 1 };
+  const discover = vi.fn(async (_name?: string) => [result]);
+  const status = async () => ({ repositories: [{ ...repository, enabled }], jobs: [job, { ...job, id: 2, current: false }] });
+  const queue = { register: vi.fn(), setEnabled: vi.fn(), status, discover };
+  const shift = { start: vi.fn(), resume: vi.fn(), stop: vi.fn() };
+  const app = createApi({ root, token, policies: new Map(), queue, shift: shift as never, pollMs: 5 });
+  const post = (path: string, headers: Record<string, string> = {}) => app.request(path, { method: 'POST', headers: { Authorization: `Bearer ${token}`, ...headers } });
+
+  const ok = await post('/api/repositories/5/discover');
+  expect(ok.status).toBe(200);
+  expect(await ok.json()).toEqual({ repository: repository.name, open: 1, jobs: [job] });
+  expect(discover).toHaveBeenCalledWith(repository.name);
+
+  result = { repository: repository.name, error: 'github_http_403' };
+  expect([(await post('/api/repositories/5/discover')).status]).toEqual([502]);
+  result = { repository: repository.name, error: 'invalid_github_pull_request' };
+  const failed = await post('/api/repositories/5/discover');
+  expect([failed.status, await failed.json()]).toEqual([502, { error: 'discovery_failed' }]);
+  result = { repository: repository.name, error: 'queue_busy' };
+  expect((await post('/api/repositories/5/discover')).status).toBe(409);
+
+  enabled = false;
+  const paused = await post('/api/repositories/5/discover');
+  expect([paused.status, await paused.json()]).toEqual([409, { error: 'repository_paused' }]);
+  expect((await post('/api/repositories/999/discover')).status).toBe(404);
+  expect((await post('/api/repositories/5/discover', { Origin: 'https://foreign.invalid' })).status).toBe(403);
+  expect((await app.request('/api/repositories/5/discover', { method: 'POST' })).status).toBe(401);
+  expect(discover).toHaveBeenCalledTimes(4);
+
+  const readOnly = createApi({ root, token, policies: new Map(), queue: { register: vi.fn(), setEnabled: vi.fn(), status }, shift: shift as never });
+  enabled = true;
+  expect((await readOnly.request('/api/repositories/5/discover', { method: 'POST', headers: { Authorization: `Bearer ${token}` } })).status).toBe(404);
+});

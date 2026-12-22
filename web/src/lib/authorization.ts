@@ -23,7 +23,8 @@ export const revisionKey = (repository: string, number: number) => `${repository
 
 /**
  * Current PR revisions in the selected repositories, as recorded by the last queue reconciliation.
- * Fork heads are listed but blocked: the scheduler rejects them as `untrusted_pr_head`.
+ * Fork heads are listed but blocked: the scheduler rejects them as `untrusted_pr_head`. Revisions that already
+ * have an outcome are listed but blocked too, because a new shift only runs `queued` revisions.
  */
 export function revisionCandidates(jobs: readonly Job[], repositories: readonly string[]): RevisionCandidate[] {
   const selected = new Set(repositories);
@@ -34,7 +35,9 @@ export function revisionCandidates(jobs: readonly Job[], repositories: readonly 
       key: revisionKey(job.repository, job.number),
       job,
       blocked: job.headRepositoryId !== job.repositoryId ? 'untrusted_pr_head'
-        : !COMMIT_SHA.test(job.baseSha) || !COMMIT_SHA.test(job.headSha) ? 'invalid_revision' : null,
+        : !COMMIT_SHA.test(job.baseSha) || !COMMIT_SHA.test(job.headSha) ? 'invalid_revision'
+        // The scheduler only selects `queued` revisions (src/shift.ts). A processed revision is never run again.
+        : job.status !== 'queued' ? 'already_processed' : null,
     }));
 }
 
@@ -50,4 +53,5 @@ export const REJECTION_LABELS: Record<string, string> = {
   pr_revision_changed: 'base or head changed since it was authorized',
   untrusted_pr_head: 'head is not in the same repository',
   invalid_revision: 'revision SHAs are not full commit IDs',
+  already_processed: 'already processed; a new shift only runs queued revisions',
 };
