@@ -255,7 +255,7 @@ export function MorningBrief() {
               </Panel>
             ))}
 
-            <div className="grid items-start gap-6 lg:grid-cols-2">
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
               <Panel>
                 <PanelHeader title="Notification delivery" info="What the backend recorded when it sent this brief to Discord or another configured destination." />
                 {delivery.error && !delivery.data ? <ErrorState error={delivery.error} onRetry={delivery.reload} compact />
@@ -268,7 +268,7 @@ export function MorningBrief() {
               </Panel>
             </div>
 
-            <div className="grid items-start gap-6 lg:grid-cols-2">
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
               <Panel>
                 <PanelHeader title="Unresolved" info="Revisions that did not end healthy or repaired." />
                 {remaining.length === 0 && outOfScope.length === 0 ? <EmptyState title="Nothing unresolved">Every selected revision ended healthy or repaired.</EmptyState> : (

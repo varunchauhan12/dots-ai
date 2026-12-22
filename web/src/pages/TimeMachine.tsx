@@ -48,7 +48,7 @@ function RunHistory({ jobId }: { jobId: number }) {
       {ordered.length === 0 ? (
         <Panel><EmptyState icon={<History className="size-5" />} title="No checkpoints recorded">This job has no run yet, or its run has not committed a checkpoint.</EmptyState></Panel>
       ) : (
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,460px)_1fr]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,460px)_1fr]">
           <Panel>
             <PanelHeader title="Checkpoint history" info="Committed checkpoints, run boundaries, and the interruptions and resumptions recorded in this run's event log, in time order. Internal workflow state is never served." />
             <div className="max-h-[620px] overflow-y-auto px-3 pb-3">

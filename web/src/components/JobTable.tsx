@@ -20,10 +20,10 @@ export function JobTable({ jobs, showRepository = true, dense, onSelect, shifts,
         <thead>
           <tr className="border-b border-line text-2xs font-medium uppercase tracking-[0.08em] text-ink-4">
             <th scope="col" className="py-2.5 pr-3 pl-5 font-medium">Pull request</th>
-            {showRepository && <th scope="col" className="px-3 py-2.5 font-medium">Repository</th>}
+            {showRepository && <th scope="col" className="hidden px-3 py-2.5 font-medium sm:table-cell">Repository</th>}
             <th scope="col" className="px-3 py-2.5 font-medium">Status</th>
             <th scope="col" className="hidden px-3 py-2.5 font-medium lg:table-cell">Head</th>
-            <th scope="col" className="px-3 py-2.5 text-right font-medium">Updated</th>
+            <th scope="col" className="hidden px-3 py-2.5 text-right font-medium sm:table-cell">Updated</th>
             <th scope="col" className="w-8 pr-4"><span className="sr-only">Details</span></th>
           </tr>
         </thead>
@@ -33,7 +33,7 @@ export function JobTable({ jobs, showRepository = true, dense, onSelect, shifts,
             return (
               <tr key={job.id} onClick={() => (onSelect ? onSelect(job) : navigate(`/repairs/${job.id}`))}
                 className={cx('group cursor-pointer transition-colors hover:bg-hover', !job.current && 'opacity-60', selectedId === job.id && 'bg-hover')} data-testid="job-row">
-                <td className={cx(cell, 'max-w-[440px] pr-3 pl-5')}>
+                <td className={cx(cell, 'max-w-[220px] pr-3 pl-5 sm:max-w-[440px]')}>
                   <div className="flex items-center gap-2.5">
                     <Mono className="w-7 shrink-0 text-ink-4">#{job.number}</Mono>
                     <Link to={`/repairs/${job.id}`} onClick={(event) => event.stopPropagation()}
@@ -41,7 +41,7 @@ export function JobTable({ jobs, showRepository = true, dense, onSelect, shifts,
                     {!job.current && <Badge tone="muted" title="An older revision of this pull request, kept for history">Historical</Badge>}
                   </div>
                 </td>
-                {showRepository && <td className={cx(cell, 'px-3')}><Mono className="text-xs text-ink-3">{job.repository.split('/').at(-1)}</Mono></td>}
+                {showRepository && <td className={cx(cell, 'hidden px-3 sm:table-cell')}><Mono className="text-xs text-ink-3">{job.repository.split('/').at(-1)}</Mono></td>}
                 <td className={cx(cell, 'px-3')}>
                   <div className="flex items-center gap-2">
                     <JobStatusBadge status={job.status} />
@@ -51,7 +51,7 @@ export function JobTable({ jobs, showRepository = true, dense, onSelect, shifts,
                   </div>
                 </td>
                 <td className={cx(cell, 'hidden px-3 lg:table-cell')}><Mono className="text-xs text-ink-4" title={job.headSha}>{shortSha(job.headSha)}</Mono></td>
-                <td className={cx(cell, 'tabular px-3 text-right text-xs text-ink-4')} title={job.updatedAt}>{relative(job.updatedAt)}</td>
+                <td className={cx(cell, 'tabular hidden px-3 text-right text-xs text-ink-4 sm:table-cell')} title={job.updatedAt}>{relative(job.updatedAt)}</td>
                 <td className={cx(cell, 'pr-4 text-ink-4')}><ChevronRight className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden /></td>
               </tr>
             );

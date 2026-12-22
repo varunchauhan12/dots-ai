@@ -362,7 +362,7 @@ export function Repositories() {
   return (
     <div>
       <PageHeader title="Repositories" actions={list.length > 0 && <span className="text-xs text-ink-3"><span className="tabular text-ink">{list.filter((repo) => repo.enabled).length}</span> monitoring · <span className="tabular text-ink">{list.length}</span> registered</span>} />
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="space-y-2.5">
           {notice && (
             <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="rounded-xl border border-ok/20 bg-ok-soft px-4 py-2.5 text-xs" role="status">

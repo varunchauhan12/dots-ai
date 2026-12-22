@@ -17,6 +17,7 @@ const TONE: Record<Tone, string> = {
 };
 const CATEGORY_TONE: Partial<Record<EventCategory, string>> = { specialist: 'text-info/80', recovery: 'text-gold', checkpoint: 'text-ink-3', result: 'text-ok/80' };
 const RENDER_LIMIT = 2_000;
+const HISTORY_SKEW_MS = 2_000;
 
 export function EventTerminal({ events, source, className, emptyMessage = 'Waiting for events…', live = false, title }: {
   events: readonly ExecutionEvent[];
@@ -31,16 +32,13 @@ export function EventTerminal({ events, source, className, emptyMessage = 'Waiti
   const scroller = useRef<HTMLDivElement>(null);
   const [follow, setFollow] = useState(true);
   const [copied, setCopied] = useState(false);
-  // Events present when the view first received data are history; later ones are new.
-  const historyCount = useRef<number | null>(null);
-  const firstEvent = useRef<ExecutionEvent | undefined>(undefined);
-  if (historyCount.current === null || firstEvent.current !== events[0] || events.length < historyCount.current) {
-    historyCount.current = events.length;
-    firstEvent.current = events[0];
-  }
-  const history = historyCount.current;
+  // Events recorded before this view opened are history, however the SSE replay batches them; only events
+  // recorded after it opened animate in. A small allowance covers an event written while the page loads.
+  const openedAt = useRef(Date.now());
+  const isHistory = (event: ExecutionEvent) => Date.parse(event.timestamp) < openedAt.current - HISTORY_SKEW_MS;
+  const history = useMemo(() => { let count = 0; for (const event of events) if (isHistory(event)) count++; return count; }, [events]);
   const start = Math.max(0, events.length - RENDER_LIMIT);
-  const lines = useMemo(() => events.slice(start).map((event, index) => ({ line: toLogLine(event), index: start + index })), [events, start]);
+  const lines = useMemo(() => events.slice(start).map((event, index) => ({ line: toLogLine(event), index: start + index, recorded: isHistory(event) })), [events, start]);
 
   useLayoutEffect(() => {
     if (follow && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
@@ -85,11 +83,12 @@ export function EventTerminal({ events, source, className, emptyMessage = 'Waiti
           {start > 0 && <div className="pb-1 text-ink-4">… {start} earlier event{start === 1 ? '' : 's'} not shown (copy includes all)</div>}
           {history > 0 && events.length > 0 && <div className="pb-1 text-2xs uppercase tracking-[0.12em] text-ink-4">Recorded history · {history} event{history === 1 ? '' : 's'}</div>}
           <AnimatePresence initial={false}>
-            {lines.map(({ line, index }) => {
-              const fresh = index >= history;
+            {lines.map(({ line, index, recorded }, position) => {
+              const fresh = !recorded;
+              const boundary = fresh && history > 0 && (position === 0 ? index > 0 : lines[position - 1]!.recorded);
               return (
                 <motion.div key={index} initial={fresh ? { opacity: 0, x: -4 } : false} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25, ease: EASE }}
-                  className={cx('flex gap-3 whitespace-pre-wrap break-words', fresh && index === history && history > 0 && 'mt-1 border-t border-gold-line/40 pt-1')}
+                  className={cx('flex gap-3 whitespace-pre-wrap break-words', boundary && 'mt-1 border-t border-gold-line/40 pt-1')}
                   data-history={fresh ? undefined : ''}>
                   <span className="shrink-0 text-ink-4">{line.time}</span>
                   <span className={cx('w-[74px] shrink-0 text-2xs uppercase leading-[19px] tracking-wider', CATEGORY_TONE[line.category] ?? 'text-ink-4')}>{CATEGORY_LABELS[line.category]}</span>

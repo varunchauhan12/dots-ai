@@ -91,6 +91,10 @@ export function AgentActivity() {
     if (next.has(category)) next.delete(category); else next.add(category);
     return next;
   });
+  const viewedShift = shifts.data?.find((view) => view.persisted.id === shiftId);
+  // The cursor marks a stream that can still grow: a running shift or a job that is executing now.
+  const active = mode === 'job' ? jobs.data?.find((job) => job.id === jobId)?.status === 'running'
+    : viewedShift?.process === 'running_here' && viewedShift.persisted.endedAt === undefined;
   const source = mode === 'job' ? `job ${jobId ?? '—'} · run events` : `${shiftId ?? '—'} · shift events`;
 
   return (
@@ -100,7 +104,7 @@ export function AgentActivity() {
           <InfoTip>A live, read-only stream. Lines are formatted from structured records; Tywin does not expose shell output or command execution. Events that were already recorded when you opened this page are marked as history and never replayed as typing.</InfoTip></span>}
         actions={<StreamStatus state={stream.state} cursor={stream.cursor} reconnects={stream.reconnects} replays={stream.replays} />} />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Panel className="flex h-[calc(100vh-200px)] min-h-[520px] flex-col overflow-hidden">
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">
             <Segmented label="Stream source" value={mode}
@@ -139,7 +143,7 @@ export function AgentActivity() {
                 The API returns 404 until this {mode === 'job' ? 'job has a run ID' : 'shift has written events'}. The console keeps checking.
               </EmptyState>
             ) : (
-              <EventTerminal events={visible} source={source} live={stream.state === 'live'} className="min-h-0 flex-1"
+              <EventTerminal events={visible} source={source} live={stream.state === 'live' && active} className="min-h-0 flex-1"
                 emptyMessage={stream.events.length ? 'All events are hidden by the category filter.' : 'Waiting for events…'} />
             )
           ) : (

@@ -70,7 +70,7 @@ export function MissionControl() {
         ].map((metric) => <Panel key={metric.label} as="div"><Stat {...metric} /></Panel>)}
       </div>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Panel className="flex flex-col overflow-hidden">
           <PanelHeader
             title={<span className="flex items-center gap-2"><Radio className="size-3.5 text-gold" /> Live execution</span>}
@@ -128,7 +128,7 @@ export function MissionControl() {
         </div>
       </div>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         {(repositories.data?.length ?? 0) > 0 && (
           <Panel aria-label="Repositories breakdown">
             <PanelHeader title="Repositories" actions={<Link to="/repositories" className="text-xs text-ink-3 hover:text-gold">Manage</Link>} />
