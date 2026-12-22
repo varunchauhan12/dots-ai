@@ -1,4 +1,5 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { DIFF, detail, job } from './fixtures.ts';
 import type { PublicationView } from '../../src/api/types.ts';
@@ -36,6 +37,20 @@ describe('Repair Review', () => {
     expect(screen.getByText('SonarQube · SonarCloud Code Analysis')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /approve|^merge$|^publish$/i })).not.toBeInTheDocument();
     expect(calls.every(({ method }) => method === 'GET')).toBe(true);
+  });
+
+  it('expands a recorded failure into its stack trace', async () => {
+    const failure = 'GET /api/products > returns every product\nError: expected 200 "OK", got 404 "Not Found"\n    at list (<workspace>/tests/api/products.list.test.ts:8:73)';
+    installApi({ 'GET /api/jobs/1': () => json({ ...detail, baseline: [{ ...detail.baseline[0]!, failures: [failure] }] }), 'GET /api/jobs/1/diff': () => new Response(DIFF) });
+    renderAt('/repairs/1');
+    const item = await screen.findByRole('button', { name: /returns every product/ });
+    expect(item).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(item);
+    expect(item).toHaveAttribute('aria-expanded', 'true');
+    const trace = item.closest('li')!;
+    expect(await within(trace).findByText('npm run test')).toBeInTheDocument();
+    expect(within(trace).getByText('products.list.test.ts')).toBeInTheDocument();
+    expect(screen.getByLabelText('Verification boundary')).toHaveTextContent('Local validationPassed');
   });
 
   it('explains why no diff is served for a historical revision', async () => {

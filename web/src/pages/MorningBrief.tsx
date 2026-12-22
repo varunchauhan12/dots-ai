@@ -1,4 +1,6 @@
-import { ArrowRight, Download, FileText, Sunrise } from 'lucide-react';
+import { ArrowRight, ChevronRight, Download, FileText, Printer, Sunrise } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api, briefPath } from '../api/client.ts';
 import type { MorningBrief as Brief, SonarVerification, TestResult } from '../api/types.ts';
@@ -6,11 +8,11 @@ import { DeliveryStatus } from '../components/notifications.tsx';
 import { BASELINE_LABEL, SonarLine } from '../components/sonar.tsx';
 import { TimingBar } from '../components/charts.tsx';
 import { RecoveryList } from '../components/RecoveryList.tsx';
-import { Badge, EmptyState, ErrorState, JobStatusBadge, Label, LoadingBlock, Mono, PageHeader, Panel, PanelHeader, Select, Stat } from '../components/ui.tsx';
+import { roleIdentity } from '../components/roles.tsx';
+import { Badge, Button, Disclosure, EASE, EmptyState, ErrorState, JobStatusBadge, Label, LoadingBlock, Meter, Mono, PageHeader, Panel, PanelHeader, Select, cx } from '../components/ui.tsx';
 import { useRepositories, useShifts } from '../hooks/data.tsx';
 import { useResource } from '../hooks/useResource.ts';
-import { dateTime, duration, humanize, relative, shortId } from '../lib/format.ts';
-import { ROLE_LABELS } from '../lib/events.ts';
+import { dateTime, duration, humanize, plural, relative, shortId } from '../lib/format.ts';
 import { ApiError } from '../api/client.ts';
 
 type Processed = Brief['repositories'][number]['processed'][number];
@@ -64,40 +66,61 @@ function findingSummary(output: unknown): string {
 
 function JobEntry({ entry }: { entry: Processed }) {
   const { job } = entry;
+  const [open, setOpen] = useState(Boolean(entry.diff));
   const before = entry.baseline.reduce((sum, test) => sum + test.failed, 0);
   const after = entry.validation.reduce((sum, test) => sum + test.failed, 0);
   return (
-    <li className="px-5 py-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Mono className="text-ink-3">#{job.number}</Mono>
-        <Link to={`/repairs/${job.id}`} className="text-[13px] font-medium text-ink hover:text-gold">{job.title}</Link>
-        <JobStatusBadge status={job.status} />
-        {!job.current && <Badge tone="muted">Historical</Badge>}
-        <span className="ml-auto text-xs text-ink-3">{humanize(entry.outcome ?? (entry.settled ? null : 'unresolved'))} · {entry.attempts} attempt{entry.attempts === 1 ? '' : 's'}</span>
-      </div>
-      <div className="mt-3 grid gap-4 md:grid-cols-[220px_1fr]">
-        <div>
-          <Label>Tests</Label>
-          <div className="mt-1.5 flex items-center gap-2 text-[13px]">
-            <span className={entry.baseline.length ? (before ? 'text-bad' : 'text-ok') : 'text-ink-4'}>{entry.baseline.length ? `${before} failing` : '—'}</span>
-            <ArrowRight className="size-3.5 text-ink-4" />
-            <span className={entry.validation.length ? (after ? 'text-bad' : 'text-ok') : 'text-ink-4'}>{entry.validation.length ? `${after} failing` : 'not run'}</span>
-          </div>
-          <div className="mt-1 text-2xs text-ink-4" title={`Before: ${testsLine(entry.baseline)} · After: ${testsLine(entry.validation)}`}>
-            {entry.baseline[0] ? `${entry.baseline[0].total} tests` : ''}
-          </div>
-        </div>
-        <div className="min-w-0 space-y-1.5">
-          {entry.findings.length === 0 ? <p className="text-xs text-ink-3">No specialist handoffs.</p> : entry.findings.map((finding) => (
-            <p key={finding.role} className="text-xs leading-relaxed text-ink-2">
-              <span className="text-ink-3">{ROLE_LABELS[finding.role] ?? finding.role}:</span> {findingSummary(finding.output)}
-            </p>
-          ))}
-          <div className="pt-1"><SonarLine verification={entrySonar(entry)} /></div>
-          {entry.diff && <Link to={`/repairs/${job.id}`} className="inline-flex items-center gap-1 text-xs text-gold hover:text-gold-bright">Review verified, unapplied repair <ArrowRight className="size-3" /></Link>}
-        </div>
-      </div>
+    <li>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
+        className="grid w-full grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-hover print:hover:bg-transparent">
+        <ChevronRight className={cx('size-3.5 text-ink-4 transition-transform', open && 'rotate-90')} aria-hidden />
+        <span className="flex min-w-0 items-center gap-2">
+          <Mono className="shrink-0 text-ink-4">#{job.number}</Mono>
+          <span className="truncate text-[13px] font-medium text-ink">{job.title}</span>
+          <JobStatusBadge status={job.status} />
+          {!job.current && <Badge tone="muted">Historical</Badge>}
+        </span>
+        <span className="flex shrink-0 items-center gap-2 text-xs">
+          <span className={entry.baseline.length ? (before ? 'text-bad' : 'text-ok') : 'text-ink-4'}>{entry.baseline.length ? `${before} failing` : '—'}</span>
+          <ArrowRight className="size-3 text-ink-4" />
+          <span className={entry.validation.length ? (after ? 'text-bad' : 'text-ok') : 'text-ink-4'}>{entry.validation.length ? `${after} failing` : 'not run'}</span>
+        </span>
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: EASE }} className="overflow-hidden">
+            <div className="grid gap-4 px-5 pb-4 pl-12 md:grid-cols-[200px_1fr]">
+              <div className="space-y-1 text-xs text-ink-3">
+                <div>{humanize(entry.outcome ?? (entry.settled ? null : 'unresolved'))}</div>
+                <div>{entry.attempts} attempt{entry.attempts === 1 ? '' : 's'}{entry.baseline[0] ? ` · ${entry.baseline[0].total} tests` : ''}</div>
+                <div className="text-2xs text-ink-4" title={`Before: ${testsLine(entry.baseline)} · After: ${testsLine(entry.validation)}`}>{testsLine(entry.baseline)}</div>
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                {entry.findings.length === 0 ? <p className="text-xs text-ink-3">No specialist handoffs.</p> : entry.findings.map((finding) => (
+                  <p key={finding.role} className="text-xs leading-relaxed text-ink-2">
+                    <span className={roleIdentity(finding.role).text}>{roleIdentity(finding.role).label}:</span> {findingSummary(finding.output)}
+                  </p>
+                ))}
+                <div className="pt-1"><SonarLine verification={entrySonar(entry)} /></div>
+                <Link to={`/repairs/${job.id}`} className="inline-flex items-center gap-1 text-xs text-gold hover:text-gold-bright" data-no-print>
+                  {entry.diff ? 'Review verified, unapplied repair' : 'Open run evidence'} <ArrowRight className="size-3" />
+                </Link>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </li>
+  );
+}
+
+function Figure({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: string }) {
+  return (
+    <div className="bg-surface px-5 py-4">
+      <div className="text-2xs uppercase tracking-[0.08em] text-ink-4">{label}</div>
+      <div className={cx('tabular mt-1.5 text-[22px] font-semibold leading-none tracking-[-0.02em] text-ink', tone)}>{value}</div>
+      {hint && <div className="mt-1.5 text-2xs text-ink-4">{hint}</div>}
+    </div>
   );
 }
 
@@ -121,17 +144,36 @@ export function MorningBrief() {
   const data = brief.data;
   const processed = data?.repositories.flatMap((group) => group.processed) ?? [];
   const repairs = processed.filter((entry) => entry.diff).length;
+  const healthy = processed.filter((entry) => entry.outcome === 'already_passing' || entry.job.status === 'healthy').length;
+  const eliminated = processed.filter((entry) => entry.diff).reduce((sum, entry) => {
+    const before = entry.baseline.reduce((total, test) => total + test.failed, 0);
+    const after = entry.validation.reduce((total, test) => total + test.failed, 0);
+    return sum + Math.max(0, before - after);
+  }, 0);
+  const outOfScope = data?.unresolved.filter((item) => item.outcome === 'pr_not_authorized') ?? [];
+  const remaining = data?.unresolved.filter((item) => item.outcome !== 'pr_not_authorized') ?? [];
+  const discovered = data?.repositories.reduce((sum, group) => sum + group.discovered.length, 0) ?? 0;
+  const wall = data?.endedAt ? Date.parse(data.endedAt) - Date.parse(data.startedAt) : null;
+  const lead = data ? [
+    `Tywin ${data.endedAt ? 'ran' : 'has been running'} for ${wall !== null ? duration(wall) : duration(data.timing.executionMs + data.timing.idleMs)} across ${plural(data.repositories.length, 'repository', 'repositories')}`,
+    ` and processed ${plural(processed.length, 'pull request revision')}.`,
+    repairs ? ` It verified ${plural(repairs, 'repair')}, eliminating ${plural(eliminated, 'failing test')}.` : ' It produced no verified repair.',
+    healthy ? ` ${plural(healthy, 'revision')} already passed.` : '',
+    remaining.length ? ` ${plural(remaining.length, 'revision')} still ${remaining.length === 1 ? 'needs' : 'need'} follow-up.` : ' Nothing is left unresolved.',
+    outOfScope.length ? ` ${plural(outOfScope.length, 'revision')} ${outOfScope.length === 1 ? 'was' : 'were'} outside this shift's authorization scope.` : '',
+  ].join('') : '';
 
   return (
     <div>
       <PageHeader title="Morning Brief"
-        description="The report a shift publishes when it ends: what was discovered, what was repaired with evidence, what still needs a human, and what was recovered."
-        actions={shiftId && data && <>
+        description="What a shift discovered, repaired with evidence, left for a human, and recovered"
+        actions={shiftId && data && <div className="flex gap-2" data-no-print>
+          <Button size="md" icon={<Printer className="size-3.5" />} onClick={() => window.print()}>Print</Button>
           <a href={briefPath(shiftId, { repository: repository || undefined, format: 'md' })} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-raised px-3 text-[13px] text-ink hover:border-line-strong"><FileText className="size-3.5" /> Markdown</a>
           <a href={briefPath(shiftId, { repository: repository || undefined, download: true })} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-raised px-3 text-[13px] text-ink hover:border-line-strong"><Download className="size-3.5" /> JSON</a>
-        </>} />
+        </div>} />
 
-      <div className="mb-6 flex flex-wrap items-center gap-3">
+      <div className="mb-5 flex flex-wrap items-center gap-3" data-no-print>
         <Select aria-label="Shift" value={shiftId ?? ''} onChange={(event) => set('shift', event.target.value)} className="w-72">
           {!shifts.data?.length && <option value="">No shifts</option>}
           {shifts.data?.map((view) => (
@@ -157,25 +199,27 @@ export function MorningBrief() {
         : brief.error && !data ? <Panel><ErrorState error={brief.error} onRetry={brief.reload} /></Panel>
         : !data ? <Panel><LoadingBlock rows={8} label="Loading brief" /></Panel>
         : (
-          <div className="space-y-6">
+          <article className="space-y-5">
             <Panel>
-              <div className="border-b border-line px-6 py-5">
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <h2 className="text-[17px] font-medium tracking-tight">{new Date(data.startedAt).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</h2>
-                  <Mono className="text-ink-3">{data.shiftId}</Mono>
-                </div>
+              <header className="px-6 pt-6 pb-5">
+                <div className="text-2xs uppercase tracking-[0.14em] text-gold">Morning brief</div>
+                <h2 className="mt-2 text-[26px] font-semibold tracking-[-0.025em] text-ink">{new Date(data.startedAt).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</h2>
                 <p className="mt-1.5 text-[13px] text-ink-3">
                   {dateTime(data.startedAt)} to {data.endedAt ? dateTime(data.endedAt) : 'still running'} · ended: {humanize(data.reason ?? 'running')}
-                  {data.endedAt && ` · ${relative(data.endedAt)}`}
+                  {data.endedAt && ` · ${relative(data.endedAt)}`} · <Mono className="text-ink-4">{data.shiftId}</Mono>
                 </p>
+                <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-ink-2">{lead}</p>
+              </header>
+              <div className="grid grid-cols-2 gap-px border-y border-line bg-line md:grid-cols-4 xl:grid-cols-7">
+                <Figure label="Duration" value={wall !== null ? duration(wall) : '—'} hint={shift ? `${duration(shift.persisted.config.durationSeconds * 1000)} window` : undefined} />
+                <Figure label="Repositories" value={data.repositories.length} hint={`${discovered} PR revisions seen`} />
+                <Figure label="Jobs processed" value={processed.length} />
+                <Figure label="Verified repairs" value={repairs} tone="text-gold" hint="Unapplied patches" />
+                <Figure label="Healthy" value={healthy} tone={healthy ? 'text-ok' : undefined} hint="Already passing" />
+                <Figure label="Failures eliminated" value={eliminated} tone={eliminated ? 'text-ok' : undefined} hint="Failing tests fixed" />
+                <Figure label="Remaining work" value={remaining.length} tone={remaining.length ? 'text-gold' : undefined} hint={outOfScope.length ? `${outOfScope.length} outside shift scope` : 'Need follow-up'} />
               </div>
-              <div className="grid divide-y divide-line sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
-                <Stat label="Jobs processed" value={processed.length} hint={`${data.repositories.reduce((sum, group) => sum + group.discovered.length, 0)} revisions discovered`} />
-                <Stat label="Verified repairs" value={repairs} accent hint="Unapplied patches with passing tests" />
-                <Stat label="Unresolved" value={data.unresolved.length} hint="Need follow-up" />
-                <Stat label="Recovery events" value={data.recovery.length} hint="Interruptions and recoveries" />
-              </div>
-              <div className="grid gap-6 border-t border-line px-6 py-5 md:grid-cols-2">
+              <div className="grid gap-6 px-6 py-5 md:grid-cols-2">
                 <div>
                   <Label>Time accounting</Label>
                   <div className="mt-3"><TimingBar executionMs={data.timing.executionMs} idleMs={data.timing.idleMs} downtimeMs={data.timing.downtimeMs} /></div>
@@ -183,19 +227,20 @@ export function MorningBrief() {
                     <dt className="text-ink-3">Wall clock</dt>
                     <dd className="tabular text-ink-2">{data.endedAt ? duration(Date.parse(data.endedAt) - Date.parse(data.startedAt)) : 'Not ended'}</dd>
                     <dt className="text-ink-3">Scheduler runtime</dt>
-                    <dd className="tabular text-ink-2">{duration(data.timing.executionMs + data.timing.idleMs)} <span className="text-ink-4">(execution + idle)</span></dd>
+                    <dd className="tabular text-ink-2">{duration(data.timing.executionMs + data.timing.idleMs)} <span className="text-ink-4">(execution + monitoring)</span></dd>
                     <dt className="text-ink-3">Configured window</dt>
                     <dd className="tabular text-ink-2">{shift ? duration(shift.persisted.config.durationSeconds * 1000) : '—'}</dd>
                   </dl>
                   <p className="mt-2 text-2xs text-ink-4">Persisted by the scheduler. Downtime is time between the last recorded heartbeat and a resume.</p>
                 </div>
                 <div>
-                  <Label>Model requests</Label>
+                  <Label>Model usage</Label>
                   <p className="mt-3 text-[13px] text-ink-2">
                     <span className="tabular text-ink">{data.modelRequests.observed}</span> observed · <span className="tabular text-ink">{data.modelRequests.budgetCharged}</span> of {data.modelRequests.ceiling} charged
                     {data.modelRequests.attemptsWithoutCount > 0 && ` · ${data.modelRequests.attemptsWithoutCount} attempt(s) without a count`}
                   </p>
-                  <p className="mt-1 text-2xs text-ink-4">Total execution {duration(data.timing.executionMs)}</p>
+                  <div className="mt-3"><Meter value={data.modelRequests.budgetCharged} max={Math.max(1, data.modelRequests.ceiling)} label="Model request budget charged" /></div>
+                  <p className="mt-2 text-2xs text-ink-4">Total execution {duration(data.timing.executionMs)} · {data.recovery.length} recovery event{data.recovery.length === 1 ? '' : 's'}</p>
                 </div>
               </div>
             </Panel>
@@ -204,6 +249,7 @@ export function MorningBrief() {
               <Panel key={group.repository}>
                 <PanelHeader title={<Mono className="text-[13px]">{group.repository}</Mono>}
                   subtitle={`${group.discovered.length} revision(s) discovered · ${group.processed.length} job(s) selected`} />
+                {group.processed.length > 0 && <div className="border-t border-line" />}
                 {group.processed.length === 0 ? <p className="px-5 py-4 text-xs text-ink-3">No jobs were selected for this repository.</p>
                   : <ul className="divide-y divide-line">{group.processed.map((entry) => <JobEntry key={entry.job.id} entry={entry} />)}</ul>}
               </Panel>
@@ -211,7 +257,7 @@ export function MorningBrief() {
 
             <div className="grid items-start gap-6 lg:grid-cols-2">
               <Panel>
-                <PanelHeader title="Notification delivery" subtitle="What the backend recorded when it sent this brief" />
+                <PanelHeader title="Notification delivery" info="What the backend recorded when it sent this brief to Discord or another configured destination." />
                 {delivery.error && !delivery.data ? <ErrorState error={delivery.error} onRetry={delivery.reload} compact />
                   : !delivery.data ? <LoadingBlock rows={2} />
                   : <DeliveryStatus view={delivery.data} maxAttempts={channels.data?.[0]?.maxAttempts} />}
@@ -224,25 +270,44 @@ export function MorningBrief() {
 
             <div className="grid items-start gap-6 lg:grid-cols-2">
               <Panel>
-                <PanelHeader title="Unresolved" subtitle="Revisions that did not end healthy or repaired" />
-                {data.unresolved.length === 0 ? <EmptyState title="Nothing unresolved">Every selected revision ended healthy or repaired.</EmptyState> : (
-                  <ul className="divide-y divide-line">
-                    {data.unresolved.map(({ job, outcome }) => (
-                      <li key={`${job.id}-${outcome}`} className="flex items-center gap-3 px-5 py-3 text-[13px]">
-                        <Link to={`/repairs/${job.id}`} className="font-mono text-[12px] text-ink hover:text-gold">{job.repository}#{job.number}</Link>
-                        <span className="truncate text-ink-3">{job.title}</span>
-                        <span className="ml-auto shrink-0 text-xs text-ink-2">{humanize(outcome)}</span>
-                      </li>
-                    ))}
-                  </ul>
+                <PanelHeader title="Unresolved" info="Revisions that did not end healthy or repaired." />
+                {remaining.length === 0 && outOfScope.length === 0 ? <EmptyState title="Nothing unresolved">Every selected revision ended healthy or repaired.</EmptyState> : (
+                  <>
+                    {remaining.length === 0 ? <p className="px-5 py-3 text-xs text-ink-3">Nothing unresolved inside this shift's scope.</p> : (
+                      <ul className="divide-y divide-line">
+                        {remaining.map(({ job, outcome }) => (
+                          <li key={`${job.id}-${outcome}`} className="flex items-center gap-3 px-5 py-3 text-[13px]">
+                            <Link to={`/repairs/${job.id}`} className="font-mono text-[12px] text-ink hover:text-gold">{job.repository}#{job.number}</Link>
+                            <span className="truncate text-ink-3">{job.title}</span>
+                            <span className="ml-auto shrink-0 text-xs text-ink-2">{humanize(outcome)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {outOfScope.length > 0 && (
+                      <div className="border-t border-line px-5 py-3">
+                        <Disclosure summary={`Outside this shift's authorization scope (${outOfScope.length})`}>
+                          <p className="mb-2 pl-5 text-2xs text-ink-4">Expected: the shift was not authorized for these revisions, so they were not run. This is not a failure.</p>
+                          <ul className="space-y-1 pl-5">
+                            {outOfScope.map(({ job }) => (
+                              <li key={job.id} className="flex items-center gap-3 text-xs">
+                                <Link to={`/repairs/${job.id}`} className="font-mono text-ink-2 hover:text-gold">{job.repository}#{job.number}</Link>
+                                <span className="truncate text-ink-4">{job.title}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </Disclosure>
+                      </div>
+                    )}
+                  </>
                 )}
               </Panel>
               <Panel>
-                <PanelHeader title="Recovery" subtitle="Recorded interruptions and recoveries during the shift" />
+                <PanelHeader title="Recovery" info="Recorded interruptions and recoveries during the shift." />
                 <RecoveryList events={data.recovery} scope="shift" />
               </Panel>
             </div>
-          </div>
+          </article>
         )}
     </div>
   );

@@ -43,7 +43,8 @@ describe('revision authorization', () => {
 describe('revision and SonarQube event formatting', () => {
   it('formats rejected and changed revisions with their SHAs', () => {
     const rejected = event('pr.revision_rejected', { baseSha: 'a'.repeat(40), headSha: 'c'.repeat(40), headRepositoryId: 7, outcome: 'pr_not_authorized' });
-    expect(describeEvent(rejected)).toEqual({ text: `Revision not run · not in this shift's authorized list · base aaaaaaaa → head cccccccc`, tone: 'danger' });
+    expect(describeEvent(rejected)).toEqual({ text: `Revision not run · not in this shift's authorized list · base aaaaaaaa → head cccccccc`, tone: 'muted' });
+    expect(describeEvent(event('pr.revision_rejected', { outcome: 'pr_revision_changed' })).tone).toBe('accent');
     expect(categorize(rejected)).toBe('scheduler');
     expect(describeEvent(event('pr.changed', { baseSha: 'a'.repeat(40), headSha: 'c'.repeat(40), current: 0 })).text)
       .toBe('Pull request revision changed · base aaaaaaaa → head cccccccc · no longer current');

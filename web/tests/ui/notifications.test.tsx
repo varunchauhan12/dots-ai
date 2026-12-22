@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { JobDetail, MorningBrief, NotificationChannelStatus, ShiftNotificationView, SonarEvidence, SonarVerification } from '../../src/api/types.ts';
 import { detail, job, repo, shiftId, shiftView } from './fixtures.ts';
@@ -150,6 +151,7 @@ describe('SonarQube evidence', () => {
     installApi({ 'GET /api/repositories': () => json([configured]), 'GET /api/jobs': () => json([job]),
       'GET /api/jobs/1': () => json(withReport(verification(evidence('current', { gate: 'ERROR' })))) });
     renderAt('/repositories');
+    await userEvent.click(await screen.findByRole('button', { name: 'Details' }));
     expect(await screen.findByText('Latest SonarQube evidence')).toBeInTheDocument();
     expect(await screen.findByText('Gate ERROR')).toBeInTheDocument();
     expect(screen.getByText('Repaired candidate: not analyzed')).toBeInTheDocument();

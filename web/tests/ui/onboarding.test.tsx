@@ -22,6 +22,7 @@ describe('Add repository', () => {
   it('lists approved policies with readiness and only offers ready, unregistered ones', async () => {
     installApi({ 'GET /api/repositories': () => json([repo]), 'GET /api/policies': () => json(policies) });
     renderAt('/repositories');
+    await userEvent.click(await screen.findByRole('button', { name: 'Advanced: operator-approved policies' }));
     const group = await screen.findByRole('radiogroup', { name: 'Approved policies' });
     expect(within(group).getByRole('radio', { name: 'Policy ledger' })).toBeEnabled();
     expect(within(group).getByRole('radio', { name: 'Policy stockroom' })).toBeDisabled();
@@ -41,14 +42,15 @@ describe('Add repository', () => {
       'POST /api/repositories/8/discover': () => json({ repository: 'acme/ledger', open: 3, jobs: [job, job, job] }),
     });
     renderAt('/repositories');
+    await userEvent.click(await screen.findByRole('button', { name: 'Advanced: operator-approved policies' }));
     await userEvent.click(await screen.findByRole('radio', { name: 'Policy ledger' }));
     await userEvent.click(screen.getByRole('button', { name: 'Add acme/ledger' }));
     expect(await screen.findByText('Registered acme/ledger.')).toBeInTheDocument();
     expect(await screen.findByText('GitHub reports 3 open pull requests; 3 current revisions queued for review.')).toBeInTheDocument();
     const posts = calls.filter((call) => call.method === 'POST');
     expect(posts.map((call) => [call.path, call.body])).toEqual([['/api/repositories', { repository: 'acme/ledger', policyId: 'ledger' }], ['/api/repositories/8/discover', undefined]]);
-    // The new repository card appears next to the policy card.
-    await waitFor(() => expect(screen.getAllByText('acme/ledger')).toHaveLength(2));
+    // The new repository row appears next to the policy card.
+    expect(await screen.findByRole('article', { name: 'acme/ledger' })).toBeInTheDocument();
   });
 
   it('keeps the registration and reports a failed automatic discovery', async () => {
@@ -58,6 +60,7 @@ describe('Add repository', () => {
       'POST /api/repositories/8/discover': () => json({ error: 'github_http_429' }, 502),
     });
     renderAt('/repositories');
+    await userEvent.click(await screen.findByRole('button', { name: 'Advanced: operator-approved policies' }));
     await userEvent.click(await screen.findByRole('radio', { name: 'Policy ledger' }));
     await userEvent.click(screen.getByRole('button', { name: 'Add acme/ledger' }));
     expect(await screen.findByText('Registered acme/ledger.')).toBeInTheDocument();
@@ -67,6 +70,7 @@ describe('Add repository', () => {
   it('shows a registration error without leaving the form', async () => {
     installApi({ 'GET /api/policies': () => json(policies), 'POST /api/repositories': () => json({ error: 'github_origin_mismatch' }, 422) });
     renderAt('/repositories');
+    await userEvent.click(await screen.findByRole('button', { name: 'Advanced: operator-approved policies' }));
     await userEvent.click(await screen.findByRole('radio', { name: 'Policy ledger' }));
     await userEvent.click(screen.getByRole('button', { name: 'Add acme/ledger' }));
     expect(await screen.findByRole('alert')).toHaveTextContent("does not have this GitHub repository as its origin");
@@ -75,6 +79,7 @@ describe('Add repository', () => {
   it('explains an empty policy registry', async () => {
     installApi({ 'GET /api/policies': () => json([]) });
     renderAt('/repositories');
+    await userEvent.click(await screen.findByRole('button', { name: 'Advanced: operator-approved policies' }));
     expect(await screen.findByText(/No policies are approved on this server/)).toBeInTheDocument();
   });
 });
@@ -118,7 +123,8 @@ describe('Multiple repositories', () => {
     expect(pin).toBeChecked();
     await userEvent.click(within(dialog).getByRole('checkbox', { name: 'acme/ledger' }));
     expect(within(dialog).queryByRole('checkbox', { name: /acme\/ledger#4/ })).not.toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Start shift' }));
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Start a monitoring-only shift' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Start monitoring-only shift' }));
     await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ repositories: ['acme/stockroom'], authorizedPullRequests: [] }));
   });
 

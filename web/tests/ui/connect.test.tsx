@@ -81,7 +81,8 @@ describe('Connect a GitHub repository', () => {
     expect(posts[1]!.body).toEqual({ repository: 'acme/ledger', revision: proposal.revision, editable: ['src/'], tests: ['test'], install: true, loopback: true,
       testTimeoutSeconds: 90, model: { attemptsPerRole: 1, requestsPerAttempt: 1, timeoutSeconds: 45 } });
     expect(JSON.stringify(posts.map((call) => call.body))).not.toContain('/state/');
-    await waitFor(() => expect(screen.getAllByText('acme/ledger').length).toBeGreaterThan(0));
+    // The new repository row appears (its name is split into owner and repository spans).
+    expect(await screen.findByRole('article', { name: 'acme/ledger' })).toBeInTheDocument();
   });
 
   it('blocks approval for an unsupported project and explains why', async () => {

@@ -98,7 +98,8 @@ export function describe(event: ExecutionEvent): { text: string; tone: Tone } {
       return { text: `Pull request revision changed${revision(get)}${get('current') === 0 ? ' · no longer current' : ''}`, tone: 'neutral' };
     case 'pr.revision_rejected': {
       const outcome = clean(get('outcome'));
-      return { text: `Revision not run · ${REJECTION_LABELS[outcome] ?? outcome}${revision(get)}`, tone: 'danger' };
+      // Outside the shift's authorized list is the expected scope boundary, not an execution error.
+      return { text: `Revision not run · ${REJECTION_LABELS[outcome] ?? outcome}${revision(get)}`, tone: outcome === 'pr_not_authorized' ? 'muted' : 'accent' };
     }
     case 'sonar.baseline.recorded': {
       const gate = get('gate') != null ? ` · gate ${clean(get('gate'))}` : '';

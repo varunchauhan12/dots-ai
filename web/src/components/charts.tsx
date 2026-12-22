@@ -1,24 +1,25 @@
 import type { ExecutionEvent } from '../api/types.ts';
 import { eventBuckets, ROLE_LABELS, specialistAttempts } from '../lib/events.ts';
 import { duration } from '../lib/format.ts';
-import { cx } from './ui.tsx';
+import { motion } from 'motion/react';
+import { EASE, cx } from './ui.tsx';
 
 /** Stacked bar of persisted shift time accounting. */
 export function TimingBar({ executionMs, idleMs, downtimeMs }: { executionMs: number; idleMs: number; downtimeMs: number }) {
   const total = executionMs + idleMs + downtimeMs;
   const parts = [
     { label: 'Execution', value: executionMs, color: 'bg-gold' },
-    { label: 'Idle', value: idleMs, color: 'bg-line-strong' },
+    { label: 'Monitoring', value: idleMs, color: 'bg-ink-4' },
     { label: 'Downtime', value: downtimeMs, color: 'bg-bad/70' },
   ];
   return (
     <div>
-      <div className="flex h-1.5 w-full gap-px overflow-hidden rounded-full bg-line" aria-hidden>
+      <div className="flex h-1.5 w-full gap-px overflow-hidden rounded-full bg-white/[0.06]" aria-hidden>
         {total > 0 && parts.map((part) => part.value > 0 && (
-          <div key={part.label} className={part.color} style={{ width: `${(part.value / total) * 100}%` }} />
+          <motion.div key={part.label} className={part.color} initial={false} animate={{ width: `${(part.value / total) * 100}%` }} transition={{ duration: 0.6, ease: EASE }} />
         ))}
       </div>
-      <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-2xs">
         {parts.map((part) => (
           <span key={part.label} className="flex items-center gap-1.5 text-ink-3">
             <span className={cx('size-1.5 rounded-full', part.color)} aria-hidden />

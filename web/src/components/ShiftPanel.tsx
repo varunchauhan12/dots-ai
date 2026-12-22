@@ -1,5 +1,5 @@
-import { Eye, Play, RotateCcw, Square } from 'lucide-react';
-import { useState } from 'react';
+import { Eye, History, Play, RotateCcw, Square } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api/client.ts';
 import type { ExecutionEvent, Repository, ShiftView } from '../api/types.ts';
@@ -10,7 +10,46 @@ import { Dialog } from './Dialog.tsx';
 import { ShiftInspector } from './ShiftInspector.tsx';
 import { StartShiftDialog } from './StartShiftDialog.tsx';
 import { TimingBar } from './charts.tsx';
-import { Badge, Button, EmptyState, Label, LiveDot, Meter, Mono, Panel, cx } from './ui.tsx';
+import { AnimatedNumber, Badge, Button, EmptyState, Label, Meter, Mono, Panel, cx } from './ui.tsx';
+import { TimerDisplay, TimerIcon, TimerRoot } from './vendor/timer.tsx';
+
+/** HH:MM:SS from milliseconds. */
+export function clock(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${pad(Math.floor(total / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
+}
+
+/** Re-renders every second while `active`, so a running shift's clock is live; otherwise static. */
+function useNow(active: boolean) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    const timer = setInterval(() => setNow(Date.now()), 1_000);
+    return () => clearInterval(timer);
+  }, [active]);
+  return now;
+}
+
+/** Cult UI Timer showing the shift's real elapsed or remaining time, derived from persisted timestamps. */
+function ShiftClock({ view, running }: { view: ShiftView; running: boolean }) {
+  const state = view.persisted;
+  const now = useNow(running);
+  const ended = state.endedAt !== undefined;
+  const elapsed = (state.endedAt ?? Math.min(now, state.deadline)) - state.startedAt;
+  const remaining = state.deadline - now;
+  const value = ended ? elapsed : remaining > 0 ? remaining : 0;
+  const caption = ended ? 'Ran for' : remaining > 0 ? 'Remaining' : 'Past deadline';
+  return (
+    <div>
+      <Label>{caption}</Label>
+      <TimerRoot variant="ghost" size="lg" loading={running} className="mt-1.5 h-auto gap-2 rounded-none px-0 py-0 text-ink" aria-label={`${caption} ${duration(value)}`}>
+        <TimerIcon size="lg" loading={running} className={running ? 'text-gold' : 'text-ink-4'} />
+        <TimerDisplay size="lg" time={clock(value)} className="text-[28px] font-semibold leading-none tracking-[-0.03em]" />
+      </TimerRoot>
+    </div>
+  );
+}
 
 export function ShiftPanel({ view, recovery, repositories, onChanged }: {
   view: ShiftView | undefined;
@@ -38,7 +77,7 @@ export function ShiftPanel({ view, recovery, repositories, onChanged }: {
   }
 
   const startButton = (
-    <Button variant="primary" icon={<Play className="size-3.5" />} onClick={() => setDialog('start')}
+    <Button variant="primary" size="lg" icon={<Play className="size-3.5" />} onClick={() => setDialog('start')}
       disabled={view?.process === 'running_here' && view.persisted.endedAt === undefined}>
       Start shift
     </Button>
@@ -87,9 +126,8 @@ export function ShiftPanel({ view, recovery, repositories, onChanged }: {
   if (!view) {
     return (
       <Panel>
-        <EmptyState title="No shifts yet" action={startButton}>
-          A shift runs the scheduler for a fixed window: it discovers pull requests on registered repositories, repairs what it can within
-          budget and publishes a morning brief.
+        <EmptyState icon={<Play className="size-4" />} title="No shifts yet" action={startButton}>
+          A shift discovers pull requests, repairs what it can within budget and publishes a morning brief.
         </EmptyState>
         {dialogs}
       </Panel>
@@ -98,82 +136,64 @@ export function ShiftPanel({ view, recovery, repositories, onChanged }: {
 
   const state = view.persisted;
   const summary = summarizeShift(view, recovery);
-  const now = Date.now();
-  const remaining = state.deadline - now;
-  const elapsed = (state.endedAt ?? Math.min(now, state.deadline)) - state.startedAt;
+  const running = summary.condition === 'running';
+  const tone = running ? 'gold' : summary.condition === 'stopping' ? 'bad' : summary.condition === 'ended' ? 'muted' : 'neutral';
+  const elapsed = (state.endedAt ?? Math.min(Date.now(), state.deadline)) - state.startedAt;
   const window = Math.max(1, state.deadline - state.startedAt);
-  const tone = summary.condition === 'running' ? 'gold' : summary.condition === 'stopping' ? 'bad' : summary.condition === 'ended' ? 'muted' : 'neutral';
 
   return (
-    <Panel className="overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line px-5 py-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className={cx('grid size-8 place-items-center rounded-md border', summary.condition === 'running' ? 'border-gold-line bg-gold-soft' : 'border-line bg-raised')}>
-            <LiveDot tone={summary.condition === 'running' ? 'gold' : summary.condition === 'ended' ? 'muted' : 'bad'} pulse={summary.condition === 'running'} />
+    <Panel className={cx('relative overflow-hidden', running && 'border-gold-line/50')}>
+      {running && <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/70 to-transparent" />}
+      <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-center">
+        <div className="min-w-0">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <span className="text-[13px] font-medium text-ink">{summary.condition === 'ended' ? 'Last shift' : 'Current shift'}</span>
+            <Badge tone={tone} dot>{summary.label}</Badge>
+            <Mono className="text-ink-4" title={state.id}>{shortId(state.id)}</Mono>
           </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="text-[15px] font-medium tracking-tight text-ink">{summary.condition === 'ended' ? 'Last shift' : 'Current shift'}</span>
-              <Badge tone={tone}>{summary.label}</Badge>
-            </div>
-            <Mono className="text-ink-3" title={state.id}>{shortId(state.id)}</Mono>
-          </div>
+          <ShiftClock view={view} running={running} />
+          <div className="mt-3 max-w-xs"><Meter value={elapsed} max={window} tone={running ? 'gold' : 'info'} label="Shift window elapsed" /></div>
+          <div className="mt-1.5 text-2xs text-ink-4">Started {relative(state.startedAt)} · {state.config.repositories.length} repositor{state.config.repositories.length === 1 ? 'y' : 'ies'} · {duration(window)} window</div>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" icon={<Eye className="size-3.5" />} onClick={() => setDialog('inspect')}>Inspect</Button>
-          {summary.canStop && <Button variant="danger" icon={<Square className="size-3.5" />} onClick={() => { setFailure(null); setDialog('stop'); }}>Stop</Button>}
-          {summary.canResume && (
-            <Button icon={<RotateCcw className="size-3.5" />} onClick={() => { setFailure(null); setDialog('resume'); }}>Resume</Button>
-          )}
-          {startButton}
-        </div>
-      </div>
 
-      <div className="grid gap-px bg-line md:grid-cols-[1.3fr_1fr_1fr]">
-        <div className="bg-surface px-5 py-4">
-          <Label>Window</Label>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="tabular text-[22px] font-semibold tracking-[-0.02em]">
-              {summary.condition === 'ended' ? duration(elapsed) : remaining > 0 ? duration(remaining) : 'Past deadline'}
-            </span>
-            <span className="text-xs text-ink-3">{summary.condition === 'ended' ? 'ran' : remaining > 0 ? 'remaining' : ''}</span>
-          </div>
-          <div className="mt-3"><Meter value={elapsed} max={window} tone={summary.condition === 'running' ? 'gold' : 'info'} label="Shift window elapsed" /></div>
-          <div className="mt-2 text-xs text-ink-3">Started {relative(state.startedAt)} · {state.config.repositories.length} repositor{state.config.repositories.length === 1 ? 'y' : 'ies'}</div>
-        </div>
-        <div className="bg-surface px-5 py-4">
+        <div className="min-w-0">
           <Label>Model requests</Label>
-          <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="tabular text-[22px] font-semibold tracking-[-0.02em]">{view.budget.charged}</span>
-            <span className="text-xs text-ink-3">/ {view.budget.modelRequestLimit} charged</span>
+          <div className="mt-1.5 flex items-baseline gap-1.5">
+            <span className="text-[22px] font-semibold tracking-[-0.02em]"><AnimatedNumber value={view.budget.charged} /></span>
+            <span className="text-xs text-ink-3">/ {view.budget.modelRequestLimit}</span>
           </div>
-          <div className="mt-3"><Meter value={view.budget.charged} max={view.budget.modelRequestLimit} label="Model budget charged" /></div>
-          <div className="mt-2 text-xs text-ink-3">{view.budget.observed} observed · {state.unobservedAttempts} attempt(s) without a count</div>
+          <div className="mt-2.5"><Meter value={view.budget.charged} max={view.budget.modelRequestLimit} label="Model budget charged" /></div>
+          <div className="mt-1.5 text-2xs text-ink-4">{view.budget.observed} observed{state.unobservedAttempts ? ` · ${state.unobservedAttempts} without a count` : ''}</div>
         </div>
-        <div className="bg-surface px-5 py-4">
+
+        <div className="min-w-0">
           <Label>Jobs</Label>
-          <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="tabular text-[22px] font-semibold tracking-[-0.02em]">{view.budget.selected}</span>
-            <span className="text-xs text-ink-3">/ {view.budget.jobLimit} selected</span>
+          <div className="mt-1.5 flex items-baseline gap-1.5">
+            <span className="text-[22px] font-semibold tracking-[-0.02em]"><AnimatedNumber value={view.budget.selected} /></span>
+            <span className="text-xs text-ink-3">/ {view.budget.jobLimit}</span>
           </div>
-          <div className="mt-3"><Meter value={view.budget.selected} max={view.budget.jobLimit} tone="info" label="Jobs selected" /></div>
-          <div className="mt-2 text-xs text-ink-3">{state.discovered.length} revision(s) discovered</div>
+          <div className="mt-2.5"><Meter value={view.budget.selected} max={view.budget.jobLimit} tone="info" label="Jobs selected" /></div>
+          <div className="mt-1.5 text-2xs text-ink-4">{state.discovered.length} revision{state.discovered.length === 1 ? '' : 's'} discovered</div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 lg:flex-col lg:items-stretch">
+          {startButton}
+          <div className="flex gap-2">
+            {summary.canStop && <Button variant="danger" icon={<Square className="size-3.5" />} onClick={() => { setFailure(null); setDialog('stop'); }}>Stop</Button>}
+            {summary.canResume && <Button icon={<RotateCcw className="size-3.5" />} onClick={() => { setFailure(null); setDialog('resume'); }}>Resume</Button>}
+            <Button variant="ghost" icon={<Eye className="size-3.5" />} onClick={() => setDialog('inspect')}>Inspect</Button>
+          </div>
         </div>
       </div>
 
-      <div className="grid gap-6 border-t border-line px-5 py-4 md:grid-cols-[1.3fr_2fr]">
-        <div>
-          <Label>Time accounting</Label>
-          <div className="mt-3"><TimingBar executionMs={state.executionMs} idleMs={state.idleMs} downtimeMs={state.downtimeMs} /></div>
-        </div>
-        <div className="flex items-start justify-between gap-4">
-          <p className="text-xs leading-relaxed text-ink-3">{summary.detail}</p>
-          <Link to={`/time-machine?shift=${encodeURIComponent(state.id)}`} className="shrink-0 text-xs text-gold hover:text-gold-bright">
-            Recovery history →
-          </Link>
-        </div>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/[0.05] px-5 py-3">
+        <div className="min-w-[240px] flex-1"><TimingBar executionMs={state.executionMs} idleMs={state.idleMs} downtimeMs={state.downtimeMs} /></div>
+        <p className="max-w-md truncate text-2xs text-ink-4" title={summary.detail}>{summary.detail}</p>
+        <Link to={`/time-machine?shift=${encodeURIComponent(state.id)}`} className="inline-flex shrink-0 items-center gap-1 text-xs text-ink-3 hover:text-gold">
+          <History className="size-3.5" /> Recovery history
+        </Link>
       </div>
-      {failure && dialog === null && <p className="border-t border-line px-5 py-2.5 text-xs text-bad" role="alert">{failure}</p>}
+      {failure && dialog === null && <p className="border-t border-white/[0.05] px-5 py-2.5 text-xs text-bad" role="alert">{failure}</p>}
       {dialogs}
     </Panel>
   );

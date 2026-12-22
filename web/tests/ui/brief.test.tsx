@@ -47,6 +47,21 @@ describe('Morning Brief', () => {
     expect(Array.from(filter.options, (option) => option.value)).toEqual(['', ...names.sort((left, right) => left.localeCompare(right))]);
   });
 
+  it('keeps authorization-scope skips out of remaining work', async () => {
+    const skipped = { ...job, id: 5, number: 30, title: 'Outside the shift scope' };
+    const failed = { ...job, id: 6, number: 31, title: 'Needs a human' };
+    installApi({
+      'GET /api/shifts': () => json([ended]),
+      [`GET /api/shifts/${shiftId}/brief`]: () => json({ ...brief, unresolved: [{ job: skipped, outcome: 'pr_not_authorized' }, { job: failed, outcome: 'repair_failed' }] }),
+    });
+    renderAt('/brief');
+    expect(await screen.findByText('Needs a human')).toBeInTheDocument();
+    expect(screen.getByText(/1 revision still needs follow-up\. 1 revision was outside this shift's authorization scope\./)).toBeInTheDocument();
+    expect(screen.queryByText('Outside the shift scope')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: "Outside this shift's authorization scope (1)" }));
+    expect(screen.getByText('Outside the shift scope')).toBeInTheDocument();
+  });
+
   it('explains when the brief has not been published yet', async () => {
     installApi({ 'GET /api/shifts': () => json([shiftView()]), [`GET /api/shifts/${shiftId}/brief`]: () => json({ error: 'artifact_not_found' }, 404) });
     renderAt('/brief');

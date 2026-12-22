@@ -3,47 +3,102 @@
 @import '@fontsource-variable/geist-mono';
 @import '@xterm/xterm/css/xterm.css';
 
+/* Vendored Kokonut/Cult components style themselves with `dark:` variants; Tywin is always dark (html.dark). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
 
-  --color-canvas: #0c0e12;
-  --color-surface: #15181d;
-  --color-raised: #1a1e24;
-  --color-hover: #20242b;
-  --color-line: #292d35;
-  --color-line-strong: #383d47;
+  /* Tywin palette: charcoal surfaces, champagne gold accent. */
+  --color-canvas: #101215;
+  --color-surface: #1b1e23;
+  --color-raised: #22262c;
+  --color-hover: #282c33;
+  --color-line: #2a2e35;
+  --color-line-strong: #3a3f48;
 
-  --color-ink: #e8e9ed;
-  --color-ink-2: #a9adb7;
-  --color-ink-3: #7a7f8a;
-  --color-ink-4: #5a5f6a;
+  --color-ink: #e7e9ed;
+  --color-ink-2: #b4b9c2;
+  --color-ink-3: #858b95;
+  --color-ink-4: #646a74;
 
-  --color-gold: #d6bc87;
-  --color-gold-bright: #e6d3ad;
-  --color-gold-soft: rgb(214 188 135 / 0.1);
-  --color-gold-line: rgb(214 188 135 / 0.28);
+  --color-gold: #d5bc86;
+  --color-gold-bright: #e6d4ad;
+  --color-gold-soft: rgb(213 188 134 / 0.1);
+  --color-gold-line: rgb(213 188 134 / 0.3);
 
-  --color-ok: #86ba9c;
-  --color-ok-soft: rgb(134 186 156 / 0.1);
-  --color-bad: #dc8686;
-  --color-bad-soft: rgb(220 134 134 / 0.1);
-  --color-info: #96afce;
-  --color-info-soft: rgb(150 175 206 / 0.1);
+  --color-ok: #81caa0;
+  --color-ok-soft: rgb(129 202 160 / 0.1);
+  --color-bad: #e08c8c;
+  --color-bad-soft: rgb(224 140 140 / 0.1);
+  --color-info: #93b2d6;
+  --color-info-soft: rgb(147 178 214 / 0.1);
+
+  /* shadcn-style aliases used by vendored components. */
+  --color-background: var(--color-canvas);
+  --color-foreground: var(--color-ink);
+  --color-card: var(--color-surface);
+  --color-muted: var(--color-raised);
+  --color-muted-foreground: var(--color-ink-3);
+  --color-border: var(--color-line);
+  --color-input: var(--color-line);
+  --color-ring: var(--color-gold);
+  --color-primary: var(--color-gold);
+  --color-destructive: var(--color-bad);
+
+  /* Retint the neutral scales the vendored components use, so they sit on Tywin's charcoal. */
+  --color-zinc-50: #f3f4f6;
+  --color-zinc-100: #e7e9ed;
+  --color-zinc-200: #cbcfd6;
+  --color-zinc-300: #a9aeb7;
+  --color-zinc-400: #858b95;
+  --color-zinc-500: #6c727c;
+  --color-zinc-600: #50555e;
+  --color-zinc-700: #363a41;
+  --color-zinc-800: #272a30;
+  --color-zinc-900: #1b1e23;
+  --color-zinc-950: #131518;
+  --color-neutral-300: #a9aeb7;
+  --color-neutral-400: #858b95;
+  --color-neutral-500: #6c727c;
+  /* Their accent hues map to Tywin's restrained status colours. */
+  --color-emerald-400: #81caa0;
+  --color-emerald-600: #5fae84;
+  --color-emerald-300: #a7dcbd;
+  --color-emerald-950: #15241c;
+  --color-rose-300: #ecb0b0;
+  --color-rose-400: #e08c8c;
+  --color-rose-500: #d77878;
+  --color-rose-600: #c86464;
+  --color-rose-950: #2a1a1b;
+  --color-sky-300: #b5cbe6;
+  --color-sky-400: #93b2d6;
+  --color-sky-600: #6f93bd;
+  --color-sky-950: #182230;
+  --color-violet-300: #e6d4ad;
+  --color-violet-400: #d5bc86;
+  --color-violet-600: #bba06a;
+  --color-violet-950: #2a2418;
 
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;
 
-  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-fade-in: fade-in 180ms ease-out;
   --animate-live: live 2.4s ease-in-out infinite;
+  --animate-caret-blink: caret-blink 1.1s steps(1) infinite;
 
   @keyframes fade-in {
-    from { opacity: 0; transform: translateY(2px); }
+    from { opacity: 0; transform: translateY(3px); }
     to { opacity: 1; transform: none; }
   }
   @keyframes live {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.35; }
+  }
+  @keyframes caret-blink {
+    0%, 70% { opacity: 1; }
+    71%, 100% { opacity: 0; }
   }
 }
 
@@ -65,7 +120,7 @@
   }
 
   ::selection {
-    background: rgb(214 188 135 / 0.25);
+    background: rgb(213 188 134 / 0.25);
   }
 
   :focus-visible {
@@ -93,10 +148,30 @@
   }
 }
 
-/* xterm: match the console surface, no extra chrome. */
+/* Morning Brief prints as a light, editorial report. */
+@media print {
+  html, body { background: #fff !important; color: #111 !important; }
+  [data-app-header], [data-no-print] { display: none !important; }
+  main { max-width: none !important; padding: 0 !important; }
+  [data-print-surface] { background: #fff !important; border-color: #ddd !important; box-shadow: none !important; color: #111 !important; }
+  [data-print-surface] * { color: #111 !important; border-color: #ddd !important; }
+}
+
 .xterm .xterm-viewport {
   background-color: transparent !important;
 }
 .xterm-screen {
   padding: 0;
+}
+
+/* Plain shadcn variable names, for vendored SVG components that read var(--card) etc. directly. */
+:root {
+  --background: var(--color-canvas);
+  --foreground: var(--color-ink);
+  --card: var(--color-surface);
+  --muted: var(--color-raised);
+  --muted-foreground: var(--color-ink-3);
+  --border: rgb(255 255 255 / 0.07);
+  --primary: var(--color-gold);
+  --primary-foreground: #14130f;
 }

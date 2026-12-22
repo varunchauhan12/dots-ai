@@ -1,9 +1,10 @@
-import { FolderGit2, Pause, Play, Plus, RefreshCw } from 'lucide-react';
-import { useId, useState } from 'react';
+import { ChevronDown, FolderGit2, Pause, Play, Plus, RefreshCw } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useId, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ApiError, api } from '../api/client.ts';
 import { POLICY_ID_PATTERN, REPOSITORY_PATTERN, type Job, type PolicyReadiness, type ReadinessCheck, type Repository } from '../api/types.ts';
-import { Badge, Button, EmptyState, ErrorState, Field, Input, KeyValue, Label, LoadingBlock, Mono, PageHeader, Panel, PanelHeader, cx } from '../components/ui.tsx';
+import { AnimatedNumber, Badge, Button, EASE, EmptyState, ErrorState, Field, Input, KeyValue, Label, LoadingBlock, Mono, PageHeader, Panel, PanelHeader, cx } from '../components/ui.tsx';
 import { useRepositories } from '../hooks/data.tsx';
 import { useResource } from '../hooks/useResource.ts';
 import { errorCode, explain } from '../lib/messages.ts';
@@ -138,7 +139,7 @@ function RegisterForm({ onRegistered }: { onRegistered: (repository: Repository)
 
   return (
     <Panel>
-      <PanelHeader title="Advanced: operator-approved policies" subtitle="Use a policy file the operator listed in TYWIN_API_POLICIES. Its local checkout, GitHub origin, editable paths and tests are fixed on the server."
+      <PanelHeader title="Operator-approved policies" info="Policy files the operator listed in TYWIN_API_POLICIES. Their local checkout, GitHub origin, editable paths and tests are fixed on the server."
         actions={<Button size="sm" variant="ghost" icon={<RefreshCw className="size-3.5" />} busy={policies.refreshing} onClick={policies.reload}>Recheck</Button>} />
       <div className="space-y-3 p-5">
         {policies.error && !policies.data ? <ErrorState error={policies.error} onRetry={policies.reload} compact />
@@ -154,7 +155,7 @@ function RegisterForm({ onRegistered }: { onRegistered: (repository: Repository)
         <Button variant="primary" icon={<Plus className="size-3.5" />} busy={busy} disabled={!chosen?.repository} onClick={() => { void submit(); }} className="w-full">
           {chosen?.repository ? `Add ${chosen.repository}` : 'Select a ready policy'}
         </Button>
-        <p className="text-2xs leading-relaxed text-ink-4">Adding registers the repository and then reads its open pull requests from GitHub. No job runs and no model is called until you start a shift.</p>
+        <p className="text-2xs leading-relaxed text-ink-4">Registers the repository and reads its open PRs. Nothing runs until you start a shift.</p>
       </div>
     </Panel>
   );
@@ -181,6 +182,15 @@ function LatestSonarEvidence({ jobs }: { jobs: Job[] | undefined }) {
   );
 }
 
+function Count({ value, label, tone }: { value: number | string; label: string; tone?: string }) {
+  return (
+    <div className="min-w-[64px]">
+      <div className={cx('tabular text-[15px] font-semibold leading-none', tone ?? 'text-ink')}><AnimatedNumber value={value} /></div>
+      <div className="mt-1 text-2xs text-ink-4">{label}</div>
+    </div>
+  );
+}
+
 function RepositoryCard({ repository, jobs, onChanged, onDiscovered }: {
   repository: Repository; jobs: Job[] | undefined; onChanged: () => void; onDiscovered: () => void;
 }) {
@@ -188,8 +198,13 @@ function RepositoryCard({ repository, jobs, onChanged, onDiscovered }: {
   const [discovering, setDiscovering] = useState(false);
   const [discovered, setDiscovered] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   const { policy } = repository;
   const current = jobs?.filter((job) => job.current) ?? [];
+  const pending = current.filter((job) => job.status === 'queued' || job.status === 'running').length;
+  const processed = current.length - pending;
+  const validated = current.filter((job) => job.status === 'repaired').length;
+  const [owner, name] = repository.name.split('/');
 
   async function toggle() {
     setBusy(true);
@@ -212,67 +227,105 @@ function RepositoryCard({ repository, jobs, onChanged, onDiscovered }: {
   }
 
   return (
-    <Panel as="article" id={`repository-${repository.id}`} aria-label={repository.name}>
-      <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <Mono className="text-[13px] text-ink">{repository.name}</Mono>
-            <Badge tone={repository.enabled ? 'ok' : 'muted'} dot>{repository.enabled ? 'Monitoring' : 'Paused'}</Badge>
+    <Panel as="article" id={`repository-${repository.id}`} aria-label={repository.name} className="overflow-hidden">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3.5">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className={cx('grid size-9 shrink-0 place-items-center rounded-lg border', repository.enabled ? 'border-ok/20 bg-ok-soft text-ok' : 'border-white/[0.06] bg-raised text-ink-4')}>
+            <FolderGit2 className="size-4" />
           </div>
-          <div className="mt-1 text-2xs text-ink-4">GitHub ID <span className="font-mono">{repository.id}</span></div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <Mono className="truncate text-[13px] text-ink"><span className="text-ink-3">{owner}/</span>{name}</Mono>
+              <Badge tone={repository.enabled ? 'ok' : 'muted'} dot>{repository.enabled ? 'Monitoring' : 'Paused'}</Badge>
+            </div>
+            <Link to={`/pull-requests?repository=${encodeURIComponent(repository.name)}`} className="mt-0.5 inline-block text-2xs text-ink-3 hover:text-gold">
+              {jobs ? `${current.length} current PR revision${current.length === 1 ? '' : 's'}` : 'Pull requests'}
+            </Link>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Link to={`/pull-requests?repository=${encodeURIComponent(repository.name)}`}
-            className="inline-flex h-8 items-center rounded-md px-3 text-[13px] text-ink-2 transition-colors hover:bg-hover hover:text-ink">
-            {jobs ? `${current.length} current PR revision${current.length === 1 ? '' : 's'}` : 'Pull requests'}
-          </Link>
-          <Button busy={discovering} disabled={!repository.enabled || busy} onClick={discover} icon={<RefreshCw className="size-3.5" />}
+        <div className="flex items-center gap-4">
+          <Count value={jobs ? pending : '—'} label="Pending" />
+          <Count value={jobs ? processed : '—'} label="Processed" />
+          <Count value={jobs ? validated : '—'} label="Validated" tone="text-gold" />
+        </div>
+        <div className="flex items-center gap-1.5">
+          <Button size="sm" busy={discovering} disabled={!repository.enabled || busy} onClick={discover} icon={<RefreshCw className="size-3.5" />}
             title="Read open pull requests from GitHub now. Runs no job and makes no model call.">
             Discover PRs
           </Button>
-          <Button busy={busy} disabled={discovering} onClick={toggle} icon={repository.enabled ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}>
+          <Button size="sm" variant="ghost" busy={busy} disabled={discovering} onClick={toggle} icon={repository.enabled ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}>
             {repository.enabled ? 'Pause' : 'Enable'}
+          </Button>
+          <Button size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)} icon={<ChevronDown className={cx('size-3.5 transition-transform', open && 'rotate-180')} />}>
+            Details
           </Button>
         </div>
       </div>
-      <div className="grid gap-5 px-5 py-4 md:grid-cols-2">
-        <div>
-          <Label>Policy</Label>
-          <div className="mt-2.5">
-            <KeyValue items={[
-              ['Local checkout', <Mono className="text-ink-2">{policy.repository}</Mono>],
-              ['Test scripts', <Mono className="text-ink-2">{policy.tests.join(', ') || '—'}</Mono>],
-              ['Install', policy.install ? 'npm ci before tests' : 'No install step'],
-              ['Network', policy.loopback ? 'Loopback allowed during tests' : 'No network during tests'],
-              ['Test timeout', policy.testTimeoutSeconds ? `${policy.testTimeoutSeconds}s` : 'Default'],
-              ['SonarQube', <SonarProjectLine project={policy.sonar} />],
-            ]} />
-          </div>
-        </div>
-        <div>
-          <Label>Editable paths</Label>
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {policy.editable.map((path) => <Badge key={path} tone="neutral" className="font-mono">{path}</Badge>)}
-          </div>
-          {policy.model && (
-            <>
-              <div className="mt-4"><Label>Model limits</Label></div>
-              <div className="mt-2.5 text-xs text-ink-2">
-                {policy.model.attemptsPerRole} attempts per role · {policy.model.requestsPerAttempt} requests per attempt · {policy.model.timeoutSeconds}s timeout
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: EASE }} className="overflow-hidden">
+            <div className="grid gap-5 border-t border-white/[0.05] bg-canvas/40 px-4 py-4 md:grid-cols-2">
+              <div>
+                <Label>Policy</Label>
+                <div className="mt-2.5">
+                  <KeyValue items={[
+                    ['Local checkout', <Mono className="text-ink-2">{policy.repository}</Mono>],
+                    ['Test scripts', <Mono className="text-ink-2">{policy.tests.join(', ') || '—'}</Mono>],
+                    ['Install', policy.install ? 'npm ci before tests' : 'No install step'],
+                    ['Network', policy.loopback ? 'Loopback allowed during tests' : 'No network during tests'],
+                    ['Test timeout', policy.testTimeoutSeconds ? `${policy.testTimeoutSeconds}s` : 'Default'],
+                    ['SonarQube', <SonarProjectLine project={policy.sonar} />],
+                    ['GitHub ID', <Mono>{repository.id}</Mono>],
+                  ]} />
+                </div>
               </div>
-            </>
-          )}
-        </div>
-      </div>
-      {policy.sonar && (
-        <div className="border-t border-line px-5 py-4">
-          <Label>Latest SonarQube evidence</Label>
-          <div className="mt-2.5"><LatestSonarEvidence jobs={jobs} /></div>
-        </div>
-      )}
-      {discovered && <p className="border-t border-line px-5 py-2.5 text-xs text-ok" role="status">{discovered}</p>}
-      {failure && <p className="border-t border-line px-5 py-2.5 text-xs text-bad" role="alert">{failure}</p>}
+              <div>
+                <Label>Editable paths</Label>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {policy.editable.map((path) => <Badge key={path} tone="neutral" className="font-mono">{path}</Badge>)}
+                </div>
+                {policy.model && (
+                  <>
+                    <div className="mt-4"><Label>Model limits</Label></div>
+                    <div className="mt-2 text-xs text-ink-2">
+                      {policy.model.attemptsPerRole} attempts per role · {policy.model.requestsPerAttempt} requests per attempt · {policy.model.timeoutSeconds}s timeout
+                    </div>
+                  </>
+                )}
+              </div>
+              {policy.sonar && (
+                <div className="md:col-span-2">
+                  <Label>Latest SonarQube evidence</Label>
+                  <div className="mt-2.5"><LatestSonarEvidence jobs={jobs} /></div>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {discovered && <p className="border-t border-white/[0.05] px-4 py-2 text-xs text-ok" role="status">{discovered}</p>}
+      {failure && <p className="border-t border-white/[0.05] px-4 py-2 text-xs text-bad" role="alert">{failure}</p>}
     </Panel>
+  );
+}
+
+/** The operator-approved policy workflow for existing local checkouts, kept one click away. */
+function AdvancedRegistration({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
+        className="flex w-full items-center gap-2 rounded-lg px-1 py-1.5 text-xs text-ink-3 transition-colors hover:text-ink">
+        <ChevronDown className={cx('size-3.5 transition-transform', !open && '-rotate-90')} /> Advanced: operator-approved policies
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: EASE }} className="overflow-hidden pt-2">
+            {children}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
 
@@ -308,30 +361,32 @@ export function Repositories() {
 
   return (
     <div>
-      <PageHeader title="Repositories" description="Repositories Tywin monitors. Each one is bound to an operator-approved policy that fixes which paths specialists may edit and which tests prove a repair." />
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="space-y-4">
+      <PageHeader title="Repositories" actions={list.length > 0 && <span className="text-xs text-ink-3"><span className="tabular text-ink">{list.filter((repo) => repo.enabled).length}</span> monitoring · <span className="tabular text-ink">{list.length}</span> registered</span>} />
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="space-y-2.5">
           {notice && (
-            <div className="rounded-md border border-ok/25 bg-ok-soft px-4 py-2.5 text-xs" role="status">
+            <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="rounded-xl border border-ok/20 bg-ok-soft px-4 py-2.5 text-xs" role="status">
               <p className="text-ok">{notice}</p>
               {discovery && <p className={cx('mt-1', discovery.ok ? 'text-ink-2' : 'text-bad')}>{discovery.text}</p>}
               {onboarded && <OnboardingNotice result={onboarded} />}
-            </div>
+            </motion.div>
           )}
           {repositories.error && !repositories.data ? <Panel><ErrorState error={repositories.error} onRetry={repositories.reload} /></Panel>
             : repositories.loading ? <Panel><LoadingBlock rows={4} label="Loading repositories" /></Panel>
             : list.length === 0 ? (
-              <Panel><EmptyState icon={<FolderGit2 className="size-5" />} title="No repositories registered">
-                Register a GitHub repository with a policy alias to let shifts discover and repair its pull requests.
+              <Panel><EmptyState icon={<FolderGit2 className="size-4" />} title="No repositories registered">
+                Connect a GitHub repository to let shifts discover and repair its pull requests.
               </EmptyState></Panel>
             ) : list.map((repository) => (
               <RepositoryCard key={repository.id} repository={repository} jobs={jobs.data?.filter((job) => job.repositoryId === repository.id)}
                 onChanged={repositories.reload} onDiscovered={jobs.reload} />
             ))}
         </div>
-        <div className="space-y-6">
+        <div className="space-y-4 lg:sticky lg:top-20">
           <ConnectRepository onRegistered={connected} repositories={repositories.data} />
-          <RegisterForm onRegistered={(repository) => { void registered(repository); }} />
+          <AdvancedRegistration>
+            <RegisterForm onRegistered={(repository) => { void registered(repository); }} />
+          </AdvancedRegistration>
         </div>
       </div>
     </div>

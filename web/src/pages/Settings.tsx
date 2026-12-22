@@ -4,7 +4,7 @@ import { useResource } from '../hooks/useResource.ts';
 import { useState, type ReactNode } from 'react';
 import { api } from '../api/client.ts';
 import type { Repository } from '../api/types.ts';
-import { Badge, Button, EmptyState, ErrorState, KeyValue, LiveDot, LoadingBlock, Mono, PageHeader, Panel, PanelHeader } from '../components/ui.tsx';
+import { Badge, Button, EmptyState, ErrorState, InfoTip, KeyValue, LiveDot, LoadingBlock, Mono, PageHeader, Panel, PanelHeader } from '../components/ui.tsx';
 import { useConnection } from '../hooks/connection.tsx';
 import { useRepositories } from '../hooks/data.tsx';
 import { dateTime } from '../lib/format.ts';
@@ -35,6 +35,10 @@ function MonitoringRow({ repository, onChanged }: { repository: Repository; onCh
   );
 }
 
+function ReadOnly() {
+  return <Badge tone="muted"><Lock className="size-3" /> Read-only</Badge>;
+}
+
 function Fact({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
     <div className="flex gap-3">
@@ -52,11 +56,12 @@ export function Settings() {
 
   return (
     <div>
-      <PageHeader title="Settings" description="Only settings the Tywin API supports are editable here. Policies, aliases, tokens and the API port are configured by the operator on the server." />
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <PageHeader title="Settings" description={<span className="inline-flex items-center gap-1.5">Only what the Tywin API supports is editable here
+        <InfoTip>Policies, aliases, tokens, destinations and ports are configured by the operator on the server, so this console shows them read-only.</InfoTip></span>} />
+      <div className="grid max-w-5xl items-start gap-5 lg:grid-cols-2">
         <Panel>
           <PanelHeader title="Connection" actions={<Button size="sm" variant="ghost" icon={<RefreshCw className="size-3.5" />} onClick={recheck}>Check</Button>} />
-          <div className="p-5">
+          <div className="px-5 pb-5">
             <KeyValue items={[
               ['Status', <span className="flex items-center gap-2"><LiveDot tone={state === 'online' ? 'ok' : state === 'unauthorized' ? 'gold' : state === 'checking' ? 'muted' : 'bad'} pulse={false} />{label}</span>],
               ['Tywin API', <Mono>{status?.upstream ?? '—'}</Mono>],
@@ -68,8 +73,8 @@ export function Settings() {
         </Panel>
 
         <Panel>
-          <PanelHeader title="Security" subtitle="How this console reaches the API" />
-          <div className="space-y-4 p-5">
+          <PanelHeader title="Security" actions={<ReadOnly />} info="How this console reaches the API. These guarantees are enforced by the console server and the API, not by this page." />
+          <div className="space-y-4 px-5 pb-5">
             <Fact icon={<KeyRound className="size-4" />} title="Bearer token stays on the server">The console server reads TYWIN_API_TOKEN at startup and injects it into proxied requests. It is not in the bundle, the browser, or any log.</Fact>
             <Fact icon={<Network className="size-4" />} title="Loopback only">Both the API and this console bind 127.0.0.1. The proxy only forwards to a loopback API origin.</Fact>
             <Fact icon={<ShieldCheck className="size-4" />} title="Host, Origin and Sec-Fetch-Site checks">Requests with a foreign Host (DNS rebinding), a foreign Origin, or a cross-site fetch are refused. Mutations also need a same-origin Origin and a console header.</Fact>
@@ -78,8 +83,8 @@ export function Settings() {
         </Panel>
 
         <Panel className="lg:col-span-2">
-          <PanelHeader title="Morning brief notifications"
-            subtitle="Sent once per shift after its brief is saved. Destinations are set in the backend environment and cannot be changed from the browser." />
+          <PanelHeader title="Morning brief notifications" actions={<ReadOnly />}
+            info="Sent once per shift after its brief is saved. Destinations are set in the backend environment and cannot be changed from the browser." />
           {notifications.error && !notifications.data ? <ErrorState error={notifications.error} onRetry={notifications.reload} compact />
             : !notifications.data ? <LoadingBlock rows={2} />
             : (
@@ -96,7 +101,7 @@ export function Settings() {
         </Panel>
 
         <Panel className="lg:col-span-2">
-          <PanelHeader title="Repository monitoring" subtitle="Paused repositories are skipped by discovery. This maps to POST /api/repositories/:id/enable and /pause." />
+          <PanelHeader title="Repository monitoring" info="Paused repositories are skipped by discovery. This maps to POST /api/repositories/:id/enable and /pause." />
           {repositories.error && !repositories.data ? <ErrorState error={repositories.error} onRetry={repositories.reload} compact />
             : repositories.loading ? <LoadingBlock rows={2} />
             : !repositories.data?.length ? <EmptyState title="No repositories registered">Register one on the Repositories page.</EmptyState>
@@ -104,8 +109,8 @@ export function Settings() {
         </Panel>
 
         <Panel className="lg:col-span-2">
-          <PanelHeader title="Server-side configuration" subtitle="Not editable through the API" />
-          <div className="p-5">
+          <PanelHeader title="Server-side configuration" actions={<ReadOnly />} info="Environment variables read by the API and console server at startup. Not editable through the API." />
+          <div className="px-5 pb-5">
             <KeyValue items={[
               [<Mono>TYWIN_API_TOKEN</Mono>, 'Bearer token shared by the API and this console server (32–256 characters).'],
               [<Mono>TYWIN_API_POLICIES</Mono>, 'JSON file mapping policy aliases to operator-approved policy files. Registration accepts aliases only.'],

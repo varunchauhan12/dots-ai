@@ -6,7 +6,8 @@ import { JobTable } from '../components/JobTable.tsx';
 import { DiffViewer, Findings, TestComparison } from '../components/review.tsx';
 import { PublicationPanel } from '../components/publication.tsx';
 import { SonarEvidencePanel } from '../components/sonar.tsx';
-import { Badge, EmptyState, ErrorState, JobStatusBadge, KeyValue, LoadingBlock, Mono, PageHeader, Panel, PanelHeader } from '../components/ui.tsx';
+import { RepairEvidenceStack, testRatios } from '../components/RepairStack.tsx';
+import { Badge, Disclosure, EmptyState, ErrorState, JobStatusBadge, KeyValue, LoadingBlock, Mono, PageHeader, Panel, PanelHeader, Tip, cx } from '../components/ui.tsx';
 import { useResource } from '../hooks/useResource.ts';
 import { dateTime, humanize, shortId, shortSha } from '../lib/format.ts';
 
@@ -60,63 +61,117 @@ export function RepairReview() {
         description={<span className="flex flex-wrap items-center gap-2"><Mono className="text-ink-2">{job.repository}#{job.number}</Mono><JobStatusBadge status={job.status} />
           {!job.current && <Badge tone="muted">Historical revision</Badge>}{job.outcome && <span className="text-ink-3">{humanize(job.outcome)}</span>}</span>}
         actions={<>
-          <Link to={`/time-machine?job=${job.id}`} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-raised px-3 text-[13px] text-ink hover:border-line-strong"><History className="size-3.5" /> Time Machine</Link>
-          {job.runId && <Link to={`/activity?job=${job.id}`} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-raised px-3 text-[13px] text-ink hover:border-line-strong"><Radio className="size-3.5" /> Run events</Link>}
+          <Link to={`/time-machine?job=${job.id}`} className={LINK_BUTTON}><History className="size-3.5" /> Time Machine</Link>
+          {job.runId && <Link to={`/activity?job=${job.id}`} className={LINK_BUTTON}><Radio className="size-3.5" /> Run events</Link>}
         </>}
       />
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 space-y-6">
+      <VerificationBoundary detail={detail.data} />
+
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-5">
           <Panel>
-            <PanelHeader title="Test results" subtitle="Policy test scripts, run on the original revision and again after the patch" />
+            <PanelHeader title="Test results" info="Policy test scripts, run on the original revision and again on the patched copy. Exact test names and stack traces are as recorded." />
             <TestComparison baseline={baseline} validation={validation} />
           </Panel>
           <Panel>
-            <PanelHeader title="SonarQube evidence" subtitle="Baseline analysis of the pull request head, kept separate from verification of the repaired candidate" />
-            {report ? <SonarEvidencePanel verification={report.sonar} />
-              : <p className="px-5 py-4 text-xs leading-relaxed text-ink-3">No report is available for this run, so no SonarQube evidence can be shown.</p>}
-          </Panel>
-          <Panel>
-            <PanelHeader title="Agent findings" subtitle="Structured handoffs from each Tirion specialist. Model output is shown as text." />
-            <Findings findings={findings} />
-          </Panel>
-          <Panel>
-            <PanelHeader title="Verified diff" subtitle="The exact patch that passed validation. The repair workflow does not apply or publish it." />
+            <PanelHeader title="Verified diff" info="The exact patch that passed validation. The repair workflow never applies or publishes it." />
             {!diffAvailable ? <EmptyState icon={<FileDiff className="size-5" />} title="No verified diff">{diffExplanation(detail.data)}</EmptyState>
               : diff.error ? <ErrorState error={diff.error} onRetry={diff.reload} compact />
               : diff.data === undefined ? <LoadingBlock rows={6} label="Loading diff" />
               : <DiffViewer patch={diff.data} downloadHref={`/api/jobs/${job.id}/diff`} />}
           </Panel>
           <Panel>
-            <PanelHeader title="Publication and merge" subtitle="Human-approved GitHub writes, bound to the exact revision and patch. Read-only in this console." />
+            <PanelHeader title="Agent findings" info="Structured handoffs from each Tirion specialist. Model output is untrusted and shown as text." />
+            <Findings findings={findings} />
+          </Panel>
+          <Panel>
+            <PanelHeader title="SonarQube evidence" info="Baseline analysis of the pull request head. Tywin does not run SonarQube on the repaired candidate, so this is not part of local validation." />
+            {report ? <SonarEvidencePanel verification={report.sonar} />
+              : <p className="px-5 py-4 text-xs leading-relaxed text-ink-3">No report is available for this run, so no SonarQube evidence can be shown.</p>}
+          </Panel>
+          <Panel id="publication">
+            <PanelHeader title="Publication and merge" info="Human-approved GitHub writes, bound to the exact revision and patch. Separate from local validation, and read-only in this console." />
             <PublicationPanel job={job} patch={diffAvailable ? diff.data : undefined} />
           </Panel>
         </div>
 
-        <Panel className="xl:sticky xl:top-20">
-          <PanelHeader title="Run" />
-          <div className="space-y-5 p-5">
-            <KeyValue items={[
-              ['Job', <Mono>{job.id}</Mono>],
-              ['Run', <Mono title={job.runId ?? undefined}>{shortId(job.runId)}</Mono>],
-              ['Base', <Mono title={job.baseSha}>{shortSha(job.baseSha)}</Mono>],
-              ['Head', <Mono title={job.headSha}>{shortSha(job.headSha)}</Mono>],
-              ['Updated', dateTime(job.updatedAt)],
-              ['Report', report ? `${report.status} · ${humanize(report.outcome)}` : 'Not available'],
-            ]} />
-            {report && (
+        <div className="space-y-5 xl:sticky xl:top-20">
+          {validation.length > 0 && (
+            <Panel className="pt-3">
+              <div aria-label={`Tests passing: ${testRatios(detail.data).before.pass}/${testRatios(detail.data).before.total} before, ${testRatios(detail.data).after.pass}/${testRatios(detail.data).after.total} after`} role="img" className="px-2">
+                <RepairEvidenceStack job={job} detail={detail.data} meta={humanize(job.outcome) || job.status}
+                  badge={job.status === 'repaired' ? 'Fixed' : humanize(job.status)} button={diffAvailable ? 'Verified patch' : 'No patch'} />
+              </div>
+            </Panel>
+          )}
+          <Panel>
+            <PanelHeader title="Run" />
+            <div className="space-y-5 px-5 pb-5">
               <KeyValue items={[
-                ['Revision', <Mono>{report.revision}</Mono>],
-                ['Tests', <Mono>{report.tests.join(', ')}</Mono>],
-                ['Handoffs', report.handoffs.map((handoff) => handoff.role).join(', ') || 'None'],
-                ...(report.originalWorkflowRunId ? [['Workflow run', <Mono title={report.originalWorkflowRunId}>{shortId(report.originalWorkflowRunId)}</Mono>] as [string, React.ReactNode]] : []),
-                ...('modelLimits' in report && report.modelLimits ? [['Model limits', `${report.modelLimits.attemptsPerRole}×${report.modelLimits.requestsPerAttempt} req, ${report.modelLimits.timeoutSeconds}s`] as [string, string]] : []),
+                ['Job', <Mono>{job.id}</Mono>],
+                ['Run', <Mono title={job.runId ?? undefined}>{shortId(job.runId)}</Mono>],
+                ['Base', <Mono title={job.baseSha}>{shortSha(job.baseSha)}</Mono>],
+                ['Head', <Mono title={job.headSha}>{shortSha(job.headSha)}</Mono>],
+                ['Updated', dateTime(job.updatedAt)],
+                ['Report', report ? `${report.status} · ${humanize(report.outcome)}` : 'Not available'],
               ]} />
-            )}
-            {!report && job.runId && <p className="text-xs leading-relaxed text-ink-3">The structured report is not available. It is written when the run finishes and must match this job's revision.</p>}
-          </div>
-        </Panel>
+              {report && (
+                <Disclosure summary="Report details">
+                  <KeyValue items={[
+                    ['Revision', <Mono>{report.revision}</Mono>],
+                    ['Tests', <Mono>{report.tests.join(', ')}</Mono>],
+                    ['Handoffs', report.handoffs.map((handoff) => handoff.role).join(', ') || 'None'],
+                    ...(report.originalWorkflowRunId ? [['Workflow run', <Mono title={report.originalWorkflowRunId}>{shortId(report.originalWorkflowRunId)}</Mono>] as [string, React.ReactNode]] : []),
+                    ...('modelLimits' in report && report.modelLimits ? [['Model limits', `${report.modelLimits.attemptsPerRole}×${report.modelLimits.requestsPerAttempt} req, ${report.modelLimits.timeoutSeconds}s`] as [string, string]] : []),
+                  ]} />
+                </Disclosure>
+              )}
+              {!report && job.runId && <p className="text-xs leading-relaxed text-ink-3">The structured report is not available. It is written when the run finishes and must match this job's revision.</p>}
+            </div>
+          </Panel>
+        </div>
       </div>
+    </div>
+  );
+}
+
+const LINK_BUTTON = 'inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-raised px-3 text-[13px] text-ink transition-colors hover:border-line-strong hover:bg-hover';
+
+type Step = { label: string; value: string; tone: 'ok' | 'bad' | 'muted' | 'gold'; hint: string };
+
+/** What was verified locally, and what is separate: candidate SonarQube, publication and merge. */
+function VerificationBoundary({ detail }: { detail: JobDetail }) {
+  const { validation, findings, report } = detail;
+  const failedAfter = validation.reduce((sum, test) => sum + test.failed, 0);
+  const verdict = [...findings].reverse().find((finding) => finding.role === 'reviewer')?.output as { verdict?: string } | undefined;
+  const local: Step[] = [
+    validation.length === 0 ? { label: 'Local validation', value: 'Not run', tone: 'muted', hint: 'No validation run is recorded for this revision.' }
+      : failedAfter === 0 ? { label: 'Local validation', value: 'Passed', tone: 'ok', hint: 'The original test scripts passed on the patched copy in the sandbox.' }
+      : { label: 'Local validation', value: `${failedAfter} failing`, tone: 'bad', hint: 'Tests still fail after the patch.' },
+    !verdict ? { label: 'Reviewer', value: 'No verdict', tone: 'muted', hint: 'The reviewer did not run for this revision.' }
+      : { label: 'Reviewer', value: verdict.verdict === 'approve' ? 'Approved' : humanize(verdict.verdict ?? 'unknown'), tone: verdict.verdict === 'approve' ? 'ok' : 'bad', hint: 'Verdict of the Tirion reviewer on the proposed patch.' },
+  ];
+  const separate: Step[] = [
+    { label: 'Candidate SonarQube', value: report?.sonar?.candidate === 'not_analyzed' ? 'Not analyzed' : report?.sonar ? 'Not applicable' : 'Not configured', tone: 'muted',
+      hint: 'Tywin does not analyze the repaired candidate with SonarQube. Only the pull request head baseline is shown below.' },
+    { label: 'Publication', value: 'Human approval', tone: 'muted', hint: 'Publishing needs an operator approval outside this console. See Publication and merge below.' },
+    { label: 'Merge', value: 'Human approval', tone: 'muted', hint: 'Merging is a separate, approval-bound step. It is never automatic.' },
+  ];
+  const color = { ok: 'text-ok', bad: 'text-bad', muted: 'text-ink-3', gold: 'text-gold' } as const;
+  const cell = (step: Step) => (
+    <Tip key={step.label} content={step.hint}>
+      <div className="min-w-[128px] px-4 py-3 text-left">
+        <div className="text-2xs uppercase tracking-[0.08em] text-ink-4">{step.label}</div>
+        <div className={cx('mt-1 text-[13px] font-medium', color[step.tone])}>{step.value}</div>
+      </div>
+    </Tip>
+  );
+  return (
+    <div className="mb-5 flex flex-wrap items-stretch overflow-hidden rounded-xl border border-line bg-surface" aria-label="Verification boundary">
+      <div className="flex flex-wrap items-center">{local.map(cell)}</div>
+      <div className="flex items-center gap-2 border-l border-dashed border-line px-3 text-2xs text-ink-4"><span className="[writing-mode:vertical-rl] rotate-180 tracking-[0.12em] uppercase">Separate</span></div>
+      <div className="flex flex-wrap items-center">{separate.map(cell)}</div>
     </div>
   );
 }

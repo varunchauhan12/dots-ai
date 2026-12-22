@@ -21,6 +21,12 @@ describe('Pull Requests', () => {
     expect(within(rows[1]!).getByText('Historical')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Current revisions' }));
     expect(screen.queryByText(history.title)).not.toBeInTheDocument();
+    await user.click(within(screen.getByTestId('job-row')).getByText(`#${job.number}`));
+    const drawer = await screen.findByRole('dialog', { name: `#${job.number} · ${job.title}` });
+    expect(within(drawer).getByText(job.headSha)).toBeInTheDocument();
+    expect(within(drawer).getByText(job.baseSha)).toBeInTheDocument();
+    expect(within(drawer).getByRole('link', { name: /Open repair review/ })).toHaveAttribute('href', '/repairs/1');
+    await user.click(within(drawer).getByRole('button', { name: 'Close' }));
     await user.click(screen.getByRole('link', { name: job.title }));
     expect(await screen.findByRole('heading', { name: job.title })).toBeInTheDocument();
   });

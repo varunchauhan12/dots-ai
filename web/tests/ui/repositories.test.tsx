@@ -5,6 +5,7 @@ import { repo } from './fixtures.ts';
 import { installApi, json, renderAt } from './harness.tsx';
 
 async function register(repository: string, alias: string) {
+  await userEvent.click(await screen.findByRole('button', { name: 'Advanced: operator-approved policies' }));
   await userEvent.type(await screen.findByLabelText('GitHub repository'), repository);
   await userEvent.type(screen.getByLabelText('Policy alias'), alias);
   await userEvent.click(screen.getByRole('button', { name: 'Register repository' }));
@@ -38,6 +39,8 @@ describe('Repositories', () => {
   it('pauses monitoring through the API', async () => {
     const calls = installApi({ 'GET /api/repositories': () => json([repo]), 'POST /api/repositories/7/pause': () => json({ ...repo, enabled: false }) });
     renderAt('/repositories');
+    // Policy details live in the row's expandable detail view.
+    await userEvent.click(await screen.findByRole('button', { name: 'Details' }));
     expect(await screen.findByText('/checkout/stockroom')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Pause' }));
     expect(calls.some((call) => call.method === 'POST' && call.path === '/api/repositories/7/pause')).toBe(true);

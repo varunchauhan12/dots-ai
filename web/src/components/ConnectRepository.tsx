@@ -3,7 +3,8 @@
  * operator review of a conservative policy → explicit approval → registration and PR discovery.
  * The browser sends only a repository identifier and the reviewed choices, never a path or a command.
  */
-import { AlertTriangle, ArrowRight, Check, GitBranch, PackageCheck, Search, ShieldCheck, Sparkles } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Ban, Check, GitBranch, PackageCheck, Search, ShieldCheck, Sparkles } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useId, useState } from 'react';
 import { api } from '../api/client.ts';
 import type { OnboardingApproval, OnboardingProposal, OnboardingResult, OnboardingStatus, Repository } from '../api/types.ts';
@@ -13,7 +14,7 @@ import { shortSha } from '../lib/format.ts';
 import { explain } from '../lib/messages.ts';
 import { ApiError } from '../api/client.ts';
 import { Dialog } from './Dialog.tsx';
-import { Badge, Button, ErrorState, Field, Input, KeyValue, Label, LoadingBlock, Mono, Panel, PanelHeader, cx } from './ui.tsx';
+import { Badge, Button, Disclosure, ErrorState, Field, Input, KeyValue, Label, LoadingBlock, Mono, Panel, PanelHeader, cx } from './ui.tsx';
 
 /** Mirrors src/onboarding.ts parseRepositoryInput for immediate feedback; the server re-validates. */
 export function validateRepositoryInput(value: string): string | null {
@@ -91,19 +92,59 @@ function FailurePanel({ code, existing }: { code: string; existing?: Repository 
 
 function Requirements() {
   return (
-    <details className="rounded-md border border-line px-3 py-2 text-xs text-ink-2" open>
-      <summary className="cursor-pointer font-medium text-ink">Supported projects</summary>
-      <p className="mt-1.5 text-ink-3">The current execution adapter runs Node.js projects with npm and Vitest on macOS, inside the Seatbelt sandbox.</p>
-      <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-ink-3">
-        <li>A public GitHub repository, or a private one the API's read-only token can read.</li>
-        <li>package.json and package-lock.json (npm 7+) committed at the repository root.</li>
-        <li>A root test or test:&lt;name&gt; script that runs Vitest once, such as <Mono>vitest run</Mono>.</li>
-        <li>Dependencies from the public npm registry, cached locally before a run (Tywin shows the command).</li>
-        <li>JavaScript or TypeScript sources, for example src/, backend/src/ or packages/api/src/.</li>
-        <li>At most 2,000 tracked files and 24 MB, with no symlinks, submodules or tracked .env files.</li>
+    <Disclosure summary={<span className="font-medium">Supported projects</span>} meta={<span className="text-2xs text-ink-4">Node.js · npm · Vitest · macOS</span>}>
+      <ul className="space-y-1 pl-5 text-xs text-ink-3">
+        <li>Public GitHub repository, or private with the API's read-only token.</li>
+        <li><Mono>package.json</Mono> and <Mono>package-lock.json</Mono> (npm 7+) at the root.</li>
+        <li>A root <Mono>test</Mono> script that runs Vitest once, such as <Mono>vitest run</Mono>.</li>
+        <li>Public npm registry dependencies, cached locally before a run.</li>
+        <li>JavaScript or TypeScript sources, e.g. <Mono>src/</Mono> or <Mono>packages/api/src/</Mono>.</li>
+        <li>At most 2,000 files and 24 MB; no symlinks, submodules or tracked <Mono>.env</Mono>.</li>
       </ul>
-      <p className="mt-1.5 text-ink-4">Not supported yet: Yarn, pnpm, Bun, Jest, Mocha, Playwright, and projects whose package.json is only in a subfolder.</p>
-    </details>
+      <p className="mt-1.5 pl-5 text-2xs text-ink-4">Not supported yet: Yarn, pnpm, Bun, Jest, Mocha, Playwright, and projects whose package.json is only in a subfolder.</p>
+    </Disclosure>
+  );
+}
+
+const GITHUB_MARK = 'M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z';
+
+/**
+ * Kokonut UI AI Connect, adapted: the same app-to-app tiles, connector and scope list, but for a read-only
+ * repository inspection. Tywin uses the server's own GitHub token; this is not an OAuth grant.
+ */
+function ConnectionCard({ busy }: { busy: boolean }) {
+  const scopes = [
+    { label: 'Read the repository and its open PRs', denied: false },
+    { label: 'Read committed project configuration', denied: false },
+    { label: 'Run repository code during onboarding', denied: true },
+    { label: 'Push, publish or merge', denied: true },
+  ];
+  return (
+    <div className="rounded-xl border border-white/[0.06] bg-canvas px-4 py-4">
+      <div className="flex items-center justify-center gap-3" aria-hidden>
+        <span className="grid size-10 place-items-center rounded-xl border border-gold-line bg-gold-soft">
+          <svg viewBox="0 0 32 32" className="size-5"><path d="M9 10.5h14M16 10.5v12" stroke="#D5BC86" strokeWidth="2.6" strokeLinecap="round" /></svg>
+        </span>
+        <span className="relative h-px w-16 overflow-hidden bg-white/[0.08]">
+          <motion.span className="absolute inset-y-0 w-6 bg-gradient-to-r from-transparent via-gold to-transparent"
+            initial={{ left: '-30%' }} animate={busy ? { left: ['-30%', '110%'] } : { left: '-30%' }}
+            transition={busy ? { duration: 1.1, repeat: Infinity, ease: 'linear' } : { duration: 0 }} />
+        </span>
+        <span className="grid size-10 place-items-center rounded-xl border border-white/[0.08] bg-raised text-ink">
+          <svg viewBox="0 0 16 16" className="size-5" fill="currentColor"><path d={GITHUB_MARK} /></svg>
+        </span>
+      </div>
+      <p className="mt-3 text-center text-[13px] text-ink">{busy ? 'Cloning and inspecting…' : 'Read-only repository inspection'}</p>
+      <ul className="mt-3 space-y-1.5 text-xs">
+        {scopes.map((scope) => (
+          <li key={scope.label} className={cx('flex items-center gap-2', scope.denied ? 'text-ink-4' : 'text-ink-2')}>
+            <span className="flex size-4 shrink-0 items-center justify-center">{scope.denied ? <Ban className="size-3.5" /> : <Check className="size-3.5 text-ok" />}</span>
+            <span className={cx(scope.denied && 'line-through decoration-white/20')}>{scope.label}</span>
+            {scope.denied && <span className="ml-auto shrink-0 text-2xs">Never</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -285,44 +326,48 @@ export function ConnectRepository({ onRegistered, repositories }: { onRegistered
 
   return (
     <Panel>
-      <PanelHeader title="Connect a GitHub repository" subtitle="Tywin clones it into its managed directory, reads its committed configuration and suggests a policy for you to approve. No repository code runs." />
-      <div className="space-y-4 p-5">
+      <PanelHeader title="Connect a GitHub repository" info="Tywin clones the repository into its managed directory, reads its committed configuration and suggests a policy for you to approve. No repository code runs." />
+      <div className="space-y-3.5 px-4 pb-4">
         {status.error && !status.data ? <ErrorState error={status.error} onRetry={status.reload} compact />
           : !status.data ? <LoadingBlock rows={2} />
           : !status.data.enabled ? <p className="text-xs text-ink-3">Onboarding is disabled on this server. Use an operator-approved policy below.</p>
           : (
             <>
+              <ConnectionCard busy={busy} />
               {!status.data.githubCredentials && (
-                <p className="text-2xs leading-relaxed text-ink-3" role="note">The API has no GitHub token, so only public repositories can be connected and GitHub allows 60 requests per hour. Start the API with a read-only <Mono>GH_TOKEN</Mono> for private repositories.</p>
+                <p className="text-2xs leading-relaxed text-ink-4" role="note">No GitHub token on the API: only public repositories can be connected, at 60 GitHub requests per hour. Start the API with a read-only <Mono>GH_TOKEN</Mono> for private repositories.</p>
               )}
-              <div className="rounded-md border border-gold-line bg-gold-soft/60 px-3 py-3" aria-label="Demonstration repository">
-                <p className="flex items-center gap-1.5 text-[13px] font-medium text-ink"><Sparkles className="size-3.5 text-gold" /> Try Stockroom</p>
-                <p className="mt-1 text-xs leading-relaxed text-ink-2">A public demo inventory app with six pull requests that break its tests. It runs through the same real inspection, policy approval and PR discovery as any repository. Nothing is repaired until you start a shift.</p>
-                {stockroom ? (
-                  <p className="mt-2 flex flex-wrap gap-3 text-xs">
-                    <span className="text-ok">Stockroom is connected.</span>
-                    <a href={`#repository-${stockroom.id}`} className="text-gold hover:text-gold-bright">View repository</a>
-                    <Link to={`/pull-requests?repository=${encodeURIComponent(STOCKROOM)}`} className="text-gold hover:text-gold-bright">Its pull requests</Link>
-                    <Link to="/" className="text-gold hover:text-gold-bright">Start a shift</Link>
-                  </p>
-                ) : (
-                  <Button size="sm" variant="primary" className="mt-2" icon={<Sparkles className="size-3.5" />} busy={busy && value === STOCKROOM_URL} disabled={busy} onClick={tryStockroom}>Try Stockroom</Button>
-                )}
+              <div className="flex items-center gap-3 rounded-lg border border-gold-line/60 bg-gold-soft/50 px-3 py-2.5" aria-label="Demonstration repository">
+                <Sparkles className="size-4 shrink-0 text-gold" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-medium text-ink">Try Stockroom</p>
+                  {stockroom ? (
+                    <p className="mt-0.5 flex flex-wrap gap-x-3 text-2xs">
+                      <span className="text-ok">Stockroom is connected.</span>
+                      <a href={`#repository-${stockroom.id}`} className="text-gold hover:text-gold-bright">View repository</a>
+                      <Link to={`/pull-requests?repository=${encodeURIComponent(STOCKROOM)}`} className="text-gold hover:text-gold-bright">Its pull requests</Link>
+                      <Link to="/" className="text-gold hover:text-gold-bright">Start a shift</Link>
+                    </p>
+                  ) : <p className="mt-0.5 truncate text-2xs text-ink-3" title="Public demo app with six PRs, five of which break its tests. Same real inspection, approval and discovery; nothing is repaired until you start a shift.">Public demo app · 6 PRs, 5 break its tests</p>}
+                </div>
+                {!stockroom && <Button size="sm" variant="primary" busy={busy && value === STOCKROOM_URL} disabled={busy} onClick={tryStockroom}>Try Stockroom</Button>}
               </div>
-              <Requirements />
-              <form onSubmit={inspect} noValidate className="space-y-3">
-                <Field label="Repository URL" htmlFor={inputId} error={error} hint="https://github.com/owner/repository or owner/repository">
-                  <Input id={inputId} value={value} invalid={!!error} placeholder="https://github.com/acme/stockroom" autoComplete="off" spellCheck={false} className="font-mono"
-                    onChange={(event) => { setValue(event.target.value); setError(null); }} />
+              <form onSubmit={inspect} noValidate className="space-y-2.5">
+                <Field label="Repository URL" htmlFor={inputId} error={error}>
+                  <div className="flex gap-2">
+                    <Input id={inputId} value={value} invalid={!!error} placeholder="https://github.com/owner/repository" autoComplete="off" spellCheck={false} className="font-mono"
+                      onChange={(event) => { setValue(event.target.value); setError(null); }} />
+                    <Button type="submit" icon={<Search className="size-3.5" />} busy={busy} aria-label="Inspect repository">Inspect</Button>
+                  </div>
                 </Field>
-                <Button type="submit" icon={<Search className="size-3.5" />} busy={busy} className="w-full">{busy ? 'Cloning and inspecting…' : 'Inspect repository'}</Button>
               </form>
+              <Requirements />
               {failure && <FailurePanel code={failure} existing={existing} />}
               {proposal && status.data.limits && (
                 <Review key={`${proposal.repository}:${proposal.revision}`} proposal={proposal} limits={status.data.limits} onCancel={() => setProposal(null)}
                   onApproved={(result) => { setProposal(null); setValue(''); setFailure(null); onRegistered(result); }} />
               )}
-              <p className="text-2xs text-ink-4">Managed directory: <Mono>{status.data.managedDirectory}</Mono></p>
+              <p className="text-2xs text-ink-4">Managed directory <Mono className="text-ink-3">{status.data.managedDirectory}</Mono></p>
             </>
           )}
       </div>

@@ -31,7 +31,8 @@ describe('Start shift: exact revision authorization', () => {
     const pick = await within(dialog).findByRole('checkbox', { name: `Authorize acme/stockroom#13 at head ${'c'.repeat(8)}` });
     // The historical row for #12 is not offered; only the current revision is.
     expect(within(dialog).getAllByRole('checkbox', { name: /acme\/stockroom#12/ })).toHaveLength(1);
-    expect(within(dialog).getByText(/Monitoring only/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Monitoring only: no pull request is authorized/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Start monitoring-only shift' })).toBeDisabled();
     await userEvent.click(pick);
     expect(within(dialog).getByText(/1 revision authorized by full base and head SHA/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Start shift' }));
@@ -53,7 +54,10 @@ describe('Start shift: exact revision authorization', () => {
     const calls = start();
     const dialog = await openDialog();
     await userEvent.click(within(dialog).getByRole('radio', { name: 'Any current revision' }));
-    expect(within(dialog).getByRole('note')).toHaveTextContent(/including commits pushed after you start it/);
+    expect(within(dialog).getAllByRole('note')[0]).toHaveTextContent(/including commits pushed after you start it/);
+    // Unpinned authorization needs an explicit acknowledgement before the shift can start.
+    expect(within(dialog).getByRole('button', { name: 'Start shift' })).toBeDisabled();
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: /I authorize every current and future/ }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Start shift' }));
     await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
     expect(calls.find((call) => call.method === 'POST')!.body).not.toHaveProperty('authorizedPullRequests');
@@ -63,8 +67,20 @@ describe('Start shift: exact revision authorization', () => {
     const calls = start({ 'GET /api/jobs': () => json({ error: 'internal_error' }, 500) });
     const dialog = await openDialog();
     expect(await within(dialog).findByText(/Pull request revisions could not be loaded/)).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: 'Start shift' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: /^Start/ })).toBeDisabled();
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
+  });
+
+  it('selects all eligible revisions of one repository and never the blocked ones', async () => {
+    const calls = start();
+    const dialog = await openDialog();
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Select all eligible revisions in acme/stockroom' }));
+    expect(within(dialog).getByText('1/1 eligible selected')).toBeInTheDocument();
+    expect(within(dialog).getByRole('checkbox', { name: /acme\/stockroom#14/ })).not.toBeChecked();
+    expect(within(dialog).getByText('1 revision selected')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Start shift' }));
+    await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({
+      authorizedPullRequests: [{ repository: 'acme/stockroom', number: 13, headSha: 'c'.repeat(40) }] }));
   });
 
   it('shows the API validation message for a rejected authorization list', async () => {

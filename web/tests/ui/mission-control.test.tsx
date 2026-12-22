@@ -71,15 +71,19 @@ describe('Mission Control', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Start shift' }));
     const dialog = screen.getByRole('dialog', { name: 'Start a maintenance shift' });
     const retries = within(dialog).getByLabelText('Max retries');
+    // With no revision selected the shift is monitoring-only, which must be confirmed explicitly.
+    const start = within(dialog).getByRole('button', { name: 'Start monitoring-only shift' });
+    expect(start).toBeDisabled();
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Start a monitoring-only shift' }));
     await userEvent.clear(retries);
     await userEvent.type(retries, '9');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Start shift' }));
+    await userEvent.click(start);
     expect(within(dialog).getByText('Allowed range is 0–3.')).toBeInTheDocument();
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
 
     await userEvent.clear(retries);
     await userEvent.type(retries, '1');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Start shift' }));
+    await userEvent.click(start);
     await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
       repositories: ['acme/stockroom'], durationSeconds: 3600, discoverySeconds: 300, jobTimeoutSeconds: 900, maxJobs: 3, maxRetries: 1, maxModelRequests: 12,
       // Exact-revision mode is the default; with nothing selected the shift is monitoring-only.
