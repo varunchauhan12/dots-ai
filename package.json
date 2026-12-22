@@ -18,6 +18,7 @@
     "queue": "node src/queue-cli.ts",
     "shift": "node src/shift-cli.ts",
     "api": "node src/api-server.ts",
+    "approve-commit": "node src/approve-commit.ts",
     "prepare-dependencies": "node src/prepare-dependencies.ts"
   },
   "dependencies": {

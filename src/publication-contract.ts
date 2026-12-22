@@ -9,11 +9,21 @@ export interface PublishApproval extends RevisionApproval {
   action: 'publish';
   patchSha256: string;
 }
+/** Non-secret review snapshot, never an authorization credential. */
+export interface PublishHandoff {
+  version: 1;
+  jobId: number;
+  repository: string;
+  repositoryId: number;
+  prNumber: number;
+  runId: string;
+  approval: PublishApproval;
+}
 export interface MergeApproval extends RevisionApproval {
   action: 'merge';
 }
 export type PublicationApproval = PublishApproval | MergeApproval;
-export type PublicationCode = 'publication_disabled' | 'approval_required' | 'invalid_approval' | 'approval_mismatch' |
+export type PublicationCode = 'publication_disabled' | 'merge_disabled' | 'approval_required' | 'invalid_approval' | 'approval_mismatch' |
   'repair_not_verified' | 'repair_artifact_invalid' | 'revision_stale' | 'repository_not_authorized' | 'already_attempted' |
   'checks_pending' | 'checks_failed' | 'checks_unavailable' | 'checks_stale' | 'branch_protection_blocked' |
   'publication_not_confirmed' | 'github_unavailable' | 'github_write_rejected' | 'github_write_uncertain';

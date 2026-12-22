@@ -49,7 +49,7 @@ const invalidPolicies = new Set([...onboardingProblems, 'invalid_external_policy
 const missing = new Set(['repository_not_found_or_private', 'repository_not_accessible', 'not_found', 'job_not_found', 'repository_not_found', 'shift_not_found', 'artifact_not_found', 'policy_not_found']);
 
 const approvalResponses = {
-  publication_disabled: 503, approval_required: 403, invalid_approval: 400, approval_mismatch: 409,
+  publication_disabled: 503, merge_disabled: 403, approval_required: 403, invalid_approval: 400, approval_mismatch: 409,
   repair_not_verified: 422, repair_artifact_invalid: 422, revision_stale: 409, repository_not_authorized: 403,
   already_attempted: 409, checks_pending: 409, checks_failed: 409, checks_unavailable: 409, checks_stale: 409,
   branch_protection_blocked: 409, publication_not_confirmed: 409, github_unavailable: 502,

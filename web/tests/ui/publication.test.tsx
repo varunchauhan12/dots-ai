@@ -52,9 +52,50 @@ describe('Repair Review: publication and merge', () => {
     expect(within(section).getByText(/Required checks have not finished/)).toBeInTheDocument();
     expect(within(section).getByText(`main @ ${job.baseSha.slice(0, 8)}`)).toBeInTheDocument();
     await waitFor(() => expect(within(section).getByText('Matches the diff shown')).toBeInTheDocument());
-    // The only control is a read-only refresh; approval, publish and merge are operator-only.
-    expect(within(section).getAllByRole('button').map((button) => button.textContent)).toEqual(['Refresh publication status']);
+    expect(within(section).getByRole('button', { name: 'Approve & Commit' })).toBeEnabled();
+    expect(within(section).queryByRole('button', { name: /merge/i })).not.toBeInTheDocument();
     expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0);
+  });
+
+  it('shows the exact patch, supports cancellation, and hands off only non-secret review data', async () => {
+    const calls = installApi(routes(() => json(view())));
+    const user = userEvent.setup();
+    renderAt('/repairs/1');
+    const action = await screen.findByRole('button', { name: 'Approve & Commit' });
+    await user.click(action);
+    const dialog = screen.getByRole('dialog', { name: 'Approve & Commit' });
+    expect(within(dialog).getByText(`${job.repository} #${job.number}`)).toBeInTheDocument();
+    expect(within(dialog).getByText(binding.headRef)).toBeInTheDocument();
+    expect(within(dialog).getByText('Changed files').parentElement?.querySelectorAll('li').length).toBeGreaterThan(0);
+    expect(within(dialog).getByText('Exact patch').parentElement?.querySelector('pre')?.textContent).toBe(DIFF);
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Awaiting local authorization/)).not.toBeInTheDocument();
+    await user.click(action);
+    const download = screen.getByRole('link', { name: 'Download approval file' });
+    expect(download).toHaveAttribute('download', 'tywin-job-1-approval.json');
+    const content = JSON.parse(decodeURIComponent(download.getAttribute('href')!.split(',')[1]!));
+    expect(content).toEqual({ version: 1, jobId: job.id, repository: job.repository, repositoryId: job.repositoryId,
+      prNumber: job.number, runId: job.runId, approval: { action: 'publish', ...binding, patchSha256: digest } });
+    download.addEventListener('click', (event) => event.preventDefault(), { once: true });
+    await user.click(download);
+    expect(screen.getByText(/Awaiting local authorization/)).toBeInTheDocument();
+    expect(calls.every(({ method, headers }) => method === 'GET' && !headers.has('X-Tywin-Approval'))).toBe(true);
+  });
+
+  it('refreshes a persisted success into a commit link and removes the action', async () => {
+    const commitSha = 'c'.repeat(40);
+    let succeeded = false;
+    installApi(routes(() => json(succeeded ? view({ publish: { eligible: false, error: 'already_attempted', message: 'Already published.' },
+      publication: { id: 'pub-1', action: 'publish', state: 'succeeded', requestedAt: job.updatedAt, finishedAt: job.updatedAt,
+        approval: { action: 'publish', ...binding, patchSha256: digest }, commitSha, checks: [], problem: null } }) : view())));
+    renderAt('/repairs/1');
+    await screen.findByRole('button', { name: 'Approve & Commit' });
+    succeeded = true;
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh publication status' }));
+    expect(await screen.findByRole('link', { name: 'View on GitHub' })).toHaveAttribute('href', `https://github.com/${job.repository}/commit/${commitSha}`);
+    expect(screen.getByText(commitSha)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Approve & Commit' })).not.toBeInTheDocument();
   });
 
   it('flags an approval binding that does not match the diff or the job revision', async () => {
@@ -63,6 +104,7 @@ describe('Repair Review: publication and merge', () => {
     const section = await panel();
     await waitFor(() => expect(within(section).getByText('Does not match the diff shown')).toBeInTheDocument());
     expect(within(section).getByText('Differs from job')).toBeInTheDocument();
+    expect(within(section).queryByRole('button', { name: 'Approve & Commit' })).not.toBeInTheDocument();
   });
 
   it('shows a recorded uncertain publication without suggesting a retry', async () => {
@@ -75,8 +117,19 @@ describe('Repair Review: publication and merge', () => {
     renderAt('/repairs/1');
     const section = await panel();
     expect(await within(section).findByText('uncertain')).toBeInTheDocument();
-    expect(within(section).getByText(/Check the pull request on GitHub before approving again/)).toBeInTheDocument();
+    expect(within(section).getByText(/Check the pull request on GitHub and do not resubmit/)).toBeInTheDocument();
+    expect(within(section).queryByRole('button', { name: 'Approve & Commit' })).not.toBeInTheDocument();
     expect(within(section).getByText(/github write uncertain · GitHub did not confirm the write/)).toBeInTheDocument();
+  });
+
+  it.each(['submitted', 'rejected'] as const)('shows a %s publication without a second action', async (state) => {
+    installApi(routes(() => json(view({ publication: { id: 'pub-1', action: 'publish', state, requestedAt: job.updatedAt,
+      finishedAt: state === 'rejected' ? job.updatedAt : null, approval: { action: 'publish', ...binding, patchSha256: digest },
+      commitSha: null, checks: [], problem: null } }))));
+    renderAt('/repairs/1');
+    const section = await panel();
+    expect(await within(section).findByText(state)).toBeInTheDocument();
+    expect(within(section).queryByRole('button', { name: 'Approve & Commit' })).not.toBeInTheDocument();
   });
 
   it('refreshes on request without writing', async () => {

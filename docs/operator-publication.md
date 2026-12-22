@@ -1,6 +1,47 @@
-# Operator runbook: approve, publish and merge a repair
+# Operator runbook: Approve & Commit
 
-This is the only supported way to publish a verified repair to its pull request branch and to merge that pull request. Both are GitHub writes. They run from a terminal you control, directly against the loopback Tywin API. The console (browser) can read publication status but cannot approve: its proxy never forwards `X-Tywin-Approval`, and the API refuses any write that carries an `Origin` or `Sec-Fetch-Site` header. Do not change that boundary.
+Repair Review prepares a reviewed handoff; the actual GitHub write runs from a terminal you control, directly against the loopback Tywin API. The console proxy never forwards `X-Tywin-Approval`, and the API refuses publication requests carrying an `Origin` or `Sec-Fetch-Site` header. The approval file is not a credential. Do not pass credentials through the browser or an agent session.
+
+## Recommended: configure a publish-only API
+
+Use a fine-grained GitHub read credential scoped to the approved repository (Metadata and Pull requests read) and a **separate** fine-grained write credential scoped to that repository (Contents write). Grant neither a branch-protection bypass. Use a credential that allows GitHub checks to run on the published commit, not a workflow's `GITHUB_TOKEN`. Use short-lived credentials where possible. Privately generate a random 32-byte operator secret (`openssl rand -hex 32`), then create this JSON with a private editor. The placeholders below are not credentials:
+
+```json
+{
+  "operatorSecret": "<64 lowercase hex digits>",
+  "credentials": { "read": "<read credential>", "publish": "<contents-write credential>" },
+  "repositories": [{ "name": "owner/repo", "repositoryId": 123, "baseRef": "main", "headPrefix": "repairable/" }]
+}
+```
+
+Use the actual numeric repository ID, the real base branch and a narrow allowlisted PR branch prefix ending in `/`. The existing repository registration must also be enabled and the pinned repair verified. Omit merge credentials and policy fields: this disables Tywin's merge endpoint without changing GitHub's rules or checks.
+
+Store the file outside all repositories (for example, `$HOME/.config/tywin/publication.json`) with mode `0600`. In the API/stack launch terminal, use the existing API bearer and state root containing the reviewed job. Use an isolated state root for testing; do not point a demo at existing overnight evidence. Start a fresh API with the config; the console stack can reuse a listener on its API port, so check that you are not talking to an older API process:
+
+```sh
+export TYWIN_PUBLICATION_CONFIG="$HOME/.config/tywin/publication.json"
+chmod 600 "$TYWIN_PUBLICATION_CONFIG"
+# TYWIN_API_TOKEN is the existing local API bearer. For a fresh stack you may generate a new one privately.
+# TYWIN_STATE_ROOT, if used, must point to the directory whose .tywin contains the reviewed job.
+npm run stack --prefix web
+```
+
+## Perform one reviewed commit
+
+1. In **Repair Review**, open a current, verified repair, inspect its findings and diff, and click **Approve & Commit**. Check the repository, PR, branch, changed files, exact diff and full SHAs in the dialog. **Cancel** performs no write.
+2. Select **Download approval file**. This records only the reviewed target and digest. It does not authorize or write anything yet. Treat it as private review data, not as a secret or a transferable authorization.
+3. In a local operator terminal in this checkout, set `TYWIN_API_TOKEN`, `TYWIN_PUBLICATION_CONFIG` and, if nondefault, `TYWIN_API_PORT` to match the running API. Do not echo the token, put it in a command argument, or paste it into the browser. Run (substitute the actual download path):
+
+   ```sh
+   npm run approve-commit -- "$HOME/Downloads/tywin-job-1-approval.json"
+   ```
+
+4. The terminal rechecks the job, live eligibility and exact diff digest against the downloaded binding. After inspecting the displayed target, type `COMMIT owner/repo#123` using the actual repository and PR that the terminal prints. Anything else cancels. The client sends one request to the local API, not directly to GitHub. GitHub must still accept the exact current PR head.
+5. Click **Refresh publication status** in Repair Review. On success, the persisted commit SHA links to **View on GitHub**. If GitHub rejects the request, inspect the explanation and audit record. If the result is submitted, uncertain, or lost, do not repeat the command; reconcile on GitHub first. Review and merge manually on GitHub after its required checks pass.
+
+## Direct API reference (advanced)
+
+The commands below document the pre-existing direct API. The merge route is unavailable with the recommended publish-only config. Do not enable it for the Approve & Commit flow.
 
 Each write needs two credentials: the normal API bearer (`TYWIN_API_TOKEN`) and the separate operator secret from the publication config. Publish and merge are separate approvals. Approving a publish never approves a merge.
 

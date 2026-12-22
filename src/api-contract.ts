@@ -11,7 +11,7 @@ import type { SonarEvidence } from './sonar-contract.ts';
 export type { SonarEvidence, SonarFinding, SonarProject, SonarVerification } from './sonar-contract.ts';
 export type { DeliveryAttempt, DeliveryRecord, DeliveryStatus, NotificationChannelStatus, ShiftNotificationView } from './notify-contract.ts';
 export type { Job, JobStatus, MorningBrief, Repository, ShiftConfig, TestResult };
-export type { PublicationApproval, PublicationCheck, PublicationEligibility, PublicationMutationFailure, PublicationOperation, PublicationProblem, PublicationView } from './publication-contract.ts';
+export type { PublicationApproval, PublicationCheck, PublicationEligibility, PublicationMutationFailure, PublicationOperation, PublicationProblem, PublicationView, PublishHandoff } from './publication-contract.ts';
 export type { PolicyReadiness, ReadinessCheck } from './api-policies.ts';
 export type { OnboardingApproval, OnboardingProposal, ProblemCode as OnboardingProblem, TestScript, EditableCandidate } from './onboarding.ts';
 import type { Repository as RegisteredRepository } from './queue-contract.ts';

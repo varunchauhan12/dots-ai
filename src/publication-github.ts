@@ -28,7 +28,7 @@ const publishQuery = `mutation($input: CreateCommitOnBranchInput!) {
   createCommitOnBranch(input: $input) { commit { oid parents(first: 2) { nodes { oid } } } }
 }`;
 
-export function publicationGitHub(credentials: { read: string; publish: string; merge: string }, fetcher = fetch): PublicationGitHub {
+export function publicationGitHub(credentials: { read: string; publish: string; merge?: string }, fetcher = fetch): PublicationGitHub {
   async function response(path: string, token: string, method = 'GET', body?: unknown) {
     const url = new URL(path, host);
     if (url.origin !== host) throw new Error('github_unavailable');
@@ -120,6 +120,7 @@ export function publicationGitHub(credentials: { read: string; publish: string; 
       throw new Error('github_write_uncertain');
     },
     async merge(target, revision, method) {
+      if (!credentials.merge) throw new Error('merge_disabled');
       const data = await write(`${prPath(target)}/merge`, credentials.merge, 'PUT', { sha: revision.headSha, merge_method: method });
       if (data?.merged === false) throw new Error('github_write_rejected');
       if (data?.merged === true && scalarSha(data.sha)) return data.sha;

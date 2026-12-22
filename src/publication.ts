@@ -11,6 +11,7 @@ import type { MergeApproval, PublicationApproval, PublicationCheck, PublicationC
 
 const messages: Record<PublicationCode, string> = {
   publication_disabled: 'Repair publication is not enabled on this server.',
+  merge_disabled: 'This server is configured to publish only. Review and merge manually on GitHub.',
   approval_required: 'Direct operator authorization is required for this action.',
   invalid_approval: 'Submit the action and all exact revision and artifact fields from the eligibility response.',
   approval_mismatch: 'The reviewed revision or patch no longer matches this approval.',
@@ -48,7 +49,7 @@ export function parsePublicationApproval(action: PublicationApproval['action'], 
   return { action, ...revision, patchSha256 };
 }
 
-export type PublicationPolicy = { repositoryId: number; baseRef: string; headPrefix: string; checks: RequiredCheck[]; mergeMethod: MergeMethod };
+export type PublicationPolicy = { repositoryId: number; baseRef: string; headPrefix: string; checks: RequiredCheck[]; mergeMethod?: MergeMethod };
 type QueueSnapshot = { jobs: Job[]; repositories: Repository[] };
 
 export function createPublication(root: string, snapshot: () => QueueSnapshot, operatorSecret: string,
@@ -97,8 +98,9 @@ export function createPublication(root: string, snapshot: () => QueueSnapshot, o
     return { approval: { action: 'publish', ...revision, patchSha256: artifact.patchSha256 } satisfies PublishApproval, changes: artifact.changes };
   }
   async function mergeEligibility(ctx: Context, published: PublicationView['publication']) {
-    if (published?.state !== 'succeeded' || !published.commitSha) throw new Error('publication_not_confirmed');
     const { policy } = assertAuthorized(ctx);
+    if (!policy.mergeMethod) throw new Error('merge_disabled');
+    if (published?.state !== 'succeeded' || !published.commitSha) throw new Error('publication_not_confirmed');
     const expected = { ...published.approval, headSha: published.commitSha };
     const revision = await live(ctx, published.commitSha, expected);
     const checks = await github.checks(ctx.job, revision, policy.checks);
@@ -137,7 +139,9 @@ export function createPublication(root: string, snapshot: () => QueueSnapshot, o
         if (!prepared.eligibility.eligible) throw new Error(prepared.eligibility.error);
         if (!sameRevision(approval, prepared.eligibility.approval)) throw new Error('approval_mismatch');
         checks = prepared.checks;
-        run = () => github.merge(ctx.job, approval, assertAuthorized(ctx).policy.mergeMethod);
+        const { mergeMethod } = assertAuthorized(ctx).policy;
+        if (!mergeMethod) throw new Error('merge_disabled');
+        run = () => github.merge(ctx.job, approval, mergeMethod);
       }
       // Last PR read uses a fresh local snapshot and both approved SHAs, immediately before the mutation.
       const current = context(id);
