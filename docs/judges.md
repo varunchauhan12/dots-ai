@@ -26,65 +26,22 @@ Run the sandbox check from a normal Terminal window, not inside another sandboxe
 ## 2. Install and launch
 
 ```sh
-git clone https://github.com/varunchauhan12/tywin-ai.git
-cd tywin-ai
-npm ci
-npm ci --prefix web
-npm run build --prefix web
+git clone https://github.com/varunchauhan12/tywin-ai.git && cd tywin-ai
+npm ci && npm ci --prefix web && npm run build --prefix web
+npm start
 ```
 
-Launch from the same folder. Each state root is an independent Tywin installation: its repositories, queue, shifts and evidence.
+Open **http://127.0.0.1:4318**. Ctrl-C stops Tywin, and `npm start` brings back every repository, shift and result.
 
-```sh
-export TYWIN_API_TOKEN="$(openssl rand -hex 32)"     # local console-to-API secret, new per launch is fine
-mkdir -p ~/tywin-state && export TYWIN_STATE_ROOT=~/tywin-state
-npm run stack --prefix web
-```
+`npm start` checks the prerequisites, then starts the Tywin API (port 4317) and the console (port 4318), both on loopback only. Your workspace lives in `~/tywin-state`; set `TYWIN_STATE_ROOT` to use another folder. It refuses to start if either port is already in use, so it can never attach to another Tywin by accident. The local console-to-API secret is created once in `~/.config/tywin/api-token` (mode 600) and never reaches the browser.
 
-Open **http://127.0.0.1:4318**. Ctrl-C stops Tywin. Running the same commands again restores everything from `~/tywin-state`. Both the API (port 4317) and the console (port 4318) listen on loopback only.
-
-If something else already listens on port 4317, the stack reuses it instead of starting a new API. Stop any older Tywin first: `lsof -nP -iTCP:4317 -sTCP:LISTEN`.
-
-### Let Tirion do it
-
-Paste this prompt into Tirion from an empty folder to install Tywin, launch it, and connect both demo repositories. It never starts a shift, never calls a model on your behalf and never writes to GitHub.
-
-```text
-Install and launch Tywin AI locally, then connect its two public demo repositories. Work in the current folder.
-
-Rules: do not start a shift, do not run repairs, do not call any model through Tywin, do not write to GitHub,
-do not print or echo secrets. Stop and report if any check fails.
-
-1. Check macOS, Node.js >= 22.18, npm and git. Run:
-   /usr/bin/sandbox-exec -p '(version 1) (allow default)' /usr/bin/true && echo sandbox-ok
-2. git clone https://github.com/varunchauhan12/tywin-ai.git && cd tywin-ai
-   npm ci && npm ci --prefix web && npm run build --prefix web
-3. Confirm nothing listens on 127.0.0.1:4317 or :4318 (lsof -nP -iTCP:4317 -iTCP:4318 -sTCP:LISTEN).
-4. Create a private token file and state root, then start the stack in the background:
-   umask 077; openssl rand -hex 32 > ~/.tywin-token; mkdir -p ~/tywin-state
-   TYWIN_API_TOKEN="$(cat ~/.tywin-token)" TYWIN_STATE_ROOT=~/tywin-state nohup npm run stack --prefix web > ~/tywin-stack.log 2>&1 &
-   Wait until ~/tywin-stack.log contains "Tywin console on http://127.0.0.1:4318".
-5. Connect each repository through Tywin's onboarding API, exactly as the console does. For each URL below,
-   POST {"repository":"<url>"} to http://127.0.0.1:4317/api/onboarding/inspect with header
-   "Authorization: Bearer $(cat ~/.tywin-token)". Show me the returned revision, editableCandidates,
-   testScripts, dependencies, problems and warnings. If dependencies.missing > 0, run
-   TYWIN_STATE_ROOT=~/tywin-state npm run prepare-dependencies -- <owner/repo> and inspect again.
-   Then POST to /api/onboarding/approve with exactly these keys:
-   repository, revision (from the inspection), editable, tests, install, loopback, testTimeoutSeconds, model.
-   - https://github.com/varunchauhan12/stockroom: editable ["backend/src/","frontend/src/","shared/src/"],
-     tests ["test"], install true, loopback true, testTimeoutSeconds 90,
-     model {"attemptsPerRole":1,"requestsPerAttempt":1,"timeoutSeconds":45}
-   - https://github.com/varunchauhan12/dispatch: editable ["src/"], tests ["test"], install true,
-     loopback false, testTimeoutSeconds 90, model {"attemptsPerRole":1,"requestsPerAttempt":1,"timeoutSeconds":45}
-6. GET /api/jobs and report the number of current PR revisions per repository (expected 6 and 5, all queued).
-7. Tell me to open http://127.0.0.1:4318 and that I choose which PRs a shift may repair.
-```
+To let Tirion install Tywin and connect both demo repositories for you, use the prompt in the [README](../README.md#or-let-tirion-set-it-up).
 
 ### Credentials
 
 - **No GitHub token is needed for the demo repositories.** They are public. Without a token GitHub allows 60 API requests per hour per IP address. Connecting a repository uses a few; each discovery poll of one repository uses two, so a shift polling every 5 minutes uses about 24 per hour per repository.
-- **For private repositories or faster polling, use a read-only token.** Create a fine-grained token with *Metadata: read*, *Contents: read* and *Pull requests: read*, limited to the repositories you'll connect. Export it in the launch terminal without echoing it: `read -rs 'GH_TOKEN?Read-only GitHub token: '; export GH_TOKEN`. Tywin keeps it in the API process only. The console process never receives it, the browser never sees it, and it is not written to disk or logs. Never put a token inside a repository URL; Tywin rejects such URLs.
-- **`TYWIN_API_TOKEN` is local only.** The console server injects it into proxied requests. It is not in the browser bundle. Do not reuse a GitHub, Sonar or model provider token for it; the API refuses a value equal to `GH_TOKEN`.
+- **For private repositories or faster polling, use a read-only token.** Create a fine-grained token with *Metadata: read*, *Contents: read* and *Pull requests: read*, limited to the repositories you'll connect. Export it in the launch terminal without echoing it, then run `npm start`: `read -rs 'GH_TOKEN?Read-only GitHub token: '; export GH_TOKEN`. Tywin keeps it in the API process only. The console process never receives it, the browser never sees it, and it is not written to disk or logs. Never put a token inside a repository URL; Tywin rejects such URLs.
+- **The local API secret** is generated by `npm start` in `~/.config/tywin/api-token`. The console server injects it into proxied requests; it is not in the browser bundle. Never reuse a GitHub, Sonar or model provider token for it.
 - **Model calls use your own Tirion account** and its configured provider and spending controls. Tywin also enforces a per-shift model-request ceiling.
 - **Publication is a separate, opt-in credential** (section 8). Without it, the API cannot write to GitHub at all.
 
@@ -172,8 +129,8 @@ This proves recovery is real. It costs at most the model requests of the PRs you
    ```sh
    kill -9 "$(lsof -nP -t -iTCP:4317 -sTCP:LISTEN)"
    ```
-   The console shows **API offline**. Stop the stack with Ctrl-C.
-3. Relaunch with the same `TYWIN_STATE_ROOT` (section 2). **Mission Control** shows the unfinished shift; click **Resume**. It keeps the original deadline, budget and authorization, and the downtime is recorded separately.
+   The console shows **API offline**. Press Ctrl-C in the Tywin terminal.
+3. Run `npm start` again. **Mission Control** shows the unfinished shift; click **Resume**. It keeps the original deadline, budget and authorization, and the downtime is recorded separately.
 4. **Time Machine → the interrupted job** shows its committed checkpoints and the recorded interruption and resume.
 
 What you should see depends on where the kill landed, and Tywin reports it truthfully:
@@ -195,10 +152,12 @@ It checks that the resumed run records `run.resuming` at that checkpoint, runs o
 
 Shifts never publish, merge or apply patches. To publish one verified repair as a commit on its PR branch:
 
-1. You need **write access** to the repository and a separate publication configuration: a read credential, a separate *Contents: write* credential scoped to that repository, an operator secret, and an allowlisted PR branch prefix. Create it outside every repository with mode `0600`, then start the API with `TYWIN_PUBLICATION_CONFIG` set. See [operator-publication.md](operator-publication.md).
+1. You need **write access** to the repository and a separate publication configuration: a read credential, a separate *Contents: write* credential scoped to that repository, an operator secret, and an allowlisted PR branch prefix. Create it outside every repository with mode `0600` (for example `~/.config/tywin/publication.json`), then start Tywin with it: `TYWIN_PUBLICATION_CONFIG=~/.config/tywin/publication.json npm start`. See [operator-publication.md](operator-publication.md).
 2. In **Repairs**, open a current, verified repair and click **Approve & Commit**. Check the repository, PR, target branch, changed files, exact diff and full SHAs. **Download approval file**. The file contains no credentials and sends nothing.
-3. In your own terminal, with `TYWIN_API_TOKEN` and `TYWIN_PUBLICATION_CONFIG` set to match the running API:
+3. In your own terminal, in the Tywin folder:
    ```sh
+   export TYWIN_API_TOKEN="$(cat ~/.config/tywin/api-token)"
+   export TYWIN_PUBLICATION_CONFIG=~/.config/tywin/publication.json
    npm run approve-commit -- "$HOME/Downloads/tywin-job-<id>-approval.json"
    ```
    It rechecks the job, live eligibility and exact patch digest, then asks you to type `COMMIT owner/repo#<pr>`. Anything else cancels.
@@ -215,7 +174,9 @@ The browser can never trigger a GitHub write: the console proxy never forwards t
 
 ## 10. Recorded evidence and new runs
 
-The genuine six-hour economy Night Shift `shift-4fe6f915-2985-487c-ae16-dcadb0d9415d` ran from 01:06 to 07:21 on 22 December 2026 against Stockroom: 75 discovery polls, 15 of 18 model requests used, PRs #1–#5 `repair_validated` (55 failing tests eliminated) and PR #6 `already_passing`. Its evidence is on the developer's machine, not in Git, because it contains private test diagnostics and machine paths. Each state root is independent: a shift you start writes only to the state root you launched with, and nothing in the console is sample data. Empty pages mean that state root has no runs yet.
+The genuine six-hour Night Shift is published in [runs/](../runs/2026-12-22-stockroom-six-hour-night-shift/): its event log, Morning Brief, per-PR results and the five verified patches, byte-identical to the private originals. [runs/README.md](../runs/README.md) explains what was redacted and why.
+
+Each workspace is independent. A shift you start writes only to your own `~/tywin-state`, and nothing in the console is sample data: empty pages mean no shift has run there yet. On the author's machine, `npm run history` opens the recorded run in the same console, from a fresh read-only copy each time.
 
 ## 11. Troubleshooting
 
@@ -223,7 +184,8 @@ The genuine six-hour economy Night Shift `shift-4fe6f915-2985-487c-ae16-dcadb0d9
 | --- | --- |
 | *Repository address not accepted* | Use `https://github.com/owner/repo` or `owner/repo`. SSH URLs, other hosts and URLs containing tokens are refused. |
 | *GitHub access problem* (404, 401, 403, 429) | Check the spelling. For private repositories, or after hitting the hourly limit, relaunch with a read-only `GH_TOKEN`. |
-| *API offline* | Relaunch `npm run stack --prefix web`. |
+| *API offline* | Run `npm start` again. |
+| *Port 4317 is already in use* | Tywin is already running in another terminal. Stop it with Ctrl-C there. |
 | *Unsupported project structure* | Each problem shows its fix. If the fix means changing the project, use a compatible repository. |
 | *Missing dependency prerequisite* | Run `npm run prepare-dependencies -- owner/repo`, then inspect again. |
 | A job ends `dependency_install_failed` or `test_results_unavailable` | Prepare dependencies. If the tests start a server, connect the repository with loopback allowed. |

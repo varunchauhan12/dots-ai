@@ -1,13 +1,13 @@
 # Record a genuine Omega checkpoint recovery
 
-This is one supervised **queue job**, not a second Night Shift. Use the integration worktree based on `f55a582` and the existing reviewed Stockroom PR #1. The six-hour run, its database and its dashboard snapshot are not involved. The recorder is an operator-only entrypoint; the scheduler, API and autonomous repair path do not load it. The worker uses the production repair engine, confinement and validation, not test doubles. GitHub is read-only. **Preparation is safe before approval; do not run `start` or `resume` without explicit approval.**
+This is one supervised **queue job**, not a second Night Shift. Run it from the Tywin checkout (`~/projects/tywin-ai`) with the existing reviewed Stockroom PR #1. The six-hour run, its database and its dashboard snapshot are not involved. The recorder is an operator-only entrypoint; the scheduler, API and autonomous repair path do not load it. The worker uses the production repair engine, confinement and validation, not test doubles. GitHub is read-only. **Preparation is safe before approval; do not run `start` or `resume` without explicit approval.**
 
 ## 1. Use the isolated state
 
 In each terminal, set the paths (adjust only the checkout locations for another machine):
 
 ```sh
-APP=/Users/varunchauhan/projects/tywin-ai-integration
+APP=~/projects/tywin-ai
 DEMO="$APP/.tywin/recovery-demo-f55a582"
 cd "$APP"
 ```
@@ -32,7 +32,7 @@ tirion doctor --only provider --no-update-check --no-repo-profile
 
 ## 2. Start an independent observer (no model calls)
 
-Use a second terminal. Confirm neither alternate port is already listening (the stack can otherwise reuse a different API). This uses Vite middleware in the integration worktree without rebuilding or overwriting any recorded dashboard bundle. Never click the console's Start Shift or publication actions for this demo.
+Use a second terminal. Confirm neither alternate port is already listening (the stack can otherwise reuse a different API). This uses Vite middleware in the checkout without rebuilding or overwriting the production console bundle. Never click the console's Start Shift or publication actions for this demo.
 
 ```sh
 netstat -an -p tcp | awk '$NF == "LISTEN" && $4 ~ /[.:](4417|4418)$/ {print}'
@@ -100,15 +100,11 @@ jq -e --arg run "$RUN" --arg head "$(jq -er .headSha "$DEMO/selection.json")" '
 ' "$EVIDENCE/report.json" && test -s "$EVIDENCE/repair.diff"
 ```
 
-Keep the private demo state intact until reviewed: retain the queue, `run.json`, `checkpoint.json`, `checkpoints.jsonl`, `tool-journal.sqlite` (and any sidecars), `events.jsonl`, baseline/validation results, `report.json`, diff, handoffs and supervisor receipts (`boundary.json`, `termination.json`, `resume-exit.json`). Do not copy an open SQLite DB by itself. Preserve your screen recording with the actual timestamps. **Retention is not publication:** do not put raw checkpoints, journals, credentials, diagnostics, handoffs, state DBs, paths or unreviewed diffs under `runs/`. For later public review, export a minimal projection of the real evidence (timestamps unchanged) into a private staging folder first:
+Keep the private demo state intact until reviewed: retain the queue, `run.json`, `checkpoint.json`, `checkpoints.jsonl`, `tool-journal.sqlite` (and any sidecars), `events.jsonl`, baseline/validation results, `report.json`, diff, handoffs and supervisor receipts (`boundary.json`, `termination.json`, `resume-exit.json`). Do not copy an open SQLite DB by itself. Preserve your screen recording with the actual timestamps. **Retention is not publication:** do not put raw checkpoints, journals, credentials, diagnostics, handoffs, state DBs, paths or unreviewed diffs under `runs/`. For public review, export a minimal projection of the real evidence (timestamps unchanged) with the same tool used for the overnight run. It reads the demo state without modifying it and refuses to write paths, stack traces or credentials:
 
 ```sh
-mkdir "$DEMO/public-review"
-jq '{timestamp,pid,checkpoint,operatorRequested,exitCode,signal}' "$DEMO/termination.json" > "$DEMO/public-review/termination.json"
-jq -c 'select(.kind == "workflow.checkpointed" or .kind == "run.resuming" or .kind == "agent.attempt.started" or .kind == "agent.attempt.finished" or .kind == "external.result") |
-  {timestamp,kind,runId,workflowRunId,nodeId,checkpointId,role,attempt,status,outcome}' "$EVIDENCE/events.jsonl" > "$DEMO/public-review/recovery-events.jsonl"
-jq '{runId,originalWorkflowRunId,commit,outcome,modelLimits,baseline:[.baseline[] | {script,status,total,failed}],validation:[.validation[] | {script,status,total,failed}]}' \
-  "$EVIDENCE/report.json" > "$DEMO/public-review/result.json"
+RUN=$(jq -er .checkpoint.runId "$DEMO/termination.json")
+python3 scripts/export-evidence.py "$DEMO" runs/2026-12-23-stockroom-pr1-recovery --run "$RUN" --receipts
 ```
 
 Review exported files and footage before adding anything to `runs/`. Include the source revision, PR base and head, real interruption receipt, checkpoint ID and same-run resume sequence. Do not claim the candidate was analyzed by SonarQube or that provider billing was independently measured. The reproducible no-cost test (`npm test -- test/queue.test.ts -t 'after investigate'`) kills a real worker using local fixture specialists; it verifies recovery mechanics, **not** the live Stockroom result.

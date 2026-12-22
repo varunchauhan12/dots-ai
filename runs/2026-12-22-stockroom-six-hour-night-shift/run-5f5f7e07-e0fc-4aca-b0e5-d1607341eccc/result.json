@@ -1,0 +1,48 @@
+{
+  "status": "succeeded",
+  "outcome": "repair_validated",
+  "runId": "run-5f5f7e07-e0fc-4aca-b0e5-d1607341eccc",
+  "originalWorkflowRunId": "workflow_run_bd2e8243-600d-4d39-b9b3-d5b2f12a6bae",
+  "revision": "a2aa7e1c44708f2b0a4253decd523998e6a764ad",
+  "commit": "a2aa7e1c44708f2b0a4253decd523998e6a764ad",
+  "job": {
+    "jobId": 1,
+    "repositoryId": 1503362593,
+    "githubRepository": "varunchauhan12/stockroom",
+    "prNumber": 1,
+    "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+    "headSha": "a2aa7e1c44708f2b0a4253decd523998e6a764ad",
+    "shiftId": "shift-4fe6f915-2985-487c-ae16-dcadb0d9415d"
+  },
+  "tests": [
+    "test"
+  ],
+  "baseline": [
+    {
+      "script": "test",
+      "exitCode": 1,
+      "total": 133,
+      "failed": 14,
+      "pending": 0,
+      "inventory": "4fdee1f266fb088b4e1bf127ed0dfe6171409f319c4de8d9a66aa1dae84118c4",
+      "status": "failed"
+    }
+  ],
+  "validation": [
+    {
+      "script": "test",
+      "exitCode": 0,
+      "total": 133,
+      "failed": 0,
+      "pending": 0,
+      "inventory": "4fdee1f266fb088b4e1bf127ed0dfe6171409f319c4de8d9a66aa1dae84118c4",
+      "status": "passed"
+    }
+  ],
+  "modelLimits": {
+    "attemptsPerRole": 1,
+    "requestsPerAttempt": 1,
+    "timeoutSeconds": 45
+  },
+  "diff": "repair.diff"
+}

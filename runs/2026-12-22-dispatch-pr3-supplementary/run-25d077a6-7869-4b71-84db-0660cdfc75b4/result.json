@@ -1,0 +1,48 @@
+{
+  "status": "succeeded",
+  "outcome": "repair_validated",
+  "runId": "run-25d077a6-7869-4b71-84db-0660cdfc75b4",
+  "originalWorkflowRunId": "workflow_run_7362cab9-2caf-4bfa-99c1-d33e5918d57c",
+  "revision": "85b3d336a3fff89c22a1740a5fbdec9148d5c23a",
+  "commit": "85b3d336a3fff89c22a1740a5fbdec9148d5c23a",
+  "job": {
+    "jobId": 9,
+    "repositoryId": 1507222285,
+    "githubRepository": "varunchauhan12/dispatch",
+    "prNumber": 3,
+    "baseSha": "40ac1c45e1c0aeb7799c022ab812edf6ba06bcd8",
+    "headSha": "85b3d336a3fff89c22a1740a5fbdec9148d5c23a",
+    "shiftId": "shift-4f2da90a-08fc-424f-9734-4539484d7f71"
+  },
+  "tests": [
+    "test"
+  ],
+  "baseline": [
+    {
+      "script": "test",
+      "exitCode": 1,
+      "total": 70,
+      "failed": 7,
+      "pending": 0,
+      "inventory": "59ae12f1d6b08075d8b267323a46baae845da959d01cb0e1541a1c2e46da61a6",
+      "status": "failed"
+    }
+  ],
+  "validation": [
+    {
+      "script": "test",
+      "exitCode": 0,
+      "total": 70,
+      "failed": 0,
+      "pending": 0,
+      "inventory": "59ae12f1d6b08075d8b267323a46baae845da959d01cb0e1541a1c2e46da61a6",
+      "status": "passed"
+    }
+  ],
+  "modelLimits": {
+    "attemptsPerRole": 1,
+    "requestsPerAttempt": 1,
+    "timeoutSeconds": 45
+  },
+  "diff": "repair.diff"
+}

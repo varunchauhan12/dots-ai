@@ -1,0 +1,545 @@
+{
+  "schemaVersion": 1,
+  "shiftId": "shift-4fe6f915-2985-487c-ae16-dcadb0d9415d",
+  "startedAt": "2026-12-21T19:36:04.700Z",
+  "endedAt": "2026-12-22T01:51:04.704Z",
+  "reason": "duration_elapsed",
+  "timing": {
+    "executionMs": 313008,
+    "idleMs": 22186995,
+    "downtimeMs": 0
+  },
+  "unresolved": [],
+  "modelRequests": {
+    "observed": 15,
+    "budgetCharged": 15,
+    "attemptsWithoutCount": 0,
+    "ceiling": 18
+  },
+  "repositories": [
+    {
+      "repository": "varunchauhan12/stockroom",
+      "discovered": [
+        {
+          "id": 1,
+          "repositoryId": 1503362593,
+          "repository": "varunchauhan12/stockroom",
+          "number": 1,
+          "title": "demo: introduce API contract regression",
+          "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+          "headSha": "a2aa7e1c44708f2b0a4253decd523998e6a764ad",
+          "headRepositoryId": 1503362593,
+          "status": "repaired",
+          "current": true,
+          "runId": "run-5f5f7e07-e0fc-4aca-b0e5-d1607341eccc",
+          "outcome": "repair_validated",
+          "updatedAt": "2026-12-21T19:36:48.192Z"
+        },
+        {
+          "id": 2,
+          "repositoryId": 1503362593,
+          "repository": "varunchauhan12/stockroom",
+          "number": 2,
+          "title": "demo: introduce low-stock threshold regression",
+          "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+          "headSha": "c7ccf9c8406876a135d2d3eb2c6e2108b4edf044",
+          "headRepositoryId": 1503362593,
+          "status": "repaired",
+          "current": true,
+          "runId": "run-6d5c9413-2a7c-4d90-9c41-60ddc015af69",
+          "outcome": "repair_validated",
+          "updatedAt": "2026-12-21T19:37:28.120Z"
+        },
+        {
+          "id": 3,
+          "repositoryId": 1503362593,
+          "repository": "varunchauhan12/stockroom",
+          "number": 3,
+          "title": "demo: introduce product search filtering regression",
+          "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+          "headSha": "805724f7762367ebe28c16e603de658059c01430",
+          "headRepositoryId": 1503362593,
+          "status": "repaired",
+          "current": true,
+          "runId": "run-33e53668-7e2f-456d-9a93-42b9d84a0467",
+          "outcome": "repair_validated",
+          "updatedAt": "2026-12-21T19:38:10.407Z"
+        },
+        {
+          "id": 4,
+          "repositoryId": 1503362593,
+          "repository": "varunchauhan12/stockroom",
+          "number": 4,
+          "title": "demo: introduce product response field regression",
+          "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+          "headSha": "32ced89de0de48c7553b643b13ed32870eee4c4d",
+          "headRepositoryId": 1503362593,
+          "status": "repaired",
+          "current": true,
+          "runId": "run-cc3f81ae-728d-4c92-8e0b-6ff32789160b",
+          "outcome": "repair_validated",
+          "updatedAt": "2026-12-21T19:38:53.327Z"
+        },
+        {
+          "id": 5,
+          "repositoryId": 1503362593,
+          "repository": "varunchauhan12/stockroom",
+          "number": 5,
+          "title": "demo: introduce inventory value calculation regression",
+          "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+          "headSha": "80fc85f6428556e39d7fc8e0be6f93e876f6cdf0",
+          "headRepositoryId": 1503362593,
+          "status": "repaired",
+          "current": true,
+          "runId": "run-361c6caa-e710-4295-bf09-622277e7dc88",
+          "outcome": "repair_validated",
+          "updatedAt": "2026-12-21T19:39:34.567Z"
+        },
+        {
+          "id": 6,
+          "repositoryId": 1503362593,
+          "repository": "varunchauhan12/stockroom",
+          "number": 6,
+          "title": "feat: add Clear filters action to the empty product list",
+          "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+          "headSha": "048348a43ad8f8dbad43beab8872932c82c098f4",
+          "headRepositoryId": 1503362593,
+          "status": "healthy",
+          "current": true,
+          "runId": "run-e99b4b62-0c3d-41c4-a240-d4f61b970ec2",
+          "outcome": "already_passing",
+          "updatedAt": "2026-12-21T19:39:44.170Z"
+        }
+      ],
+      "processed": [
+        {
+          "job": {
+            "id": 1,
+            "repositoryId": 1503362593,
+            "repository": "varunchauhan12/stockroom",
+            "number": 1,
+            "title": "demo: introduce API contract regression",
+            "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+            "headSha": "a2aa7e1c44708f2b0a4253decd523998e6a764ad",
+            "headRepositoryId": 1503362593,
+            "status": "repaired",
+            "current": true,
+            "runId": "run-5f5f7e07-e0fc-4aca-b0e5-d1607341eccc",
+            "outcome": "repair_validated",
+            "updatedAt": "2026-12-21T19:36:48.192Z"
+          },
+          "attempts": 1,
+          "settled": true,
+          "outcome": "repair_validated",
+          "baseline": [
+            {
+              "script": "test",
+              "exitCode": 1,
+              "total": 133,
+              "failed": 14,
+              "pending": 0,
+              "inventory": "4fdee1f266fb088b4e1bf127ed0dfe6171409f319c4de8d9a66aa1dae84118c4",
+              "status": "failed"
+            }
+          ],
+          "validation": [
+            {
+              "script": "test",
+              "exitCode": 0,
+              "total": 133,
+              "failed": 0,
+              "pending": 0,
+              "inventory": "4fdee1f266fb088b4e1bf127ed0dfe6171409f319c4de8d9a66aa1dae84118c4",
+              "status": "passed"
+            }
+          ],
+          "findings": [
+            {
+              "role": "investigator",
+              "output": {
+                "rootCause": "The backend product-list route has drifted from the API contract. Express serves it at GET /api/inventory/products, but both the frontend client and the direct API tests request GET /api/products. Those requests reach the not-found handler before query validation, filtering, or sorting can run.",
+                "repairGuidance": "Focus on the backend route registration and the existing GET /api/products contract. The reported failures do not implicate query validation, product-list logic, or response formatting.",
+                "evidence": [
+                  "backend/src/app.ts mounts productsRouter at /api; backend/src/routes/products.ts registers the list handler at /inventory/products, not /products.",
+                  "frontend/src/api/client.ts combines API_BASE = '/api' with /products and the query string. The contract test reports ApiClientError: Route GET /api/products does not exist, matching the fallback message in backend/src/middleware/errorHandler.ts.",
+                  "tests/api/products.list.test.ts:8 calls GET /api/products directly through Supertest. Both unfiltered and filtered requests get 404 instead of 200 before response-schema or product assertions run, so the failure is not specific to the frontend client."
+                ]
+              }
+            },
+            {
+              "role": "repair_engineer",
+              "output": [
+                {
+                  "path": "backend/src/routes/products.ts",
+                  "before": "  router.get('/inventory/products', async (req, res) => {",
+                  "after": "  router.get('/products', async (req, res) => {"
+                }
+              ]
+            },
+            {
+              "role": "reviewer",
+              "output": {
+                "verdict": "approve",
+                "findings": [
+                  "The original router is mounted at `/api` but registers the list handler at `/inventory/products`, explaining the 404s from both the frontend client and direct API tests. The patch restores `GET /api/products`.",
+                  "The only change is in the allowed existing file `backend/src/routes/products.ts`. Query validation, filtering, sorting, the response shape, and other route registrations are unchanged. No tests or checks were modified.",
+                  "Non-blocking: the comment above the route still describes the regression as active and should be removed or updated.",
+                  "Approved for deterministic verification only; no tests or quality checks were run."
+                ]
+              }
+            }
+          ],
+          "diff": "../../run-5f5f7e07-e0fc-4aca-b0e5-d1607341eccc/repair.diff"
+        },
+        {
+          "job": {
+            "id": 2,
+            "repositoryId": 1503362593,
+            "repository": "varunchauhan12/stockroom",
+            "number": 2,
+            "title": "demo: introduce low-stock threshold regression",
+            "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+            "headSha": "c7ccf9c8406876a135d2d3eb2c6e2108b4edf044",
+            "headRepositoryId": 1503362593,
+            "status": "repaired",
+            "current": true,
+            "runId": "run-6d5c9413-2a7c-4d90-9c41-60ddc015af69",
+            "outcome": "repair_validated",
+            "updatedAt": "2026-12-21T19:37:28.120Z"
+          },
+          "attempts": 1,
+          "settled": true,
+          "outcome": "repair_validated",
+          "baseline": [
+            {
+              "script": "test",
+              "exitCode": 1,
+              "total": 133,
+              "failed": 11,
+              "pending": 0,
+              "inventory": "4fdee1f266fb088b4e1bf127ed0dfe6171409f319c4de8d9a66aa1dae84118c4",
+              "status": "failed"
+            }
+          ],
+          "validation": [
+            {
+              "script": "test",
+              "exitCode": 0,
+              "total": 133,
+              "failed": 0,
+              "pending": 0,
+              "inventory": "4fdee1f266fb088b4e1bf127ed0dfe6171409f319c4de8d9a66aa1dae84118c4",
+              "status": "passed"
+            }
+          ],
+          "findings": [
+            {
+              "role": "investigator",
+              "output": {
+                "rootCause": "The shared stock-status rule has an off-by-one error. In `shared/src/inventory.ts`, `getStockStatus` checks `quantity < reorderLevel`, so a positive quantity exactly at the reorder level falls through to `in_stock` instead of `low_stock`.",
+                "repairGuidance": "Keep the repair scoped to the shared stock-status boundary: nonpositive quantities remain `out_of_stock`, positive quantities at or below the reorder level are `low_stock`, and quantities above it remain `in_stock`. The supplied evidence does not point to separate fixes in filtering, aggregation, or rendering. No verification was run.",
+                "evidence": [
+                  "`tests/regression/stockStatus.test.ts:15` isolates the boundary: quantity 10 and reorder level 10 returned `in_stock`. The create test at `tests/api/products.mutations.test.ts:49` reproduces it with quantity 4 and reorder level 4.",
+                  "`backend/src/services/productService.ts` derives `Product.status` in `toProduct` using `getStockStatus`, then filters by the derived status. That explains why `FURN-3002` is missing from the expected low-stock list at `tests/api/products.list.test.ts:44` and is consistent with the wrong status after PATCH.",
+                  "`tests/regression/inventoryStats.test.ts:26` expects a product at 5 units with a reorder level of 5 to count as low stock. The same misclassification explains the API low-stock count of 4 instead of 5 and is consistent with the dashboard showing 3 instead of 4 low-stock products, 5 instead of 6 attention items, and an `in_stock` badge after adjustment."
+                ]
+              }
+            },
+            {
+              "role": "repair_engineer",
+              "output": [
+                {
+                  "path": "shared/src/inventory.ts",
+                  "before": "  if (quantity < reorderLevel) return 'low_stock';",
+                  "after": "  if (quantity <= reorderLevel) return 'low_stock';"
+                }
+              ]
+            },
+            {
+              "role": "reviewer",
+              "output": {
+                "verdict": "approve",
+                "findings": [
+                  "The change in shared/src/inventory.ts fixes the exact boundary reproduced by the regression and API create tests: positive quantity equal to the reorder level now returns low_stock. The earlier guard still returns out_of_stock for nonpositive quantities, and quantities above the reorder level remain in_stock.",
+                  "The shared fix addresses the common misclassification behind the filtering, mutation, statistics, and dashboard failures without adding separate behavior. The diff changes only one allowed existing file and leaves tests, checks, and configuration untouched.",
+                  "The retained regression comment is now stale and should be removed, but it does not block deterministic verification. No tests were run; approval is based on static review only."
+                ]
+              }
+            }
+          ],
+          "diff": "../../run-6d5c9413-2a7c-4d90-9c41-60ddc015af69/repair.diff"
+        },
+        {
+          "job": {
+            "id": 3,
+            "repositoryId": 1503362593,
+            "repository": "varunchauhan12/stockroom",
+            "number": 3,
+            "title": "demo: introduce product search filtering regression",
+            "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+            "headSha": "805724f7762367ebe28c16e603de658059c01430",
+            "headRepositoryId": 1503362593,
+            "status": "repaired",
+            "current": true,
+            "runId": "run-33e53668-7e2f-456d-9a93-42b9d84a0467",
+            "outcome": "repair_validated",
+            "updatedAt": "2026-12-21T19:38:10.407Z"
+          },
+          "attempts": 1,
+          "settled": true,
+          "outcome": "repair_validated",
+          "baseline": [
+            {
+              "script": "test",
+              "exitCode": 1,
+              "total": 133,
+              "failed": 3,
+              "pending": 0,
+              "inventory": "4fdee1f266fb088b4e1bf127ed0dfe6171409f319c4de8d9a66aa1dae84118c4",
+              "status": "failed"
+            }
+          ],
+          "validation": [
+            {
+              "script": "test",
+              "exitCode": 0,
+              "total": 133,
+              "failed": 0,
+              "pending": 0,
+              "inventory": "4fdee1f266fb088b4e1bf127ed0dfe6171409f319c4de8d9a66aa1dae84118c4",
+              "status": "passed"
+            }
+          ],
+          "findings": [
+            {
+              "role": "investigator",
+              "output": {
+                "rootCause": "The search predicate in `backend/src/services/productService.ts` lowercases the query but leaves the product name, SKU, and supplier in their original case. Because `includes` is case-sensitive, valid matches are discarded before sorting.",
+                "repairGuidance": "Keep the repair scoped to the service's search predicate: name, SKU, and supplier should support case-insensitive substring matching. Preserve empty-search behavior, category exclusion from text search, separate category and status filters, and sorting.",
+                "evidence": [
+                  "`tests/api/products.list.test.ts:28` reports `[]` instead of `['ELEC-1001']` for `MOUSE`: the predicate searches for `mouse`, which does not match `Mouse` in `Wireless Mouse`. The route delegates to `ProductService.list`, which calls `filterAndSortProducts`.",
+                  "`tests/regression/filtering.test.ts:24` reports `[]` instead of `['b']` for `box` against `Banana Box`. This test calls `filterAndSortProducts` directly, reproducing the failure without HTTP or the UI.",
+                  "The dashboard test cannot find a `product-row`. The frontend API client sends search queries to `/api/products` and returns the response's `data`, so the missing row is consistent with the backend returning no matches. The dashboard test setup was not supplied, so that connection is not independently confirmed."
+                ]
+              }
+            },
+            {
+              "role": "repair_engineer",
+              "output": [
+                {
+                  "path": "backend/src/services/productService.ts",
+                  "before": "      // INTENTIONAL REGRESSION (Tywin AI demo, branch demo/product-filter-logic):\n      // The product text is no longer lower-cased, but the search term still is, so any\n      // product whose name, SKU or supplier contains capital letters fails to match.\n      const haystack = `${product.name} ${product.sku} ${product.supplier}`;",
+                  "after": "      const haystack = `${product.name} ${product.sku} ${product.supplier}`.toLowerCase();"
+                }
+              ]
+            },
+            {
+              "role": "reviewer",
+              "output": {
+                "verdict": "approve",
+                "findings": [
+                  "The patch fixes the root cause in `backend/src/services/productService.ts`: it lowercases the name, SKU, and supplier text before comparing it with the already-lowercased query. This directly addresses the `MOUSE` and `box` failures.",
+                  "The diff touches only one allowed existing file. It preserves empty-search behavior, category exclusion from text search, separate category and status filters, and sorting. No tests or checks are changed.",
+                  "Approved for deterministic verification only. The dashboard failure is consistent with the backend bug, but the dashboard test setup was not supplied and no candidate checks were run."
+                ]
+              }
+            }
+          ],
+          "diff": "../../run-33e53668-7e2f-456d-9a93-42b9d84a0467/repair.diff"
+        },
+        {
+          "job": {
+            "id": 4,
+            "repositoryId": 1503362593,
+            "repository": "varunchauhan12/stockroom",
+            "number": 4,
+            "title": "demo: introduce product response field regression",
+            "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+            "headSha": "32ced89de0de48c7553b643b13ed32870eee4c4d",
+            "headRepositoryId": 1503362593,
+            "status": "repaired",
+            "current": true,
+            "runId": "run-cc3f81ae-728d-4c92-8e0b-6ff32789160b",
+            "outcome": "repair_validated",
+            "updatedAt": "2026-12-21T19:38:53.327Z"
+          },
+          "attempts": 1,
+          "settled": true,
+          "outcome": "repair_validated",
+          "baseline": [
+            {
+              "script": "test",
+              "exitCode": 1,
+              "total": 133,
+              "failed": 21,
+              "pending": 0,
+              "inventory": "4fdee1f266fb088b4e1bf127ed0dfe6171409f319c4de8d9a66aa1dae84118c4",
+              "status": "failed"
+            }
+          ],
+          "validation": [
+            {
+              "script": "test",
+              "exitCode": 0,
+              "total": 133,
+              "failed": 0,
+              "pending": 0,
+              "inventory": "4fdee1f266fb088b4e1bf127ed0dfe6171409f319c4de8d9a66aa1dae84118c4",
+              "status": "passed"
+            }
+          ],
+          "findings": [
+            {
+              "role": "investigator",
+              "output": {
+                "rootCause": "The backend\u2019s shared product mapper emits `reorderThreshold` instead of the contract-required numeric `reorderLevel`. The double cast to `Product` hides the mismatch from TypeScript but does not change the JSON response.",
+                "repairGuidance": "Focus on the shared backend product-response mapping and its conformity to the existing `Product` contract. The evidence does not point to filtering, sorting, or frontend decoding. No candidate was verified.",
+                "evidence": [
+                  "`backend/src/services/productService.ts` \u2014 `toProduct` destructures `reorderLevel` out of the stored record, returns its value under `reorderThreshold`, and casts the result with `as unknown as Product`. List, get, create, and update use this mapper; stock adjustment returns through update.",
+                  "`tests/api/products.list.test.ts:9` \u2014 the direct API test requires HTTP 200 and then parses `response.body`. Zod reports `data[i].reorderLevel` as `undefined`, so the failure is in the backend response shape and does not depend on the frontend client.",
+                  "`tests/api/client-contract.test.ts:46,51,56` \u2014 the same missing field fails parsing for the filtered list, single product, and create response. The create/update/adjust test stops at the create parse, so the reported run does not independently demonstrate update or adjustment failures."
+                ]
+              }
+            },
+            {
+              "role": "repair_engineer",
+              "output": [
+                {
+                  "path": "backend/src/services/productService.ts",
+                  "before": "export function toProduct(stored: StoredProduct): Product {\n  // INTENTIONAL REGRESSION (Tywin AI demo, branch demo/product-response-field):\n  // The API contract names this field `reorderLevel`; responses now send `reorderThreshold`.\n  // The cast hides the rename from the type checker, so only the tests catch it.\n  const { reorderLevel, ...rest } = stored;\n  return {\n    ...rest,\n    reorderThreshold: reorderLevel,\n    status: getStockStatus(stored.quantity, reorderLevel),\n  } as unknown as Product;\n}",
+                  "after": "export function toProduct(stored: StoredProduct): Product {\n  return {\n    ...stored,\n    status: getStockStatus(stored.quantity, stored.reorderLevel),\n  };\n}"
+                }
+              ]
+            },
+            {
+              "role": "reviewer",
+              "output": {
+                "verdict": "approve",
+                "findings": [
+                  "The direct HTTP tests fail because product responses omit the required numeric `reorderLevel`, independently of the frontend client. The patch fixes that at the source: `toProduct` preserves the stored `reorderLevel`, stops emitting `reorderThreshold`, and removes the cast that hid the mismatch from TypeScript.",
+                  "The fix covers list, get, create, and update through the shared mapper; stock adjustment returns through update. Status is still derived from the same quantity and reorder level.",
+                  "Only the allowed existing file `backend/src/services/productService.ts` changes. Tests, configuration, validation, filtering, and sorting are untouched.",
+                  "Approved for deterministic verification only. No tests or quality checks were run on the candidate."
+                ]
+              }
+            }
+          ],
+          "diff": "../../run-cc3f81ae-728d-4c92-8e0b-6ff32789160b/repair.diff"
+        },
+        {
+          "job": {
+            "id": 5,
+            "repositoryId": 1503362593,
+            "repository": "varunchauhan12/stockroom",
+            "number": 5,
+            "title": "demo: introduce inventory value calculation regression",
+            "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+            "headSha": "80fc85f6428556e39d7fc8e0be6f93e876f6cdf0",
+            "headRepositoryId": 1503362593,
+            "status": "repaired",
+            "current": true,
+            "runId": "run-361c6caa-e710-4295-bf09-622277e7dc88",
+            "outcome": "repair_validated",
+            "updatedAt": "2026-12-21T19:39:34.567Z"
+          },
+          "attempts": 1,
+          "settled": true,
+          "outcome": "repair_validated",
+          "baseline": [
+            {
+              "script": "test",
+              "exitCode": 1,
+              "total": 133,
+              "failed": 6,
+              "pending": 0,
+              "inventory": "4fdee1f266fb088b4e1bf127ed0dfe6171409f319c4de8d9a66aa1dae84118c4",
+              "status": "failed"
+            }
+          ],
+          "validation": [
+            {
+              "script": "test",
+              "exitCode": 0,
+              "total": 133,
+              "failed": 0,
+              "pending": 0,
+              "inventory": "4fdee1f266fb088b4e1bf127ed0dfe6171409f319c4de8d9a66aa1dae84118c4",
+              "status": "passed"
+            }
+          ],
+          "findings": [
+            {
+              "role": "investigator",
+              "output": {
+                "rootCause": "`computeInventoryStats` counts only `in_stock` products toward the overall inventory value, but counts every product toward its category value. This drops the value of low-stock units from the headline total even though those units are still on hand.",
+                "repairGuidance": "Keep the repair scoped to the overall valuation rule in `computeInventoryStats`: all on-hand units contribute regardless of stock status, and zero-quantity products contribute no value. Preserve status counts, category ordering, and cent rounding. No candidate was tested or verified.",
+                "evidence": [
+                  "In `backend/src/services/statsService.ts`, both totals use `price * quantity`, but only the overall accumulator is gated by `product.status === 'in_stock'`. `shared/src/inventory.ts` classifies positive quantities at or below the reorder level as `low_stock`.",
+                  "The category reconciliation test (`tests/api/stats.test.ts:41`) reports category values totaling $27,793.15 against an overall value of $25,654.75, a $2,138.40 shortfall. The dashboard reports the same $25,654.75 instead of $27,793.15.",
+                  "`backend/src/routes/stats.ts` returns `computeInventoryStats` directly. The API mutation test reaches the value assertion after its count and unit assertions pass, then reports $29,634.75 instead of $32,033.13. Direct regression tests also return zero instead of $140.83 and $10, isolating the failure to the calculation rather than routing or display."
+                ]
+              }
+            },
+            {
+              "role": "repair_engineer",
+              "output": [
+                {
+                  "path": "backend/src/services/statsService.ts",
+                  "before": "    // INTENTIONAL REGRESSION (Tywin AI demo, branch demo/inventory-calculation):\n    // The total should include every product. Counting only in-stock products drops the\n    // value of low-stock items, so the total no longer equals the sum of the category values.\n    if (product.status === 'in_stock') inventoryValue += value;",
+                  "after": "    inventoryValue += value;"
+                }
+              ]
+            },
+            {
+              "role": "reviewer",
+              "output": {
+                "verdict": "approve",
+                "findings": [
+                  "The patch fixes the root cause in `backend/src/services/statsService.ts`: the headline total now includes `price * quantity` for low-stock products, just as the category totals already did. Zero-quantity products still contribute no value. This addresses the observed $2,138.40 seed shortfall at its source.",
+                  "The diff touches only one existing, allowed file. It leaves stock-status counts, category aggregation and ordering, and cent rounding unchanged. No tests, checks, or configuration are modified.",
+                  "Approved for deterministic verification of the API, regression, and dashboard tests. No candidate tests or quality checks were run in this review."
+                ]
+              }
+            }
+          ],
+          "diff": "../../run-361c6caa-e710-4295-bf09-622277e7dc88/repair.diff"
+        },
+        {
+          "job": {
+            "id": 6,
+            "repositoryId": 1503362593,
+            "repository": "varunchauhan12/stockroom",
+            "number": 6,
+            "title": "feat: add Clear filters action to the empty product list",
+            "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+            "headSha": "048348a43ad8f8dbad43beab8872932c82c098f4",
+            "headRepositoryId": 1503362593,
+            "status": "healthy",
+            "current": true,
+            "runId": "run-e99b4b62-0c3d-41c4-a240-d4f61b970ec2",
+            "outcome": "already_passing",
+            "updatedAt": "2026-12-21T19:39:44.170Z"
+          },
+          "attempts": 1,
+          "settled": true,
+          "outcome": "already_passing",
+          "baseline": [
+            {
+              "script": "test",
+              "exitCode": 0,
+              "total": 135,
+              "failed": 0,
+              "pending": 0,
+              "inventory": "19cb55596256b6ce19ff505a837979e88e6a0e7cf8e2aaf6e31432634bba7bc7",
+              "status": "passed"
+            }
+          ],
+          "validation": [],
+          "findings": [],
+          "diff": null
+        }
+      ]
+    }
+  ],
+  "recovery": []
+}

@@ -1,0 +1,16 @@
+diff --git a/backend/src/services/productService.ts b/backend/src/services/productService.ts
+index ef1be19..eaa1f3f 100644
+--- a/backend/src/services/productService.ts
++++ b/backend/src/services/productService.ts
+@@ -21,10 +21,7 @@ export function filterAndSortProducts(products: Product[], query: ProductQuery):
+ 
+   const filtered = products.filter((product) => {
+     if (search) {
+-      // INTENTIONAL REGRESSION (Tywin AI demo, branch demo/product-filter-logic):
+-      // The product text is no longer lower-cased, but the search term still is, so any
+-      // product whose name, SKU or supplier contains capital letters fails to match.
+-      const haystack = `${product.name} ${product.sku} ${product.supplier}`;
++      const haystack = `${product.name} ${product.sku} ${product.supplier}`.toLowerCase();
+       if (!haystack.includes(search)) return false;
+     }
+     if (category && product.category.toLowerCase() !== category) return false;

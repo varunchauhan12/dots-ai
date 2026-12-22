@@ -16,23 +16,22 @@ Use a fine-grained GitHub read credential scoped to the approved repository (Met
 
 Use the actual numeric repository ID, the real base branch and a narrow allowlisted PR branch prefix ending in `/`. The existing repository registration must also be enabled and the pinned repair verified. Omit merge credentials and policy fields: this disables Tywin's merge endpoint without changing GitHub's rules or checks.
 
-Store the file outside all repositories (for example, `$HOME/.config/tywin/publication.json`) with mode `0600`. In the API/stack launch terminal, use the existing API bearer and state root containing the reviewed job. Use an isolated state root for testing; do not point a demo at existing overnight evidence. Start a fresh API with the config; the console stack can reuse a listener on its API port, so check that you are not talking to an older API process:
+Store the file outside all repositories (for example, `$HOME/.config/tywin/publication.json`) with mode `0600`. Use a workspace for testing, never the recorded overnight evidence. Start Tywin with the config; `npm start` refuses to start if another API already listens on its port:
 
 ```sh
-export TYWIN_PUBLICATION_CONFIG="$HOME/.config/tywin/publication.json"
-chmod 600 "$TYWIN_PUBLICATION_CONFIG"
-# TYWIN_API_TOKEN is the existing local API bearer. For a fresh stack you may generate a new one privately.
-# TYWIN_STATE_ROOT, if used, must point to the directory whose .tywin contains the reviewed job.
-npm run stack --prefix web
+chmod 600 ~/.config/tywin/publication.json
+TYWIN_PUBLICATION_CONFIG=~/.config/tywin/publication.json npm start
 ```
 
 ## Perform one reviewed commit
 
 1. In **Repair Review**, open a current, verified repair, inspect its findings and diff, and click **Approve & Commit**. Check the repository, PR, branch, changed files, exact diff and full SHAs in the dialog. **Cancel** performs no write.
 2. Select **Download approval file**. This records only the reviewed target and digest. It does not authorize or write anything yet. Treat it as private review data, not as a secret or a transferable authorization.
-3. In a local operator terminal in this checkout, set `TYWIN_API_TOKEN`, `TYWIN_PUBLICATION_CONFIG` and, if nondefault, `TYWIN_API_PORT` to match the running API. Do not echo the token, put it in a command argument, or paste it into the browser. Run (substitute the actual download path):
+3. In a second terminal in this checkout, load the same local API secret and publication config, then run the command with the actual download path. Do not echo the secret, put it in a command argument, or paste it into the browser.
 
    ```sh
+   export TYWIN_API_TOKEN="$(cat ~/.config/tywin/api-token)"
+   export TYWIN_PUBLICATION_CONFIG=~/.config/tywin/publication.json
    npm run approve-commit -- "$HOME/Downloads/tywin-job-1-approval.json"
    ```
 

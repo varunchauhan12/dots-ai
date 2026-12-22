@@ -1,0 +1,460 @@
+{
+  "schemaVersion": 1,
+  "shiftId": "shift-4f2da90a-08fc-424f-9734-4539484d7f71",
+  "startedAt": "2026-12-22T16:20:23.460Z",
+  "endedAt": "2026-12-22T16:31:42.070Z",
+  "reason": "stop_requested",
+  "timing": {
+    "executionMs": 37014,
+    "idleMs": 641595,
+    "downtimeMs": 0
+  },
+  "unresolved": [
+    {
+      "job": {
+        "id": 7,
+        "repositoryId": 1507222285,
+        "repository": "varunchauhan12/dispatch",
+        "number": 1,
+        "title": "Derive task transitions from the workflow order",
+        "baseSha": "40ac1c45e1c0aeb7799c022ab812edf6ba06bcd8",
+        "headSha": "a417c8a570997d2971271467c730011f1d3078e2",
+        "headRepositoryId": 1507222285,
+        "status": "repaired",
+        "current": true,
+        "runId": "run-17a48cb3-38ec-4a04-96e0-cb1136da5909",
+        "outcome": "repair_validated",
+        "updatedAt": "2026-12-22T15:10:53.175Z"
+      },
+      "outcome": "pr_not_authorized"
+    },
+    {
+      "job": {
+        "id": 8,
+        "repositoryId": 1507222285,
+        "repository": "varunchauhan12/dispatch",
+        "number": 2,
+        "title": "Simplify the task comparator",
+        "baseSha": "40ac1c45e1c0aeb7799c022ab812edf6ba06bcd8",
+        "headSha": "7de30875d790d9b7ad4afb65273a7e76dc6001f1",
+        "headRepositoryId": 1507222285,
+        "status": "failed",
+        "current": true,
+        "runId": "run-d1faa044-1826-4cc5-b371-b2bca6e266af",
+        "outcome": "shift_stop_requested",
+        "updatedAt": "2026-12-22T15:11:07.199Z"
+      },
+      "outcome": "pr_not_authorized"
+    },
+    {
+      "job": {
+        "id": 10,
+        "repositoryId": 1507222285,
+        "repository": "varunchauhan12/dispatch",
+        "number": 4,
+        "title": "Add task label management",
+        "baseSha": "40ac1c45e1c0aeb7799c022ab812edf6ba06bcd8",
+        "headSha": "c7cd840cfdb18ad7838da97b014aaf4fb0899c06",
+        "headRepositoryId": 1507222285,
+        "status": "queued",
+        "current": true,
+        "runId": null,
+        "outcome": null,
+        "updatedAt": "2026-12-22T14:16:02.927Z"
+      },
+      "outcome": "pr_not_authorized"
+    },
+    {
+      "job": {
+        "id": 11,
+        "repositoryId": 1507222285,
+        "repository": "varunchauhan12/dispatch",
+        "number": 5,
+        "title": "Improve task search",
+        "baseSha": "40ac1c45e1c0aeb7799c022ab812edf6ba06bcd8",
+        "headSha": "1493e3dc56047fda8fb20934abf982874b990f97",
+        "headRepositoryId": 1507222285,
+        "status": "queued",
+        "current": true,
+        "runId": null,
+        "outcome": null,
+        "updatedAt": "2026-12-22T14:16:02.927Z"
+      },
+      "outcome": "pr_not_authorized"
+    },
+    {
+      "job": {
+        "id": 1,
+        "repositoryId": 1503362593,
+        "repository": "varunchauhan12/stockroom",
+        "number": 1,
+        "title": "demo: introduce API contract regression",
+        "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+        "headSha": "a2aa7e1c44708f2b0a4253decd523998e6a764ad",
+        "headRepositoryId": 1503362593,
+        "status": "repaired",
+        "current": true,
+        "runId": "run-5f5f7e07-e0fc-4aca-b0e5-d1607341eccc",
+        "outcome": "repair_validated",
+        "updatedAt": "2026-12-21T19:36:48.192Z"
+      },
+      "outcome": "pr_not_authorized"
+    },
+    {
+      "job": {
+        "id": 2,
+        "repositoryId": 1503362593,
+        "repository": "varunchauhan12/stockroom",
+        "number": 2,
+        "title": "demo: introduce low-stock threshold regression",
+        "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+        "headSha": "c7ccf9c8406876a135d2d3eb2c6e2108b4edf044",
+        "headRepositoryId": 1503362593,
+        "status": "repaired",
+        "current": true,
+        "runId": "run-6d5c9413-2a7c-4d90-9c41-60ddc015af69",
+        "outcome": "repair_validated",
+        "updatedAt": "2026-12-21T19:37:28.120Z"
+      },
+      "outcome": "pr_not_authorized"
+    },
+    {
+      "job": {
+        "id": 3,
+        "repositoryId": 1503362593,
+        "repository": "varunchauhan12/stockroom",
+        "number": 3,
+        "title": "demo: introduce product search filtering regression",
+        "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+        "headSha": "805724f7762367ebe28c16e603de658059c01430",
+        "headRepositoryId": 1503362593,
+        "status": "repaired",
+        "current": true,
+        "runId": "run-33e53668-7e2f-456d-9a93-42b9d84a0467",
+        "outcome": "repair_validated",
+        "updatedAt": "2026-12-21T19:38:10.407Z"
+      },
+      "outcome": "pr_not_authorized"
+    },
+    {
+      "job": {
+        "id": 4,
+        "repositoryId": 1503362593,
+        "repository": "varunchauhan12/stockroom",
+        "number": 4,
+        "title": "demo: introduce product response field regression",
+        "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+        "headSha": "32ced89de0de48c7553b643b13ed32870eee4c4d",
+        "headRepositoryId": 1503362593,
+        "status": "repaired",
+        "current": true,
+        "runId": "run-cc3f81ae-728d-4c92-8e0b-6ff32789160b",
+        "outcome": "repair_validated",
+        "updatedAt": "2026-12-21T19:38:53.327Z"
+      },
+      "outcome": "pr_not_authorized"
+    },
+    {
+      "job": {
+        "id": 5,
+        "repositoryId": 1503362593,
+        "repository": "varunchauhan12/stockroom",
+        "number": 5,
+        "title": "demo: introduce inventory value calculation regression",
+        "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+        "headSha": "80fc85f6428556e39d7fc8e0be6f93e876f6cdf0",
+        "headRepositoryId": 1503362593,
+        "status": "repaired",
+        "current": true,
+        "runId": "run-361c6caa-e710-4295-bf09-622277e7dc88",
+        "outcome": "repair_validated",
+        "updatedAt": "2026-12-21T19:39:34.567Z"
+      },
+      "outcome": "pr_not_authorized"
+    },
+    {
+      "job": {
+        "id": 6,
+        "repositoryId": 1503362593,
+        "repository": "varunchauhan12/stockroom",
+        "number": 6,
+        "title": "feat: add Clear filters action to the empty product list",
+        "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+        "headSha": "048348a43ad8f8dbad43beab8872932c82c098f4",
+        "headRepositoryId": 1503362593,
+        "status": "healthy",
+        "current": true,
+        "runId": "run-e99b4b62-0c3d-41c4-a240-d4f61b970ec2",
+        "outcome": "already_passing",
+        "updatedAt": "2026-12-21T19:39:44.170Z"
+      },
+      "outcome": "pr_not_authorized"
+    }
+  ],
+  "modelRequests": {
+    "observed": 3,
+    "budgetCharged": 3,
+    "attemptsWithoutCount": 0,
+    "ceiling": 12
+  },
+  "repositories": [
+    {
+      "repository": "varunchauhan12/dispatch",
+      "discovered": [
+        {
+          "id": 7,
+          "repositoryId": 1507222285,
+          "repository": "varunchauhan12/dispatch",
+          "number": 1,
+          "title": "Derive task transitions from the workflow order",
+          "baseSha": "40ac1c45e1c0aeb7799c022ab812edf6ba06bcd8",
+          "headSha": "a417c8a570997d2971271467c730011f1d3078e2",
+          "headRepositoryId": 1507222285,
+          "status": "repaired",
+          "current": true,
+          "runId": "run-17a48cb3-38ec-4a04-96e0-cb1136da5909",
+          "outcome": "repair_validated",
+          "updatedAt": "2026-12-22T15:10:53.175Z"
+        },
+        {
+          "id": 8,
+          "repositoryId": 1507222285,
+          "repository": "varunchauhan12/dispatch",
+          "number": 2,
+          "title": "Simplify the task comparator",
+          "baseSha": "40ac1c45e1c0aeb7799c022ab812edf6ba06bcd8",
+          "headSha": "7de30875d790d9b7ad4afb65273a7e76dc6001f1",
+          "headRepositoryId": 1507222285,
+          "status": "failed",
+          "current": true,
+          "runId": "run-d1faa044-1826-4cc5-b371-b2bca6e266af",
+          "outcome": "shift_stop_requested",
+          "updatedAt": "2026-12-22T15:11:07.199Z"
+        },
+        {
+          "id": 9,
+          "repositoryId": 1507222285,
+          "repository": "varunchauhan12/dispatch",
+          "number": 3,
+          "title": "Let invited users triage before accepting",
+          "baseSha": "40ac1c45e1c0aeb7799c022ab812edf6ba06bcd8",
+          "headSha": "85b3d336a3fff89c22a1740a5fbdec9148d5c23a",
+          "headRepositoryId": 1507222285,
+          "status": "repaired",
+          "current": true,
+          "runId": "run-25d077a6-7869-4b71-84db-0660cdfc75b4",
+          "outcome": "repair_validated",
+          "updatedAt": "2026-12-22T16:20:54.746Z"
+        },
+        {
+          "id": 10,
+          "repositoryId": 1507222285,
+          "repository": "varunchauhan12/dispatch",
+          "number": 4,
+          "title": "Add task label management",
+          "baseSha": "40ac1c45e1c0aeb7799c022ab812edf6ba06bcd8",
+          "headSha": "c7cd840cfdb18ad7838da97b014aaf4fb0899c06",
+          "headRepositoryId": 1507222285,
+          "status": "queued",
+          "current": true,
+          "runId": null,
+          "outcome": null,
+          "updatedAt": "2026-12-22T14:16:02.927Z"
+        },
+        {
+          "id": 11,
+          "repositoryId": 1507222285,
+          "repository": "varunchauhan12/dispatch",
+          "number": 5,
+          "title": "Improve task search",
+          "baseSha": "40ac1c45e1c0aeb7799c022ab812edf6ba06bcd8",
+          "headSha": "1493e3dc56047fda8fb20934abf982874b990f97",
+          "headRepositoryId": 1507222285,
+          "status": "queued",
+          "current": true,
+          "runId": null,
+          "outcome": null,
+          "updatedAt": "2026-12-22T14:16:02.927Z"
+        }
+      ],
+      "processed": [
+        {
+          "job": {
+            "id": 9,
+            "repositoryId": 1507222285,
+            "repository": "varunchauhan12/dispatch",
+            "number": 3,
+            "title": "Let invited users triage before accepting",
+            "baseSha": "40ac1c45e1c0aeb7799c022ab812edf6ba06bcd8",
+            "headSha": "85b3d336a3fff89c22a1740a5fbdec9148d5c23a",
+            "headRepositoryId": 1507222285,
+            "status": "repaired",
+            "current": true,
+            "runId": "run-25d077a6-7869-4b71-84db-0660cdfc75b4",
+            "outcome": "repair_validated",
+            "updatedAt": "2026-12-22T16:20:54.746Z"
+          },
+          "attempts": 1,
+          "settled": true,
+          "outcome": "repair_validated",
+          "baseline": [
+            {
+              "script": "test",
+              "exitCode": 1,
+              "total": 70,
+              "failed": 7,
+              "pending": 0,
+              "inventory": "59ae12f1d6b08075d8b267323a46baae845da959d01cb0e1541a1c2e46da61a6",
+              "status": "failed"
+            }
+          ],
+          "validation": [
+            {
+              "script": "test",
+              "exitCode": 0,
+              "total": 70,
+              "failed": 0,
+              "pending": 0,
+              "inventory": "59ae12f1d6b08075d8b267323a46baae845da959d01cb0e1541a1c2e46da61a6",
+              "status": "passed"
+            }
+          ],
+          "findings": [
+            {
+              "role": "investigator",
+              "output": {
+                "rootCause": "The shared project-role lookup treats a pending invitation as active membership. In `src/domain/permissions.ts`, `roleIn` checks `project.members` first, but returns `member` for an invitee with no membership. That contradicts the invitation contract in `src/domain/model.ts` and grants both project visibility and task permissions.",
+                "repairGuidance": "Keep the repair scoped to the shared membership decision: pending invitations should grant no role, and accepted memberships should retain their project-specific roles. Preserve the existing distinction between 404 for non-members and 403 for viewers attempting writes. This diagnosis is based on the supplied code and failure output; no candidate was verified.",
+                "evidence": [
+                  "`src/domain/store.ts` seeds Ken as an Apollo invitee, not a member, and as a Borealis owner. The permissions tests report that his Apollo role is `member` instead of `null` and that Apollo task creation is allowed instead of denied. The lookup uses the supplied project, so this is not a Borealis role leaking across projects.",
+                  "`TaskService.listProjects` filters through `can(..., 'project:view')`, which uses `roleIn`. This explains why both service and REST tests receive `['apollo', 'borealis']` instead of `['borealis']`.",
+                  "`TaskService.project` and `TaskService.task` return not-found only when the resource is missing or the caller lacks `project:view`. The inferred member role passes that check, explaining the missing service exception and the REST response of 200 instead of 404.",
+                  "`TaskService.assignee` rejects callers with no role or a `viewer` role as assignees. Ken's inferred `member` role passes that check, explaining why the assignment test did not throw `invalid_assignee`."
+                ]
+              }
+            },
+            {
+              "role": "repair_engineer",
+              "output": [
+                {
+                  "path": "src/domain/permissions.ts",
+                  "before": "/** A user's role in this project. Invited users can start triaging as members before they accept. */\nexport function roleIn(project: Project, userId: string): Role | null {\n  const role = project.members.find((membership) => membership.userId === userId)?.role;\n  if (role) return role;\n  return project.invites.includes(userId) ? 'member' : null;\n}",
+                  "after": "/** A user's role in this project. Pending invitations grant no access. */\nexport function roleIn(project: Project, userId: string): Role | null {\n  return project.members.find((membership) => membership.userId === userId)?.role ?? null;\n}"
+                }
+              ]
+            },
+            {
+              "role": "reviewer",
+              "output": {
+                "verdict": "approve",
+                "findings": [
+                  "`src/domain/permissions.ts`: The patch removes the fallback that treated pending invitees as members. `roleIn` now returns only the role recorded in the requested project's membership list, so Ken retains his Borealis owner role without gaining Apollo access.",
+                  "The shared lookup explains all seven reported failures. The existing service and API checks should now exclude Apollo from Ken's project lists, return 404 for resources he cannot see, and reject him as an Apollo assignee. Viewer writes still return 403 because viewer grants and error handling are unchanged.",
+                  "The diff changes only one allowed existing source file. It does not weaken tests or checks or introduce unrelated behavior. Approved for deterministic verification; no tests or candidate quality checks were run."
+                ]
+              }
+            }
+          ],
+          "diff": "../../run-25d077a6-7869-4b71-84db-0660cdfc75b4/repair.diff"
+        }
+      ]
+    },
+    {
+      "repository": "varunchauhan12/stockroom",
+      "discovered": [
+        {
+          "id": 1,
+          "repositoryId": 1503362593,
+          "repository": "varunchauhan12/stockroom",
+          "number": 1,
+          "title": "demo: introduce API contract regression",
+          "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+          "headSha": "a2aa7e1c44708f2b0a4253decd523998e6a764ad",
+          "headRepositoryId": 1503362593,
+          "status": "repaired",
+          "current": true,
+          "runId": "run-5f5f7e07-e0fc-4aca-b0e5-d1607341eccc",
+          "outcome": "repair_validated",
+          "updatedAt": "2026-12-21T19:36:48.192Z"
+        },
+        {
+          "id": 2,
+          "repositoryId": 1503362593,
+          "repository": "varunchauhan12/stockroom",
+          "number": 2,
+          "title": "demo: introduce low-stock threshold regression",
+          "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+          "headSha": "c7ccf9c8406876a135d2d3eb2c6e2108b4edf044",
+          "headRepositoryId": 1503362593,
+          "status": "repaired",
+          "current": true,
+          "runId": "run-6d5c9413-2a7c-4d90-9c41-60ddc015af69",
+          "outcome": "repair_validated",
+          "updatedAt": "2026-12-21T19:37:28.120Z"
+        },
+        {
+          "id": 3,
+          "repositoryId": 1503362593,
+          "repository": "varunchauhan12/stockroom",
+          "number": 3,
+          "title": "demo: introduce product search filtering regression",
+          "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+          "headSha": "805724f7762367ebe28c16e603de658059c01430",
+          "headRepositoryId": 1503362593,
+          "status": "repaired",
+          "current": true,
+          "runId": "run-33e53668-7e2f-456d-9a93-42b9d84a0467",
+          "outcome": "repair_validated",
+          "updatedAt": "2026-12-21T19:38:10.407Z"
+        },
+        {
+          "id": 4,
+          "repositoryId": 1503362593,
+          "repository": "varunchauhan12/stockroom",
+          "number": 4,
+          "title": "demo: introduce product response field regression",
+          "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+          "headSha": "32ced89de0de48c7553b643b13ed32870eee4c4d",
+          "headRepositoryId": 1503362593,
+          "status": "repaired",
+          "current": true,
+          "runId": "run-cc3f81ae-728d-4c92-8e0b-6ff32789160b",
+          "outcome": "repair_validated",
+          "updatedAt": "2026-12-21T19:38:53.327Z"
+        },
+        {
+          "id": 5,
+          "repositoryId": 1503362593,
+          "repository": "varunchauhan12/stockroom",
+          "number": 5,
+          "title": "demo: introduce inventory value calculation regression",
+          "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+          "headSha": "80fc85f6428556e39d7fc8e0be6f93e876f6cdf0",
+          "headRepositoryId": 1503362593,
+          "status": "repaired",
+          "current": true,
+          "runId": "run-361c6caa-e710-4295-bf09-622277e7dc88",
+          "outcome": "repair_validated",
+          "updatedAt": "2026-12-21T19:39:34.567Z"
+        },
+        {
+          "id": 6,
+          "repositoryId": 1503362593,
+          "repository": "varunchauhan12/stockroom",
+          "number": 6,
+          "title": "feat: add Clear filters action to the empty product list",
+          "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+          "headSha": "048348a43ad8f8dbad43beab8872932c82c098f4",
+          "headRepositoryId": 1503362593,
+          "status": "healthy",
+          "current": true,
+          "runId": "run-e99b4b62-0c3d-41c4-a240-d4f61b970ec2",
+          "outcome": "already_passing",
+          "updatedAt": "2026-12-21T19:39:44.170Z"
+        }
+      ],
+      "processed": []
+    }
+  ],
+  "recovery": []
+}

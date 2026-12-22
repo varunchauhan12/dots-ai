@@ -1,0 +1,2 @@
+# Recorded evidence is published byte-for-byte; never normalise its whitespace or line endings.
+runs/** -whitespace -text

@@ -1,0 +1,18 @@
+diff --git a/src/domain/permissions.ts b/src/domain/permissions.ts
+index f1ef682..e21053e 100644
+--- a/src/domain/permissions.ts
++++ b/src/domain/permissions.ts
+@@ -10,11 +10,9 @@ const GRANTS: Record<Role, readonly Action[]> = {
+   viewer: ['project:view'],
+ };
+ 
+-/** A user's role in this project. Invited users can start triaging as members before they accept. */
++/** A user's role in this project. Pending invitations grant no access. */
+ export function roleIn(project: Project, userId: string): Role | null {
+-  const role = project.members.find((membership) => membership.userId === userId)?.role;
+-  if (role) return role;
+-  return project.invites.includes(userId) ? 'member' : null;
++  return project.members.find((membership) => membership.userId === userId)?.role ?? null;
+ }
+ 
+ export function can(project: Project, userId: string, action: Action): boolean {

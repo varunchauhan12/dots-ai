@@ -1,0 +1,38 @@
+{
+  "status": "succeeded",
+  "outcome": "already_passing",
+  "runId": "run-e99b4b62-0c3d-41c4-a240-d4f61b970ec2",
+  "originalWorkflowRunId": "workflow_run_23b3432a-0c03-41b4-9987-85e3722fe16e",
+  "revision": "048348a43ad8f8dbad43beab8872932c82c098f4",
+  "commit": "048348a43ad8f8dbad43beab8872932c82c098f4",
+  "job": {
+    "jobId": 6,
+    "repositoryId": 1503362593,
+    "githubRepository": "varunchauhan12/stockroom",
+    "prNumber": 6,
+    "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+    "headSha": "048348a43ad8f8dbad43beab8872932c82c098f4",
+    "shiftId": "shift-4fe6f915-2985-487c-ae16-dcadb0d9415d"
+  },
+  "tests": [
+    "test"
+  ],
+  "baseline": [
+    {
+      "script": "test",
+      "exitCode": 0,
+      "total": 135,
+      "failed": 0,
+      "pending": 0,
+      "inventory": "19cb55596256b6ce19ff505a837979e88e6a0e7cf8e2aaf6e31432634bba7bc7",
+      "status": "passed"
+    }
+  ],
+  "validation": [],
+  "modelLimits": {
+    "attemptsPerRole": 1,
+    "requestsPerAttempt": 1,
+    "timeoutSeconds": 45
+  },
+  "diff": null
+}

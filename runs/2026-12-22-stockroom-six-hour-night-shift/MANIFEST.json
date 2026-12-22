@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "source": "Tywin state root (path omitted)",
+  "verbatim": {
+    "shifts/shift-4fe6f915-2985-487c-ae16-dcadb0d9415d/events.jsonl": "5fe1e9ba6cb83d5c0a6b898d76919660ad664969691f061ec7dfc1e3fdf75260",
+    "shifts/shift-4fe6f915-2985-487c-ae16-dcadb0d9415d/state.json": "4790e4359c8e29c9dc2653d2ba271550e2c20704b642f3dd95a1af0681ba2ddb",
+    "shifts/shift-4fe6f915-2985-487c-ae16-dcadb0d9415d/brief.md": "3daf10ccf6cbf48f74481100ee6cf6dfa8cea59d5eb01b6c699ce8b2d8fc29c8",
+    "run-5f5f7e07-e0fc-4aca-b0e5-d1607341eccc/events.jsonl": "47b6d66984b2d7e980433b60d2cb932577c4af997834724f81372452599956d6",
+    "run-5f5f7e07-e0fc-4aca-b0e5-d1607341eccc/repair.diff": "b75377f3bf95c4cd96075fd130c45fe33143791d4a7304f7e7405dbff8e8c7a0",
+    "run-6d5c9413-2a7c-4d90-9c41-60ddc015af69/events.jsonl": "202bceb226da3b91f19e69cee4d49cbaeb2dee7bde2085124171e541ea5eac82",
+    "run-6d5c9413-2a7c-4d90-9c41-60ddc015af69/repair.diff": "43e98bbec9af46cc6a8cefbf7e90f604a7e63a11cebff79b8329ea2b146beb12",
+    "run-33e53668-7e2f-456d-9a93-42b9d84a0467/events.jsonl": "6eaf0b0f15c600cf652963a05e021c492be9c403234455f8ab576da4dd51cee7",
+    "run-33e53668-7e2f-456d-9a93-42b9d84a0467/repair.diff": "5e736e6514795c2c7733ad6dc4c929353417da19472d3f86357de0a8ac730eb0",
+    "run-cc3f81ae-728d-4c92-8e0b-6ff32789160b/events.jsonl": "9022e4934c45af59b4e1f0500c80ebfa62c2b3a41f6bd0543f145ea5fb8f5076",
+    "run-cc3f81ae-728d-4c92-8e0b-6ff32789160b/repair.diff": "8350a067a4bd3e0e2afcdbf33d284d1065010d4a3ee4b02a9c40b9e2633593db",
+    "run-361c6caa-e710-4295-bf09-622277e7dc88/events.jsonl": "b21c771d94e8a0388682798891883bc386fa0c3382e28c97ba2610f81e838783",
+    "run-361c6caa-e710-4295-bf09-622277e7dc88/repair.diff": "373bb314c0ac8697bc96d42b6f8d6ca3348ea2300eabb945d903fc74d0f324c3",
+    "run-e99b4b62-0c3d-41c4-a240-d4f61b970ec2/events.jsonl": "ef81cd12ac1e9fe13d390a7fbc60a55222d9ac295e7bcb5f24e4e222bf63690b"
+  },
+  "projections": {
+    "shifts/shift-4fe6f915-2985-487c-ae16-dcadb0d9415d/brief.redacted.json": {
+      "removed": [
+        "processed[].baseline[].failures",
+        "processed[].validation[].failures",
+        "processed[].findings[].artifact"
+      ]
+    },
+    "run-5f5f7e07-e0fc-4aca-b0e5-d1607341eccc/result.json": {
+      "removed": [
+        "repository (local checkout path)",
+        "handoffs (artifact names)",
+        "baseline[].failures",
+        "validation[].failures"
+      ]
+    },
+    "run-6d5c9413-2a7c-4d90-9c41-60ddc015af69/result.json": {
+      "removed": [
+        "repository (local checkout path)",
+        "handoffs (artifact names)",
+        "baseline[].failures",
+        "validation[].failures"
+      ]
+    },
+    "run-33e53668-7e2f-456d-9a93-42b9d84a0467/result.json": {
+      "removed": [
+        "repository (local checkout path)",
+        "handoffs (artifact names)",
+        "baseline[].failures",
+        "validation[].failures"
+      ]
+    },
+    "run-cc3f81ae-728d-4c92-8e0b-6ff32789160b/result.json": {
+      "removed": [
+        "repository (local checkout path)",
+        "handoffs (artifact names)",
+        "baseline[].failures",
+        "validation[].failures"
+      ]
+    },
+    "run-361c6caa-e710-4295-bf09-622277e7dc88/result.json": {
+      "removed": [
+        "repository (local checkout path)",
+        "handoffs (artifact names)",
+        "baseline[].failures",
+        "validation[].failures"
+      ]
+    },
+    "run-e99b4b62-0c3d-41c4-a240-d4f61b970ec2/result.json": {
+      "removed": [
+        "repository (local checkout path)",
+        "handoffs (artifact names)",
+        "baseline[].failures",
+        "validation[].failures"
+      ]
+    }
+  },
+  "excluded": [
+    "SQLite databases and tool journals",
+    "checkpoints",
+    "handoff-*.json (raw model output)",
+    "baseline/validation diagnostics (raw test output)",
+    "policies, logs, tokens, approval files"
+  ]
+}

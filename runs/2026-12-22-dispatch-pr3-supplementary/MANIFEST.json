@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "source": "Tywin state root (path omitted)",
+  "verbatim": {
+    "shifts/shift-4f2da90a-08fc-424f-9734-4539484d7f71/events.jsonl": "f6b5a30fb19f18ad9349522bd8c996d35db24823d47a81923bd0a1c10637a1ce",
+    "shifts/shift-4f2da90a-08fc-424f-9734-4539484d7f71/state.json": "586a08cc433e3f80413635d927e087fb98aa6f1b6b42de8dadded03e12befacf",
+    "shifts/shift-4f2da90a-08fc-424f-9734-4539484d7f71/brief.md": "11c9d04d58ffc9896b1968d0a952565df294e2e74cc88b88a2114ddcd8e0e17c",
+    "run-25d077a6-7869-4b71-84db-0660cdfc75b4/events.jsonl": "c5515442e72690bbbc080c2e90e14141c2f8b27d27065351760fd9edaa8b6f6d",
+    "run-25d077a6-7869-4b71-84db-0660cdfc75b4/repair.diff": "a0206edb659ac53cec7332ee68237b3c7e7bb9420ff6d168eda9b6ab5b60785e"
+  },
+  "projections": {
+    "shifts/shift-4f2da90a-08fc-424f-9734-4539484d7f71/brief.redacted.json": {
+      "removed": [
+        "processed[].baseline[].failures",
+        "processed[].validation[].failures",
+        "processed[].findings[].artifact"
+      ]
+    },
+    "run-25d077a6-7869-4b71-84db-0660cdfc75b4/result.json": {
+      "removed": [
+        "repository (local checkout path)",
+        "handoffs (artifact names)",
+        "baseline[].failures",
+        "validation[].failures"
+      ]
+    }
+  },
+  "excluded": [
+    "SQLite databases and tool journals",
+    "checkpoints",
+    "handoff-*.json (raw model output)",
+    "baseline/validation diagnostics (raw test output)",
+    "policies, logs, tokens, approval files"
+  ]
+}

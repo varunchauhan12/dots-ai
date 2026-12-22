@@ -8,6 +8,8 @@
     "node": ">=22.18.0"
   },
   "scripts": {
+    "start": "bash scripts/tywin.sh start",
+    "history": "bash scripts/tywin.sh history",
     "check": "tsc --noEmit",
     "test": "vitest run --config vitest.config.ts",
     "test:coverage": "npm test -- --coverage",

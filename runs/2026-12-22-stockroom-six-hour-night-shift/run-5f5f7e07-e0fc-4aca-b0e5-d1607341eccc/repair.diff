@@ -1,0 +1,13 @@
+diff --git a/backend/src/routes/products.ts b/backend/src/routes/products.ts
+index d1262d8..158ddcc 100644
+--- a/backend/src/routes/products.ts
++++ b/backend/src/routes/products.ts
+@@ -18,7 +18,7 @@ export function productsRouter(service: ProductService): Router {
+   // The product-list route was moved from GET /api/products to GET /api/inventory/products.
+   // The frontend client and the API contract still call GET /api/products, which now returns 404.
+   // Do not fix this by hand; it is the defect Tywin AI is expected to detect and repair.
+-  router.get('/inventory/products', async (req, res) => {
++  router.get('/products', async (req, res) => {
+     const query = parseOrThrow(ProductQuerySchema, req.query);
+     const data = await service.list(query);
+     const body: ProductListResponse = { data, meta: { total: data.length } };

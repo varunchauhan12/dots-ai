@@ -1,0 +1,13 @@
+diff --git a/shared/src/inventory.ts b/shared/src/inventory.ts
+index bcbf6d3..5594cc2 100644
+--- a/shared/src/inventory.ts
++++ b/shared/src/inventory.ts
+@@ -15,7 +15,7 @@ export function getStockStatus(quantity: number, reorderLevel: number): StockSta
+   // INTENTIONAL REGRESSION (Tywin AI demo, branch demo/low-stock-threshold):
+   // The comparison should be `<=`. Using `<` stops products that sit exactly at
+   // their reorder level from being flagged as low stock.
+-  if (quantity < reorderLevel) return 'low_stock';
++  if (quantity <= reorderLevel) return 'low_stock';
+   return 'in_stock';
+ }
+ 
