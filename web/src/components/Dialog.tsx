@@ -11,14 +11,19 @@ export function Dialog({ title, subtitle, onClose, children, footer, variant = '
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
 
+  // Parents re-render on every data refresh with a new onClose; read the latest values from a ref so focus
+  // is moved only once, when the dialog opens, and never jumps back to the first field while it is in use.
+  const latest = useRef({ onClose, busy });
+  latest.current = { onClose, busy };
+
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     const focusable = panel.current?.querySelector<HTMLElement>('input, select, textarea, button:not([data-close])');
     (focusable ?? panel.current)?.focus();
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !busy) onClose(); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !latest.current.busy) latest.current.onClose(); };
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('keydown', onKey); previous?.focus?.(); };
-  }, [onClose, busy]);
+  }, []);
 
   const drawer = variant === 'drawer';
   return (
