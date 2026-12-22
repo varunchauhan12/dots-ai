@@ -1,35 +1,45 @@
 # Tywin AI
 
-Tywin is a local, macOS-only maintenance agent for pull requests. On a schedule (a "Night Shift"), it runs each authorized PR's tests in a sandbox. If they fail, three Tirion specialists diagnose and propose a patch, and Tywin re-runs the original tests to validate it. In the morning you review the validated, unapplied patches. Publishing or merging them is a separate operator action.
+Tywin is a local, macOS-only Night Shift agent for pull requests. You connect GitHub repositories, authorize exact PR revisions, and start a shift. Tywin runs each authorized revision's own tests in a Seatbelt sandbox. When they fail, three Tirion specialists (Investigator, Repair Engineer, Reviewer) propose a patch, and Tywin re-runs the original tests to validate it. In the morning you review the validated, unapplied patches in the console and Morning Brief. You can approve one GitHub commit per repair from your own terminal, then merge the PR yourself on GitHub. Tywin never merges.
+
+**Judges: start with [docs/judges.md](docs/judges.md).** It covers installation, a copyable Tirion prompt, connecting repositories, authorizing a shift, reviewing repairs, Approve & Commit, and a reproducible pull-the-plug recovery test.
+
+| Repository | What it is |
+| --- | --- |
+| [varunchauhan12/tywin-ai](https://github.com/varunchauhan12/tywin-ai) | This project |
+| [varunchauhan12/stockroom](https://github.com/varunchauhan12/stockroom) | Demo: inventory app, Node.js backend and React frontend, 133 Vitest tests. 6 open PRs: five regressions, one clean feature. |
+| [varunchauhan12/dispatch](https://github.com/varunchauhan12/dispatch) | Demo: in-memory task tracker with a REST API, 70 Vitest tests. 5 open PRs: three regressions, two healthy features. A demo, not a production authentication system. |
+
+You need no write access to these repositories to discover, analyse or generate local repair patches. Publishing a commit needs write access to a repository you control.
 
 ## Quick start
 
-Full walkthrough: **[docs/judges.md](docs/judges.md)**.
+Requires macOS, Node.js 22.18+ (tested 22.18.0), npm (tested 10.9), git, and for repairs a signed-in Tirion CLI (`tirion auth login`).
 
 ```sh
-# Prerequisites: macOS, Node.js 22.18+, npm, git, and Tirion signed in (tirion auth login)
 git clone https://github.com/varunchauhan12/tywin-ai.git && cd tywin-ai
-npm install && (cd web && npm install && npm run build)
+npm ci
+npm ci --prefix web
+npm run build --prefix web
 
-export TYWIN_API_TOKEN="$(openssl rand -hex 32)"           # local console↔API secret
-read -rs 'GH_TOKEN?Read-only GitHub token (Enter to skip): '; [[ -n $GH_TOKEN ]] && export GH_TOKEN
+export TYWIN_API_TOKEN="$(openssl rand -hex 32)"     # local console-to-API secret
 mkdir -p ~/tywin-state && export TYWIN_STATE_ROOT=~/tywin-state
-cd web && npm run stack                                   # open http://127.0.0.1:4318
+npm run stack --prefix web                          # open http://127.0.0.1:4318
 ```
 
-In the console, go to **Repositories → Try Stockroom**. Review the suggested policy, then **Approve and register**. Next, open **Mission Control → Start shift**, pin the PR revisions to repair, set a small model-request budget, and start. Nothing runs and no model is called until you start a shift.
+1. **Repositories → Try Stockroom**, review the suggested policy, tick **Allow loopback network during tests**, then **Review and approve → Approve and register**.
+2. Paste `https://github.com/varunchauhan12/dispatch` into **Connect a GitHub repository → Inspect**, then approve with loopback off. You now have 11 queued PR revisions. To add any other compatible repository, paste its GitHub URL the same way.
+3. If a review reports missing dependencies: `TYWIN_STATE_ROOT=~/tywin-state npm run prepare-dependencies -- owner/repo`, then inspect again.
+4. **Mission Control → Start shift**: pick repositories, tick revisions (or **Select all eligible**), set a small model-request budget, review and start. Each revision is authorized by its exact base and head SHA. With nothing selected, only an explicitly confirmed monitoring-only shift can start. Nothing runs and no model is called until you start a shift.
+5. Review results in **Repairs**, **Activity**, **Time Machine** and **Morning Brief**. To publish a repair to a repository you can write to, use **Approve & Commit** ([docs/operator-publication.md](docs/operator-publication.md)), then merge on GitHub yourself.
 
-**Demonstration repositories** (public, read-only for judges):
+**Supported projects:** Node.js with npm and Vitest, on macOS. `package.json`, `package-lock.json` (v2/v3) and a Vitest `test` script must be committed at the repository root, with dependencies from the public npm registry. Yarn, pnpm, Bun, Jest and non-JavaScript ecosystems are not supported. See [Supported projects](docs/judges.md#supported-projects).
 
-| Repository | What it is | Open demo PRs |
-| --- | --- | --- |
-| [varunchauhan12/stockroom](https://github.com/varunchauhan12/stockroom) | Inventory app, Node.js backend and React frontend, 133 Vitest tests | 6: five regressions, one clean feature |
-| [varunchauhan12/dispatch](https://github.com/varunchauhan12/dispatch) | In-memory issue and task tracker with a REST API, 70 Vitest tests. A demo, not a production authentication system. | 5: three regressions, two healthy features |
+**Credentials:** none are needed for public repositories. A read-only fine-grained `GH_TOKEN` is optional for private repositories or faster polling; it stays in the API process. Publication uses a separate operator configuration with its own secret and a *Contents: write* credential, and only your terminal can trigger a write. Discord webhooks and SonarQube tokens are backend-only. Details: [docs/judges.md#credentials](docs/judges.md#credentials).
 
-Connect Stockroom with **Try Stockroom**, and Dispatch by pasting its URL into **Connect a GitHub repository**. A shift can authorize PRs from both at once.
+**Attribution and AI disclosure:** the console vendors MIT-licensed components from [Kokonut UI](https://kokonutui.com) and [Cult UI](https://www.cult-ui.com) ([notices](web/THIRD_PARTY_NOTICES.md)). Repairs are proposed by AI models through the Tirion CLI and orchestrated by Omega; only a deterministic re-run of the original tests marks a repair validated. Tywin was built with AI coding agents (including Tirion and Kiro) under the author's direction and review.
 
-**Supported projects:** Node.js with npm and Vitest, run on macOS. package.json, package-lock.json and a Vitest test script must be committed at the repository root, and dependencies must come from the public npm registry. Other ecosystems (Yarn, pnpm, Bun, Jest, Python, Go and others) are not supported. See [Supported projects](docs/judges.md#supported-projects-and-known-limitations).
-
+## Architecture
 
 Tywin coordinates three AI specialists and deterministic verification with Omega for explicitly authorized local Git repositories. The built-in frontend/backend mismatch demo remains available. Omega runs the graph and delegates each specialist to a separate headless Tirion session; Omega does not need its own model provider. Tirion still needs an authenticated provider and retains its configured security and spending controls.
 
@@ -156,7 +166,7 @@ See [the endpoint and streaming contract](docs/local-api.md) and [`src/api-contr
 
 ### Web console
 
-`web/` contains the operator console (React, Vite, Tailwind) and a loopback proxy that keeps `TYWIN_API_TOKEN` on the server. With the token and `TYWIN_API_POLICIES` exported, `cd web && npm install && npm run build && npm run stack` starts the API and the console at <http://127.0.0.1:4318>. See [web/README.md](web/README.md).
+`web/` contains the operator console (React, Vite, Tailwind) and a loopback proxy that keeps `TYWIN_API_TOKEN` on the server. With the token exported, `npm run build --prefix web && npm run stack --prefix web` starts the API and the console at <http://127.0.0.1:4318>. `TYWIN_API_POLICIES` is only needed for operator-approved local policies; browser onboarding works without it. See [web/README.md](web/README.md).
 
 ## Runtime SonarQube Cloud evidence
 
