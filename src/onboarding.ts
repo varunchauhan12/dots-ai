@@ -123,7 +123,7 @@ const safety = ['-c', 'core.hooksPath=/dev/null', '-c', 'protocol.allow=never', 
   '-c', 'submodule.recurse=false', '-c', 'credential.helper='];
 
 function run(args: string[], options: { cwd?: string; env?: Record<string, string>; timeout?: number; failure: string }) {
-  const result = spawnSync('git', ['--no-pager', ...safety, ...args], { cwd: options.cwd, env: { ...gitEnv, ...options.env },
+  const result = spawnSync('/usr/bin/git', ['--no-pager', ...safety, ...args], { cwd: options.cwd, env: { ...gitEnv, ...options.env },
     timeout: options.timeout ?? 20_000, maxBuffer: 32 * 1024 * 1024 });
   if (result.error || result.status !== 0) throw new Error(options.failure);
   return result.stdout;
@@ -369,7 +369,8 @@ export function createOnboarding(options: {
           !within(model.attemptsPerRole, ONBOARDING_LIMITS.attemptsPerRole) || !within(model.requestsPerAttempt, ONBOARDING_LIMITS.requestsPerAttempt) ||
           !within(model.timeoutSeconds, ONBOARDING_LIMITS.timeoutSeconds)) throw new Error('invalid_onboarding_approval');
 
-      const policy = { repository: checkout, revision: proposal.revision, editable: [...approval.editable].sort(), tests: [...approval.tests].sort(),
+      const byName = (left: string, right: string) => left.localeCompare(right);
+      const policy = { repository: checkout, revision: proposal.revision, editable: [...approval.editable].sort(byName), tests: [...approval.tests].sort(byName),
         install: approval.install, loopback: approval.loopback, testTimeoutSeconds: approval.testTimeoutSeconds,
         model: { attemptsPerRole: model.attemptsPerRole, requestsPerAttempt: model.requestsPerAttempt, timeoutSeconds: model.timeoutSeconds } };
       const file = join(directory, `${proposal.policyId}.policy.json`);

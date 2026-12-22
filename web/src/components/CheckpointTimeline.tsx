@@ -83,7 +83,7 @@ export function CheckpointTimeline({ checkpoints, selected, onSelect, recovery =
     return <EmptyState icon={<Flag className="size-5" />} title="No checkpoints">This job has no run yet, or its run has not committed a checkpoint.</EmptyState>;
   }
   const runs = [...new Set(ordered.map((view) => view.workflowRunId))];
-  const markers = recovery.map(markerFor).filter((marker): marker is Marker => marker !== null).sort((a, b) => a.at.localeCompare(b.at));
+  const markers = recovery.map((event, index) => markerFor(event, index)).filter((marker): marker is Marker => marker !== null).sort((a, b) => a.at.localeCompare(b.at));
   const markersBefore = (index: number) => markers.filter((marker) => marker.at <= ordered[index]!.checkpoint.createdAt && (index === 0 || marker.at > ordered[index - 1]!.checkpoint.createdAt));
   const trailing = markers.filter((marker) => marker.at > ordered.at(-1)!.checkpoint.createdAt);
   const markerRow = (marker: Marker) => (

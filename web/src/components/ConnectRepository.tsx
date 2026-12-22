@@ -167,7 +167,7 @@ function Review({ proposal, limits, onApproved, onCancel }: {
   const [failure, setFailure] = useState<string | null>(null);
   const blocked = proposal.problems.length > 0;
   const toggle = (key: 'editable' | 'tests', value: string) => setChoice((current) => ({ ...current,
-    [key]: current[key].includes(value) ? current[key].filter((item) => item !== value) : [...current[key], value].sort() }));
+    [key]: current[key].includes(value) ? current[key].filter((item) => item !== value) : [...current[key], value].sort((left, right) => left.localeCompare(right)) }));
   const valid = !blocked && choice.editable.length > 0 && choice.tests.length > 0;
   const maxRequests = choice.model.attemptsPerRole * choice.model.requestsPerAttempt * 3;
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ExecutionEvent, ShiftView } from '../../src/api/types.ts';
+import type { ExecutionEvent, Job, ShiftView } from '../../src/api/types.ts';
+import { activeJob, revisionState, scopeNote, specialistRuns, workflowSteps } from '../../src/lib/workflow.ts';
 import { categorize, clean, describe as describeEvent, eventBuckets, plainLine, specialistAttempts, terminalLine } from '../../src/lib/events.ts';
 import { parseDiff } from '../../src/lib/diff.ts';
 import { summarizeShift } from '../../src/lib/shift.ts';
@@ -23,6 +24,74 @@ function shift(overrides: Partial<ShiftView> = {}, persisted: Partial<ShiftView[
     ...overrides,
   };
 }
+
+describe('persisted workflow evidence', () => {
+  it('tracks only the active claim and clears it on interruption or settlement', () => {
+    const started = event('job.started', {}, { runId: null });
+    const evidence = event('workflow.step.started');
+    const unrelated = event('job.settled', {}, { jobId: 7 });
+    const interrupted = event('job.interrupted');
+    const recovered = event('job.recovered');
+    expect(activeJob([event('job.started', {}, { jobId: null })])).toBeNull();
+    expect(activeJob([started, unrelated])).toMatchObject({ jobId: 3, runId: null });
+    expect(activeJob([started, evidence, unrelated])).toMatchObject({ jobId: 3, runId: 'run-1' });
+    expect(activeJob([started, evidence, interrupted])).toBeNull();
+    expect(activeJob([started, interrupted, recovered])).toMatchObject({ jobId: 3, runId: 'run-1' });
+    expect(activeJob([recovered, event('job.settled')])).toBeNull();
+  });
+
+  it('keeps unobserved stages pending and attaches specialist detail to the correct workflow node', () => {
+    const steps = workflowSteps([
+      event('workflow.step.started', { nodeId: 'detect' }),
+      event('workflow.step.finished', { nodeId: 'detect' }),
+      event('workflow.step.finished', { nodeId: 'validate' }, { jobId: 7 }),
+      event('workflow.step.started', { nodeId: 'investigate' }),
+      event('agent.attempt.started', { role: 'investigator', attempt: 1 }),
+      event('workflow.step.failed', { nodeId: 'repair', error: 'repair failed' }),
+      event('agent.attempt.started', { role: 'unknown' }),
+    ], 3);
+    expect(steps.map(({ id, status }) => [id, status])).toEqual([
+      ['detect', 'done'], ['investigate', 'running'], ['repair', 'error'], ['enforce', 'pending'], ['review', 'pending'], ['validate', 'pending'],
+    ]);
+    expect(steps.find(({ id }) => id === 'investigate')?.detail?.[0]).toMatch(/Investigator/i);
+    expect(steps.find(({ id }) => id === 'repair')?.detail?.[0]).toContain('repair failed');
+  });
+
+  it('uses the newest covering shift and matches both SHAs when explaining queued work', () => {
+    const job: Job = { id: 3, number: 12, repository: 'acme/stock', repositoryId: 5, headRepositoryId: 5,
+      title: 'Fixture', status: 'queued', current: true, baseSha: 'a'.repeat(40), headSha: 'b'.repeat(40),
+      runId: null, updatedAt: '', outcome: null };
+    const older = shift();
+    const pin = { repository: job.repository, number: 12, baseSha: job.baseSha, headSha: job.headSha };
+    const latest = shift({}, { startedAt: 2, config: { ...older.persisted.config, authorizedPullRequests: [pin] } });
+    expect(scopeNote(job, [])).toBeNull();
+    expect(scopeNote({ ...job, current: false }, [latest])).toBeNull();
+    expect(scopeNote({ ...job, repository: 'acme/other' }, [latest])).toBeNull();
+    expect(scopeNote({ ...job, status: 'repaired' }, [latest])).toBeNull();
+    expect(scopeNote(job, [older, latest])?.label).toBe('In scope');
+    expect(scopeNote({ ...job, baseSha: job.headSha }, [older, latest])?.label).toBe('Skipped');
+    const ended = { ...latest, persisted: { ...latest.persisted, endedAt: 3 } };
+    expect(scopeNote(job, [ended])?.label).toBe('Not reached');
+    expect(scopeNote({ ...job, headSha: job.baseSha }, [ended])?.label).toBe('Skipped');
+    expect(revisionState({ ...job, status: 'repaired' }).hint).toContain('not applied');
+    expect(revisionState({ ...job, status: 'needs_human_review' }).label).toBe('Needs review');
+    expect(revisionState({ ...job, status: 'interrupted' }).label).toBe('Interrupted');
+  });
+
+  it('preserves recorded outcomes and marks only the affected unfinished attempts', () => {
+    const attempt = { role: 'investigator', attempt: 1 };
+    const second = { jobId: 7, runId: 'run-2', timestamp: '2026-12-20T10:01:00.000Z' };
+    const events = [event('agent.attempt.started', attempt), event('agent.attempt.started', attempt, second),
+      event('agent.attempt.finished', { ...attempt, status: 'succeeded', artifact: 'handoff-investigator.json' }),
+      event('agent.attempt.started', { role: 'reviewer', attempt: 1 }), event('job.interrupted'),
+      event('agent.attempt.finished', { role: 'repair_engineer', attempt: 1 })];
+    const runs = specialistRuns(events);
+    expect(runs.map(({ runId }) => runId)).toEqual(['run-2', 'run-1']);
+    expect(runs[0]?.attempts[0]).toMatchObject({ status: 'open', finishedAt: null });
+    expect(runs[1]?.attempts).toMatchObject([{ status: 'succeeded', artifact: 'handoff-investigator.json' }, { status: 'unfinished', finishedAt: null }]);
+    expect(specialistRuns([...events, event('shift.finished')])[0]?.attempts[0]?.status).toBe('unfinished');
+  });
+});
 
 describe('event formatting', () => {
   it('strips terminal escape sequences and control characters from untrusted values', () => {

@@ -68,6 +68,36 @@ test.each(['revision_stale', 'approval_required', 'already_attempted', 'github_w
   expect(request.mock.calls.filter(([, options]) => options?.method === 'POST')).toHaveLength(1);
 });
 
+test('rejects malformed handoffs and endpoint settings before any API request', async () => {
+  const { request, terminal } = fixture();
+  for (const value of [null, { ...input, version: 2 }, { ...input, runId: 'unknown' }, { ...input, repositoryId: 0 }, { ...input, approval: null }]) {
+    await expect(approveCommit(value, settings, terminal, request)).rejects.toThrow('Invalid approval file');
+  }
+  for (const change of [{ port: 65_536 }, { port: 0 }, { bearer: '' }, { secret: 'invalid' }]) {
+    await expect(approveCommit(input, { ...settings, ...change }, terminal, request)).rejects.toThrow('Missing or invalid local API credentials or port');
+  }
+  expect(request).not.toHaveBeenCalled();
+  expect(terminal.confirm).not.toHaveBeenCalled();
+});
+
+test('refuses an approval copied from a different persisted run', async () => {
+  const { request, terminal } = fixture();
+  await expect(approveCommit({ ...input, runId: 'run-22222222-2222-4222-8222-222222222222' }, settings, terminal, request))
+    .rejects.toThrow('job or revision no longer matches');
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(terminal.confirm).not.toHaveBeenCalled();
+});
+
+test('reports a GitHub rejection without emitting a commit link or repeating the write', async () => {
+  const { request, terminal, view } = fixture();
+  request.mockResolvedValueOnce(view()).mockResolvedValueOnce(new Response(patch)).mockResolvedValueOnce(Response.json({
+    error: 'github_write_rejected', operation: { state: 'rejected' },
+  }, { status: 502 }));
+  await expect(approveCommit(input, settings, terminal, request)).rejects.toThrow('GitHub rejected publication');
+  expect(request.mock.calls.filter(([, options]) => options?.method === 'POST')).toHaveLength(1);
+  expect(terminal.print).not.toHaveBeenCalledWith(expect.stringContaining('https://github.com'));
+});
+
 test('publish-only configuration needs no merge credential and cannot invoke the existing merge transport', async () => {
   const config = parsePublicationConfig({ operatorSecret: settings.secret, credentials: { read: 'read'.repeat(8), publish: 'publish'.repeat(8) },
     repositories: [{ name: identity.repository, repositoryId: identity.repositoryId, baseRef: 'main', headPrefix: 'topic/' }] }, []);

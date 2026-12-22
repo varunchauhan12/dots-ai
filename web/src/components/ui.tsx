@@ -1,7 +1,7 @@
 import { Tooltip } from '@base-ui/react/tooltip';
 import { AlertTriangle, ChevronRight, Info, KeyRound, Loader2, PlugZap, RefreshCw, ServerOff } from 'lucide-react';
 import { AnimatePresence, animate, motion, useReducedMotion } from 'motion/react';
-import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactElement, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { ApiError } from '../api/client.ts';
 import type { JobStatus } from '../api/types.ts';
 import { explain } from '../lib/messages.ts';
@@ -174,7 +174,7 @@ export function AnimatedNumber({ value, className }: { value: ReactNode; classNa
     const controls = animate(from, value, { duration: 0.6, ease: EASE, onUpdate: (latest) => { if (ref.current) ref.current.textContent = String(Math.round(latest)); } });
     return () => controls.stop();
   }, [value, reduced]);
-  return <span ref={ref} className={cx('tabular', className)}>{typeof value === 'number' ? value : value}</span>;
+  return <span ref={ref} className={cx('tabular', className)}>{value}</span>;
 }
 
 export function Stat({ label, value, hint, accent, icon }: { label: string; value: ReactNode; hint?: ReactNode; accent?: boolean; icon?: ReactNode }) {
@@ -201,10 +201,10 @@ export function Meter({ value, max, tone = 'gold', label }: { value: number; max
  * Disclosure, tooltips
  * ------------------------------------------------------------------------------------------- */
 
-export function Tip({ content, children }: { content: ReactNode; children: ReactNode }) {
+export function Tip({ content, children, trigger }: { content: ReactNode; children?: ReactNode; trigger?: ReactElement }) {
   return (
     <Tooltip.Root>
-      <Tooltip.Trigger render={<span className="inline-flex" />}>{children}</Tooltip.Trigger>
+      <Tooltip.Trigger render={trigger ?? <span className="inline-flex" />}>{children}</Tooltip.Trigger>
       <Tooltip.Portal>
         <Tooltip.Positioner sideOffset={6}>
           <Tooltip.Popup className="z-[70] max-w-xs rounded-md border border-white/[0.08] bg-raised px-2.5 py-1.5 text-xs leading-relaxed text-ink-2 shadow-xl transition-[opacity,transform] duration-150 data-[ending-style]:opacity-0 data-[starting-style]:-translate-y-0.5 data-[starting-style]:opacity-0">
@@ -218,8 +218,8 @@ export function Tip({ content, children }: { content: ReactNode; children: React
 
 export function InfoTip({ children, label = 'More information' }: { children: ReactNode; label?: string }) {
   return (
-    <Tip content={children}>
-      <span tabIndex={0} role="img" aria-label={label} className="inline-flex text-ink-4 transition-colors hover:text-ink-2"><Info className="size-3.5" /></span>
+    <Tip content={children} trigger={<button type="button" aria-label={label} className="inline-flex text-ink-4 transition-colors hover:text-ink-2" />}>
+      <Info aria-hidden className="size-3.5" />
     </Tip>
   );
 }

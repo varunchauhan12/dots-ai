@@ -1,8 +1,19 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { installApi, json, renderAt } from './harness.tsx';
 
 describe('connection states', () => {
+  it('puts the connection tooltip trigger in the keyboard tab order', async () => {
+    installApi({ 'GET /console/status': () => json({ upstream: 'http://127.0.0.1:4317', state: 'online', latencyMs: 24, checkedAt: new Date().toISOString() }) });
+    renderAt('/');
+    const trigger = await screen.findByRole('button', { name: 'API connected' });
+    expect(trigger).toHaveAttribute('type', 'button');
+    for (let tab = 0; tab < 12 && document.activeElement !== trigger; tab++) await userEvent.tab();
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAccessibleName('API connected');
+  });
+
   it('shows an unauthorized banner when the API rejects the console token', async () => {
     installApi({
       'GET /console/status': () => json({ upstream: 'http://127.0.0.1:4317', state: 'unauthorized', latencyMs: 2, checkedAt: new Date().toISOString() }),

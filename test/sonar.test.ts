@@ -43,6 +43,14 @@ test('withholds findings if analysis changes during the lookup', async () => {
   expect(await read(project, revision)).toMatchObject({ status: 'current', findings: [], findingsStatus: 'unavailable' });
 });
 
+test('does not send a credential for a public project and does not turn an unavailable gate into a pass', async () => {
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(analysis(revision))
+    .mockResolvedValueOnce(new Response(null, { status: 403 })).mockResolvedValueOnce(issues()).mockResolvedValueOnce(analysis(revision));
+  const read = sonarClient({ request: fetcher });
+  expect(await read(project, revision)).toMatchObject({ status: 'current', gate: null, findingsStatus: 'available' });
+  for (const [, options] of fetcher.mock.calls) expect(new Headers(options?.headers).has('Authorization')).toBe(false);
+});
+
 test('bounds transient retries, does not retry forbidden access, and treats empty history as unavailable', async () => {
   const failure = client(() => { throw new Error('private transport detail'); }, () => new Response(null, { status: 503 }));
   expect(await failure.read(project, revision)).toMatchObject({ status: 'unavailable', gate: null });

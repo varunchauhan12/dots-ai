@@ -50,7 +50,8 @@ test.each(['current', 'stale', 'unavailable'] as const)('keeps %s Sonar evidence
   const commit = git(repository, 'rev-parse', 'HEAD');
   const project = { projectKey: 'fixture_app', branch: 'demo' };
   writeFileSync(policyFile, JSON.stringify({ ...policy, sonar: project }));
-  const baseline = { ...missingSonar(project, commit), status, analyzedRevision: status === 'current' ? commit : status === 'stale' ? 'a'.repeat(40) : null };
+  const baseline = { ...missingSonar(project, commit), status, analyzedRevision: status === 'current' ? commit : status === 'stale' ? 'a'.repeat(40) : null,
+    ...(status === 'current' ? { findingsStatus: 'available' as const, findings: [{ path: 'src/value.ts', rule: 'typescript:S123', line: 1, message: 'Fixture finding' }] } : {}) };
   const sonar = vi.fn(async () => {
     if (status === 'unavailable') throw new Error('private transport failure');
     return baseline;
@@ -60,8 +61,8 @@ test.each(['current', 'stale', 'unavailable'] as const)('keeps %s Sonar evidence
     return role === 'investigator' ? diagnosis : role === 'repair_engineer' ? { edits: [correct] } : approval;
   });
   const result = await repairRepository(owner, { policyFile }, { launch, specialist, sonar });
-  expect(sonar).toHaveBeenCalledTimes(1);
-  expect(specialist).toHaveBeenCalledTimes(3);
+  expect(sonar).toHaveBeenCalledExactlyOnceWith(project, commit, undefined);
+  expect(specialist.mock.calls.map(([call]) => call.role)).toEqual(['investigator', 'repair_engineer', 'reviewer']);
   expect(result).toMatchObject({ outcome: 'repair_validated', sonar: { baseline, candidate: 'not_analyzed', testVerified: true, qualityGateVerified: false } });
   expect(readFileSync(join(result.runDir, 'events.jsonl'), 'utf8')).toContain('sonar.baseline.recorded');
   expect(JSON.parse(readFileSync(join(result.runDir, 'handoff-reviewer.json'), 'utf8')).sonar).toEqual(status === 'current' ? baseline : undefined);

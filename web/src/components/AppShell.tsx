@@ -72,11 +72,10 @@ function ConnectionIndicator() {
   const { state, status } = useConnection();
   const connection = CONNECTION[state];
   return (
-    <Tip content={<>{connection.label}{status?.upstream ? <> · <span className="font-mono">{status.upstream}</span></> : null}{status?.latencyMs != null && state === 'online' ? ` · ${status.latencyMs} ms` : ''}</>}>
-      <span className="flex h-7 items-center gap-1.5 rounded-lg px-2 text-2xs text-ink-3" tabIndex={0} aria-label={connection.label}>
-        <LiveDot tone={connection.tone} pulse={state === 'online'} />
-        <span className="hidden lg:inline">{connection.label}</span>
-      </span>
+    <Tip content={<>{connection.label}{status?.upstream ? <> · <span className="font-mono">{status.upstream}</span></> : null}{status?.latencyMs != null && state === 'online' ? ` · ${status.latencyMs} ms` : ''}</>}
+      trigger={<button type="button" className="flex h-7 items-center gap-1.5 rounded-lg px-2 text-2xs text-ink-3" aria-label={connection.label} />}>
+      <LiveDot tone={connection.tone} pulse={state === 'online'} />
+      <span className="hidden lg:inline">{connection.label}</span>
     </Tip>
   );
 }

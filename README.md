@@ -183,6 +183,24 @@ Tywin reads [analysis history](https://sonarcloud.io/web_api/api/project_analyse
 
 Only matching baseline evidence reaches specialists. Sonar data alone doesn't launch repairs or trigger model calls. A repaired candidate can be test-verified but not quality-gate-verified: the official [Cloud scanner](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/scanners) publishes analysis and requires Execute Analysis permission. Candidate scans would need a separately authorized destination, an immutable candidate revision, and trusted scanner configuration with isolated credentials. Tywin uploads nothing and does not change CI or gate settings.
 
+### Reproduce the revision binding
+
+Use a separately authorized demo repository and a fresh queue directory, not an overnight run directory. First query the demo project's analysis history, compare the latest entry's `revision` to the full reviewed PR head, and query the gate by the entry's `key`:
+
+```sh
+curl -fsSG https://sonarcloud.io/api/project_analyses/search \
+  --data-urlencode "project=$SONAR_PROJECT" --data-urlencode "branch=$DEMO_BRANCH" --data-urlencode ps=1 |
+  jq '.analyses[0] | {revision,key,date}'
+curl -fsSG https://sonarcloud.io/api/qualitygates/project_status \
+  --data-urlencode "analysisId=$ANALYSIS_ID" | jq '.projectStatus | {status,conditions}'
+```
+
+For a private demo project, use an authorized read-only client or provide `TYWIN_SONAR_TOKEN` to the Tywin backend only. If the history is unavailable or points to a different commit, do not substitute the main-branch scan or claim current findings.
+
+For an approved live workflow demonstration, set the demo registration's `sonar` project/branch before creating a run. In the isolated queue directory, run `node "$TYWIN_CHECKOUT/src/queue-cli.ts" status`, verify the reviewed job and both full PR SHAs, then use `node "$TYWIN_CHECKOUT/src/queue-cli.ts" work "$JOB_ID" "$PR_HEAD"` **only after live authorization**. Inspect `.tywin/<run-id>/sonar-baseline.json`, the private Investigator and Repair Engineer handoffs, and the `sonar` section of `report.json`. A regression job can invoke specialists; a healthy baseline can demonstrate retrieval without calling them. The report's baseline must name the original PR head; a successfully tested but unscanned candidate is still `not_analyzed`.
+
+For an already published candidate, use its recorded `commitSha`, not the repair's original head, to locate GitHub's SonarQube Cloud check. Match the check's `head_sha`, expected GitHub App and conclusion, and follow its analysis to verify that same revision and quality gate. The optional merge policy performs the exact-head, App-pinned check lookup; publish-only mode does not certify the candidate. If no trusted CI runs for that branch, there is no published gate result to show.
+
 ## Morning brief notifications
 
 When a shift ends and its brief is saved, Tywin can post a short summary to one Discord channel through an [incoming webhook](https://docs.discord.com/developers/resources/webhook#execute-webhook). Create the webhook in Discord (channel settings → Integrations → Webhooks), then set it only in the backend environment:

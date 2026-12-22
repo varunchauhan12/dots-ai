@@ -88,7 +88,8 @@ describe('Morning Brief delivery', () => {
     expect(await within(panel).findByText('Ambiguous')).toBeInTheDocument();
     expect(within(panel).getByText(/may or may not have posted/)).toBeInTheDocument();
     expect(within(panel).getByText('Server error (ambiguous)')).toBeInTheDocument();
-    expect(within(panel).queryByRole('button')).toBeNull();
+    // The information tooltip is keyboard-accessible; there are still no delivery actions.
+    expect(within(panel).getAllByRole('button')).toEqual([within(panel).getByRole('button', { name: 'More information' })]);
   });
 
   it('separates historical shifts from shifts with no destination', async () => {
