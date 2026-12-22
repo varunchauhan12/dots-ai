@@ -51,6 +51,36 @@ export function MissionControl() {
         </div>
       </Panel>
 
+      {(repositories.data?.length ?? 0) > 0 && (
+        <Panel aria-label="Repositories breakdown">
+          <PanelHeader title="By repository" subtitle="Current revisions per repository, from the queue" actions={<Link to="/repositories" className="text-xs text-ink-3 hover:text-gold">Manage</Link>} />
+          {jobs.error && !jobs.data ? <ErrorState error={jobs.error} onRetry={jobs.reload} compact /> : (
+            <table className="w-full text-[13px]">
+              <thead><tr className="text-left text-2xs uppercase tracking-wide text-ink-4">
+                {['Repository', 'Monitoring', 'Current', 'Queued', 'Repaired', 'Healthy', 'Needs attention'].map((label) => <th key={label} className="px-5 py-2 font-medium">{label}</th>)}
+              </tr></thead>
+              <tbody className="divide-y divide-line">
+                {repositories.data!.map((repo) => {
+                  const rows = current.filter((job) => job.repositoryId === repo.id);
+                  const count = (test: (job: Job) => boolean) => (jobs.data ? rows.filter(test).length : '—');
+                  return (
+                    <tr key={repo.id}>
+                      <td className="px-5 py-2"><Link to={`/pull-requests?repository=${encodeURIComponent(repo.name)}`} className="font-mono text-[12px] text-ink hover:text-gold">{repo.name}</Link></td>
+                      <td className="px-5 py-2 text-ink-2">{repo.enabled ? 'Enabled' : 'Paused'}</td>
+                      <td className="tabular px-5 py-2">{jobs.data ? rows.length : '—'}</td>
+                      <td className="tabular px-5 py-2">{count((job) => job.status === 'queued')}</td>
+                      <td className="tabular px-5 py-2">{count((job) => job.status === 'repaired')}</td>
+                      <td className="tabular px-5 py-2">{count((job) => job.status === 'healthy')}</td>
+                      <td className="tabular px-5 py-2">{count((job) => ATTENTION.has(job.status))}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </Panel>
+      )}
+
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Panel className="flex min-h-[420px] flex-col overflow-hidden">
           <PanelHeader

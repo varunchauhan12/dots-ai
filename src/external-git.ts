@@ -65,3 +65,9 @@ export function gitDiff(root: string, changed: string[]) {
       .replace(/^\+\+\+ b\/after\/(\S+)(\t?)$/m, '+++ b/$1$2');
   }).join('');
 }
+
+/** A file's committed contents at the authorized commit, or null if it is not tracked there. Never reads the working tree. */
+export function committedFile(target: Target, path: string) {
+  if (!/^[a-zA-Z0-9_.-]+(?:\/[a-zA-Z0-9_.-]+)*$/.test(path) || path.split('/').includes('..')) throw new Error('invalid_path');
+  try { return git(target.repository, ['show', '--end-of-options', `${target.commit}:${path}`]).toString('utf8'); } catch { return null; }
+}

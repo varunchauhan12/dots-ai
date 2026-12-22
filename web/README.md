@@ -60,7 +60,7 @@ To run the two processes separately, start `npm run api` in the repository root 
 | Page | Backend endpoints |
 | --- | --- |
 | Mission Control | `GET /shifts`, `/repositories`, `/jobs`, shift SSE, `POST /shifts`, `/stop`, `/resume` |
-| Repositories | `GET /repositories`, `POST /repositories` (alias registration), `/enable`, `/pause`, `/discover` (read-only GitHub PR discovery), latest SonarQube evidence via `GET /jobs/:id` |
+| Repositories | `GET /repositories`, `GET /policies` (approved policies and readiness), `POST /repositories` (alias registration), `/enable`, `/pause`, `/discover` (read-only GitHub PR discovery), latest SonarQube evidence via `GET /jobs/:id` |
 | Pull Requests | `GET /jobs` with repository and status filters, current or historical |
 | Repair Review | `GET /jobs/:id`, `/jobs/:id/diff`, findings, before/after tests, SonarQube evidence, `GET /jobs/:id/publication` (read-only, when the API serves it) |
 | Agent Activity | shift or job SSE, formatted into timestamped lines |
@@ -72,7 +72,7 @@ The console does not apply patches, merge, push or run commands. Repair Review s
 
 ## Operating shifts from the console
 
-1. **Repositories:** register a repository with a policy alias, then **Discover PRs** to read its open pull requests from GitHub. Discovery is read-only and runs no job.
+1. **Repositories → Add a repository:** pick one of the operator-approved policies listed from `TYWIN_API_POLICIES`. Each shows its readiness (policy file valid, local checkout, GitHub origin, test scripts and lockfile committed at the policy revision) and whether it is already registered. Only ready, unregistered policies can be added. Adding registers the repository under the origin name and immediately discovers its open pull requests. **Discover PRs** re-reads them later. Discovery is read-only and runs no job. Pause or enable each repository independently; paused repositories are skipped by discovery and shifts.
 2. **Mission Control → Start shift:** choose repositories, pin exact revisions (**Refresh from GitHub** re-reads them), set the window, discovery interval, job timeout, job and retry limits and the model-request budget. Only `queued` revisions can be pinned; already processed revisions are listed but cannot be selected, because the scheduler never runs them again.
 3. The API runs the real scheduler (`createShift`) and the external Omega workflow in its own process. Closing or refreshing the browser does not affect it. Stopping the stack (Ctrl-C) or the API does stop it; resume it later from Mission Control under its original deadline and budget.
 4. **Stop** records a cooperative stop and **Resume** asks for confirmation. A second shift is refused with `shift_scheduler_busy` while one holds the scheduler lock, including a shift started by the CLI.

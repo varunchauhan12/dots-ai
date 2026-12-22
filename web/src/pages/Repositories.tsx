@@ -1,9 +1,9 @@
 import { FolderGit2, Pause, Play, Plus, RefreshCw } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
-import { api } from '../api/client.ts';
-import { POLICY_ID_PATTERN, REPOSITORY_PATTERN, type Job, type Repository } from '../api/types.ts';
-import { Badge, Button, EmptyState, ErrorState, Field, Input, KeyValue, Label, LoadingBlock, Mono, PageHeader, Panel, PanelHeader } from '../components/ui.tsx';
+import { ApiError, api } from '../api/client.ts';
+import { POLICY_ID_PATTERN, REPOSITORY_PATTERN, type Job, type PolicyReadiness, type ReadinessCheck, type Repository } from '../api/types.ts';
+import { Badge, Button, EmptyState, ErrorState, Field, Input, KeyValue, Label, LoadingBlock, Mono, PageHeader, Panel, PanelHeader, cx } from '../components/ui.tsx';
 import { useRepositories } from '../hooks/data.tsx';
 import { useResource } from '../hooks/useResource.ts';
 import { errorCode, explain } from '../lib/messages.ts';
@@ -24,7 +24,7 @@ const POLICY_FIELDS = new Set(['policy_not_found', 'invalid_external_policy', 'i
 const REPOSITORY_FIELDS = new Set(['invalid_github_repository', 'repository_already_registered', 'github_origin_mismatch', 'unsupported_github_origin',
   'github_http_404', 'github_repository_identity_mismatch']);
 
-function RegisterForm({ onRegistered }: { onRegistered: (repository: Repository) => void }) {
+function ManualRegisterForm({ onRegistered }: { onRegistered: (repository: Repository) => void }) {
   const [repository, setRepository] = useState('');
   const [policyId, setPolicyId] = useState('');
   const [errors, setErrors] = useState<{ repository?: string; policyId?: string; form?: string }>({});
@@ -67,6 +67,93 @@ function RegisterForm({ onRegistered }: { onRegistered: (repository: Repository)
         {errors.form && <p className="text-xs text-bad" role="alert">{errors.form}</p>}
         <Button type="submit" variant="primary" icon={<Plus className="size-3.5" />} busy={busy} className="w-full">Register repository</Button>
       </form>
+    </Panel>
+  );
+}
+
+const CHECK_LABEL: Record<ReadinessCheck, string> = {
+  policy: 'Policy file valid', checkout: 'Local checkout available', origin: 'GitHub origin', tests: 'Test scripts committed', lockfile: 'Lockfile committed',
+};
+
+function PolicyCard({ policy, selected, onSelect }: { policy: PolicyReadiness; selected: boolean; onSelect: () => void }) {
+  const selectable = policy.ready && !policy.registered;
+  return (
+    <li>
+      <label className={cx('block rounded-md border px-3 py-2.5 text-xs transition-colors', selectable ? 'cursor-pointer' : 'cursor-default',
+        selected ? 'border-gold-line bg-gold-soft/50' : 'border-line', selectable && !selected && 'hover:border-line-strong')}>
+        <span className="flex items-center gap-2">
+          <input type="radio" name="policy" className="accent-[#D6BC87]" checked={selected} disabled={!selectable} onChange={onSelect}
+            aria-label={`Policy ${policy.policyId}`} />
+          <Mono className="text-ink">{policy.policyId}</Mono>
+          <span className="ml-auto">
+            {policy.registered ? <Badge tone={policy.registered.enabled ? 'ok' : 'muted'}>{policy.registered.enabled ? 'Registered' : 'Registered · paused'}</Badge>
+              : policy.ready ? <Badge tone="ok" dot>Ready</Badge> : <Badge tone="bad" dot>Not ready</Badge>}
+          </span>
+        </span>
+        {policy.repository && <span className="mt-1 block font-mono text-2xs text-ink-2">{policy.repository}</span>}
+        {policy.policy && <span className="mt-0.5 block truncate font-mono text-2xs text-ink-4" title={policy.policy.checkout}>{policy.policy.checkout}</span>}
+        <ul className="mt-2 space-y-0.5" aria-label={`Readiness of ${policy.policyId}`}>
+          {policy.checks.map((check) => (
+            <li key={check.check} className={cx('text-2xs', check.ok ? 'text-ink-3' : 'text-bad')}>
+              {check.ok ? '✓' : '✕'} {CHECK_LABEL[check.check]}{check.code ? ` · ${explain(new ApiError(422, check.code))}` : ''}
+            </li>
+          ))}
+        </ul>
+        {policy.policy && (
+          <span className="mt-1.5 block text-2xs text-ink-4">
+            Tests {policy.policy.tests.join(', ')} · edits {policy.policy.editable.join(', ')}
+            {policy.policy.model ? ` · ${policy.policy.model.attemptsPerRole}×${policy.policy.model.requestsPerAttempt} model requests per role` : ''}
+          </span>
+        )}
+      </label>
+    </li>
+  );
+}
+
+function RegisterForm({ onRegistered }: { onRegistered: (repository: Repository) => void }) {
+  const policies = useResource('policies', api.policies);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  if (policies.error instanceof ApiError && policies.error.code === 'not_found') return <ManualRegisterForm onRegistered={onRegistered} />;
+  const chosen = policies.data?.find((item) => item.policyId === selected);
+
+  async function submit() {
+    if (!chosen?.repository) return;
+    setBusy(true);
+    setFailure(null);
+    try {
+      const registered = await api.registerRepository(chosen.repository, chosen.policyId);
+      setSelected(null);
+      policies.reload();
+      onRegistered(registered);
+    } catch (error) {
+      setFailure(explain(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Panel>
+      <PanelHeader title="Add a repository" subtitle="Choose an operator-approved policy. Its local checkout, GitHub origin, editable paths and tests are fixed on the server."
+        actions={<Button size="sm" variant="ghost" icon={<RefreshCw className="size-3.5" />} busy={policies.refreshing} onClick={policies.reload}>Recheck</Button>} />
+      <div className="space-y-3 p-5">
+        {policies.error && !policies.data ? <ErrorState error={policies.error} onRetry={policies.reload} compact />
+          : !policies.data ? <LoadingBlock rows={3} label="Loading approved policies" />
+          : policies.data.length === 0 ? (
+            <p className="text-xs leading-relaxed text-ink-3">No policies are approved on this server. Add an alias to the JSON file named by <Mono>TYWIN_API_POLICIES</Mono> and restart the API.</p>
+          ) : (
+            <ul className="space-y-2" role="radiogroup" aria-label="Approved policies">
+              {policies.data.map((policy) => <PolicyCard key={policy.policyId} policy={policy} selected={selected === policy.policyId} onSelect={() => setSelected(policy.policyId)} />)}
+            </ul>
+          )}
+        {failure && <p className="text-xs text-bad" role="alert">{failure}</p>}
+        <Button variant="primary" icon={<Plus className="size-3.5" />} busy={busy} disabled={!chosen?.repository} onClick={() => { void submit(); }} className="w-full">
+          {chosen?.repository ? `Add ${chosen.repository}` : 'Select a ready policy'}
+        </Button>
+        <p className="text-2xs leading-relaxed text-ink-4">Adding registers the repository and then reads its open pull requests from GitHub. No job runs and no model is called until you start a shift.</p>
+      </div>
     </Panel>
   );
 }
@@ -191,14 +278,33 @@ export function Repositories() {
   const repositories = useRepositories();
   const jobs = useResource('jobs:all', () => api.jobs(), { intervalMs: 15_000 });
   const [notice, setNotice] = useState<string | null>(null);
+  const [discovery, setDiscovery] = useState<{ ok: boolean; text: string } | null>(null);
   const list = repositories.data ?? [];
+
+  async function registered(repository: Repository) {
+    setNotice(`Registered ${repository.name}.`);
+    setDiscovery({ ok: true, text: 'Discovering open pull requests…' });
+    repositories.reload();
+    try {
+      const result = await api.discoverRepository(repository.id);
+      setDiscovery({ ok: true, text: `GitHub reports ${result.open} open pull request${result.open === 1 ? '' : 's'}; ${result.jobs.length} current revision${result.jobs.length === 1 ? '' : 's'} queued for review.` });
+    } catch (error) {
+      setDiscovery({ ok: false, text: `Automatic PR discovery failed: ${explain(error)} Use Discover PRs to retry.` });
+    }
+    jobs.reload();
+  }
 
   return (
     <div>
       <PageHeader title="Repositories" description="Repositories Tywin monitors. Each one is bound to an operator-approved policy that fixes which paths specialists may edit and which tests prove a repair." />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-4">
-          {notice && <div className="rounded-md border border-ok/25 bg-ok-soft px-4 py-2.5 text-xs text-ok" role="status">{notice}</div>}
+          {notice && (
+            <div className="rounded-md border border-ok/25 bg-ok-soft px-4 py-2.5 text-xs" role="status">
+              <p className="text-ok">{notice}</p>
+              {discovery && <p className={cx('mt-1', discovery.ok ? 'text-ink-2' : 'text-bad')}>{discovery.text}</p>}
+            </div>
+          )}
           {repositories.error && !repositories.data ? <Panel><ErrorState error={repositories.error} onRetry={repositories.reload} /></Panel>
             : repositories.loading ? <Panel><LoadingBlock rows={4} label="Loading repositories" /></Panel>
             : list.length === 0 ? (
@@ -210,7 +316,7 @@ export function Repositories() {
                 onChanged={repositories.reload} onDiscovered={jobs.reload} />
             ))}
         </div>
-        <RegisterForm onRegistered={(repository) => { setNotice(`Registered ${repository.name}.`); repositories.reload(); }} />
+        <RegisterForm onRegistered={(repository) => { void registered(repository); }} />
       </div>
     </div>
   );

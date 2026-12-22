@@ -6,6 +6,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { artifact, checkpoints, jobDetail, jsonArtifact, runDirectory, shiftDirectory, shiftHistory, shiftState, stopRequested, verifiedDiff } from './api-artifacts.ts';
 import type { RegisterRepository, ShiftView } from './api-contract.ts';
 import { eventStream, eventView, recoveryHistory } from './api-events.ts';
+import { policyReadiness } from './api-policies.ts';
 import { repositoryName } from './github.ts';
 import type { Job, JobStatus } from './queue-contract.ts';
 import { renderBrief } from './shift-brief.ts';
@@ -156,6 +157,8 @@ export function createApi(options: {
   }
 
   api.get('/api/repositories', async (c) => c.json((await queue.status()).repositories));
+  // Operator-approved policy aliases and their readiness. Read-only: no route accepts a policy path.
+  api.get('/api/policies', async (c) => c.json(policyReadiness(root, policies, (await queue.status()).repositories)));
   api.post('/api/repositories', async (c) => {
     const body = await parseBody(c.req.raw);
     if (Object.keys(body).length !== 2 || typeof body.repository !== 'string' || typeof body.policyId !== 'string' || !policyIdPattern.test(body.policyId)) {

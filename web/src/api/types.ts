@@ -20,6 +20,8 @@ export type {
   SonarVerification,
   DeliveryAttempt,
   DiscoveryResult,
+  PolicyReadiness,
+  ReadinessCheck,
   DeliveryRecord,
   DeliveryStatus,
   NotificationChannelStatus,

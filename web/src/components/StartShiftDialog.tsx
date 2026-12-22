@@ -210,6 +210,9 @@ export function StartShiftDialog({ repositories, onClose, onStarted }: {
               ))}
             </div>
           )}
+          {repositories.some((repo) => !repo.enabled && selected.includes(repo.name)) && (
+            <p className="mt-1.5 text-xs text-ink-2" role="note">Paused repositories are neither discovered nor run by the scheduler until you enable them.</p>
+          )}
           {errors.repositories && <p className="mt-1.5 text-xs text-bad" role="alert">{errors.repositories}</p>}
         </fieldset>
         <RevisionAuthorization repositories={selected} mode={mode} onMode={setMode} chosen={chosen} onToggle={toggleRevision}

@@ -5,6 +5,7 @@
 import type {
   CheckpointView,
   DiscoveryResult,
+  PolicyReadiness,
   ExecutionEvent,
   Job,
   JobDetail,
@@ -128,6 +129,8 @@ export function briefPath(shiftId: string, options: { repository?: string; forma
 
 export const api = {
   repositories: () => json<Repository[]>('/api/repositories'),
+  /** Operator-approved policy aliases with readiness checks. Read-only; the browser never supplies a path. */
+  policies: () => json<PolicyReadiness[]>('/api/policies'),
   repository: (repositoryId: number) => json<Repository>(`/api/repositories/${id(repositoryId)}`),
   registerRepository: (repository: string, policyId: string) => post<Repository>('/api/repositories', { repository, policyId }),
   setRepositoryEnabled: (repositoryId: number, enabled: boolean) =>

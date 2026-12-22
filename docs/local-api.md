@@ -7,6 +7,7 @@ Base URL: `http://127.0.0.1:4317/api`. Every request needs `Authorization: Beare
 | Method and route | Request and response |
 | --- | --- |
 | `GET /repositories` | `Repository[]` |
+| `GET /policies` | `PolicyReadiness[]`: each alias in the operator's `TYWIN_API_POLICIES` registry with readiness checks (`policy`, `checkout`, `origin`, `tests`, `lockfile`) as machine-readable codes, the checkout's GitHub origin, the policy summary and whether that repository is registered. Read-only; checks use the same validators as registration and read committed files only. No route accepts a policy path. |
 | `POST /repositories` | `{ "repository": "owner/repo", "policyId": "approved-alias" }` → `201 Repository`. Alias must be configured on the server. |
 | `GET /repositories/:id` | `Repository`, including its registered policy. `id` is the numeric GitHub repository ID. |
 | `POST /repositories/:id/enable` or `/pause` | Updated `Repository`. No request body. |

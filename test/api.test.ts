@@ -257,3 +257,24 @@ test('discovers one repository on request and maps discovery failures without le
   enabled = true;
   expect((await readOnly.request('/api/repositories/5/discover', { method: 'POST', headers: { Authorization: `Bearer ${token}` } })).status).toBe(404);
 });
+
+test('lists only registry policies with readiness codes and accepts no policy input', async () => {
+  const root = mkdtempSync(join(realpathSync(tmpdir()), 'tywin-api-policies-'));
+  roots.push(root);
+  writeFileSync(join(root, 'bad.policy.json'), JSON.stringify({ repository: '.', revision: 'main', editable: ['src/'], tests: ['rm -rf /'], install: false, loopback: false }));
+  writeFileSync(join(root, 'escape.policy.json'), JSON.stringify({ repository: '.', revision: 'main', editable: ['src/'], tests: ['test'], install: false, loopback: false }));
+  const status = async () => ({ repositories: [repository], jobs: [] });
+  const app = createApi({ root, token, policies: new Map([['missing', join(root, 'none.json')], ['bad', join(root, 'bad.policy.json')], ['escape', join(root, 'escape.policy.json')]]),
+    queue: { register: vi.fn(), setEnabled: vi.fn(), status }, shift: { start: vi.fn(), resume: vi.fn(), stop: vi.fn() } as never });
+  const get = (path: string, init: RequestInit = {}) => app.request(path, { ...init, headers: { Authorization: `Bearer ${token}`, ...init.headers } });
+  const listed = await (await get('/api/policies')).json() as { policyId: string; ready: boolean; checks: { check: string; code: string | null }[] }[];
+  expect(listed.map(({ policyId, ready, checks }) => [policyId, ready, checks.filter((c) => c.code).map((c) => `${c.check}:${c.code}`)])).toEqual([
+    ['bad', false, ['policy:invalid_external_policy']],
+    // The checkout must sit outside the Tywin state directory and be a Git root; this temp root is neither.
+    ['escape', false, [expect.stringMatching(/^checkout:/)]],
+    ['missing', false, ['policy:policy_file_missing']]]);
+  expect(JSON.stringify(listed)).not.toContain('none.json');
+  expect((await get('/api/policies', { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } })).status).toBe(404);
+  expect((await get('/api/policies?path=/etc/passwd')).status).toBe(200);
+  expect((await app.request('/api/policies')).status).toBe(401);
+});
