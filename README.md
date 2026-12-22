@@ -1,5 +1,8 @@
 # Tywin AI
 
+> **First run:** see [docs/judges.md](docs/judges.md) to launch Tywin and connect a GitHub repository from the browser.
+
+
 Tywin coordinates three AI specialists and deterministic verification with Omega for explicitly authorized local Git repositories. The built-in frontend/backend mismatch demo remains available. Omega runs the graph and delegates each specialist to a separate headless Tirion session; Omega does not need its own model provider. Tirion still needs an authenticated provider and retains its configured security and spending controls.
 
 ## Run

@@ -17,7 +17,8 @@
     "repair": "node src/main.ts repair",
     "queue": "node src/queue-cli.ts",
     "shift": "node src/shift-cli.ts",
-    "api": "node src/api-server.ts"
+    "api": "node src/api-server.ts",
+    "prepare-dependencies": "node src/prepare-dependencies.ts"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.5.0",

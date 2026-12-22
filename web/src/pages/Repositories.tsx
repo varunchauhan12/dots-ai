@@ -8,6 +8,8 @@ import { useRepositories } from '../hooks/data.tsx';
 import { useResource } from '../hooks/useResource.ts';
 import { errorCode, explain } from '../lib/messages.ts';
 import { SonarEvidencePanel, SonarProjectLine } from '../components/sonar.tsx';
+import { ConnectRepository, OnboardingNotice } from '../components/ConnectRepository.tsx';
+import type { OnboardingResult } from '../api/types.ts';
 import { shortSha } from '../lib/format.ts';
 
 export function validateRegistration(repository: string, policyId: string) {
@@ -136,13 +138,13 @@ function RegisterForm({ onRegistered }: { onRegistered: (repository: Repository)
 
   return (
     <Panel>
-      <PanelHeader title="Add a repository" subtitle="Choose an operator-approved policy. Its local checkout, GitHub origin, editable paths and tests are fixed on the server."
+      <PanelHeader title="Advanced: operator-approved policies" subtitle="Use a policy file the operator listed in TYWIN_API_POLICIES. Its local checkout, GitHub origin, editable paths and tests are fixed on the server."
         actions={<Button size="sm" variant="ghost" icon={<RefreshCw className="size-3.5" />} busy={policies.refreshing} onClick={policies.reload}>Recheck</Button>} />
       <div className="space-y-3 p-5">
         {policies.error && !policies.data ? <ErrorState error={policies.error} onRetry={policies.reload} compact />
           : !policies.data ? <LoadingBlock rows={3} label="Loading approved policies" />
           : policies.data.length === 0 ? (
-            <p className="text-xs leading-relaxed text-ink-3">No policies are approved on this server. Add an alias to the JSON file named by <Mono>TYWIN_API_POLICIES</Mono> and restart the API.</p>
+            <p className="text-xs leading-relaxed text-ink-3">No policies are approved on this server. Connect a repository above, or add an alias to the JSON file named by <Mono>TYWIN_API_POLICIES</Mono> and restart the API.</p>
           ) : (
             <ul className="space-y-2" role="radiogroup" aria-label="Approved policies">
               {policies.data.map((policy) => <PolicyCard key={policy.policyId} policy={policy} selected={selected === policy.policyId} onSelect={() => setSelected(policy.policyId)} />)}
@@ -279,9 +281,19 @@ export function Repositories() {
   const jobs = useResource('jobs:all', () => api.jobs(), { intervalMs: 15_000 });
   const [notice, setNotice] = useState<string | null>(null);
   const [discovery, setDiscovery] = useState<{ ok: boolean; text: string } | null>(null);
+  const [onboarded, setOnboarded] = useState<OnboardingResult | null>(null);
   const list = repositories.data ?? [];
 
+  function connected(result: OnboardingResult) {
+    setNotice(`Registered ${result.repository.name}.`);
+    setDiscovery(null);
+    setOnboarded(result);
+    repositories.reload();
+    jobs.reload();
+  }
+
   async function registered(repository: Repository) {
+    setOnboarded(null);
     setNotice(`Registered ${repository.name}.`);
     setDiscovery({ ok: true, text: 'Discovering open pull requests…' });
     repositories.reload();
@@ -297,12 +309,13 @@ export function Repositories() {
   return (
     <div>
       <PageHeader title="Repositories" description="Repositories Tywin monitors. Each one is bound to an operator-approved policy that fixes which paths specialists may edit and which tests prove a repair." />
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="space-y-4">
           {notice && (
             <div className="rounded-md border border-ok/25 bg-ok-soft px-4 py-2.5 text-xs" role="status">
               <p className="text-ok">{notice}</p>
               {discovery && <p className={cx('mt-1', discovery.ok ? 'text-ink-2' : 'text-bad')}>{discovery.text}</p>}
+              {onboarded && <OnboardingNotice result={onboarded} />}
             </div>
           )}
           {repositories.error && !repositories.data ? <Panel><ErrorState error={repositories.error} onRetry={repositories.reload} /></Panel>
@@ -316,7 +329,10 @@ export function Repositories() {
                 onChanged={repositories.reload} onDiscovered={jobs.reload} />
             ))}
         </div>
-        <RegisterForm onRegistered={(repository) => { void registered(repository); }} />
+        <div className="space-y-6">
+          <ConnectRepository onRegistered={connected} />
+          <RegisterForm onRegistered={(repository) => { void registered(repository); }} />
+        </div>
       </div>
     </div>
   );

@@ -13,6 +13,12 @@ export type { DeliveryAttempt, DeliveryRecord, DeliveryStatus, NotificationChann
 export type { Job, JobStatus, MorningBrief, Repository, ShiftConfig, TestResult };
 export type { PublicationApproval, PublicationCheck, PublicationEligibility, PublicationMutationFailure, PublicationOperation, PublicationProblem, PublicationView } from './publication-contract.ts';
 export type { PolicyReadiness, ReadinessCheck } from './api-policies.ts';
+export type { OnboardingApproval, OnboardingProposal, ProblemCode as OnboardingProblem, TestScript, EditableCandidate } from './onboarding.ts';
+import type { Repository as RegisteredRepository } from './queue-contract.ts';
+export interface OnboardingStatus { enabled: boolean; managedDirectory?: string; githubCredentials?: boolean;
+  defaults?: { model: { attemptsPerRole: number; requestsPerAttempt: number; timeoutSeconds: number }; testTimeoutSeconds: number; loopback: boolean };
+  limits?: Record<'attemptsPerRole' | 'requestsPerAttempt' | 'timeoutSeconds' | 'testTimeoutSeconds', readonly [number, number]> }
+export interface OnboardingResult { repository: RegisteredRepository; policyId: string; revision: string; discovery: { open: number } | { error: string } }
 export interface RegisterRepository { repository: string; policyId: string }
 export interface ShiftView {
   persisted: ShiftState;

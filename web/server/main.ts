@@ -63,7 +63,8 @@ function staticHandler(directory: string) {
 
 export async function createConsoleServer({ token, upstream, port }: ReturnType<typeof consoleConfiguration>, dev: boolean, directory = join(webRoot, 'dist')) {
   const allowedHosts = [`127.0.0.1:${port}`, `localhost:${port}`];
-  const proxy = createProxy({ upstream, token, allowedHosts, log: (line) => console.log(`[console] ${line}`) });
+  // Onboarding clones and fetches a repository, which can take a few minutes on a slow link.
+  const proxy = createProxy({ upstream, token, allowedHosts, requestTimeoutMs: 240_000, log: (line) => console.log(`[console] ${line}`) });
   const headers = securityHeaders(dev);
 
   let app: (req: IncomingMessage, res: ServerResponse) => void = () => {};

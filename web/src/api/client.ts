@@ -6,6 +6,10 @@ import type {
   CheckpointView,
   DiscoveryResult,
   PolicyReadiness,
+  OnboardingApproval,
+  OnboardingProposal,
+  OnboardingResult,
+  OnboardingStatus,
   ExecutionEvent,
   Job,
   JobDetail,
@@ -131,6 +135,10 @@ export const api = {
   repositories: () => json<Repository[]>('/api/repositories'),
   /** Operator-approved policy aliases with readiness checks. Read-only; the browser never supplies a path. */
   policies: () => json<PolicyReadiness[]>('/api/policies'),
+  onboardingStatus: () => json<OnboardingStatus>('/api/onboarding'),
+  /** The server clones into its own managed directory; only a GitHub identifier is sent. */
+  inspectRepository: (repository: string) => post<OnboardingProposal>('/api/onboarding/inspect', { repository }),
+  approveRepository: (approval: OnboardingApproval) => post<OnboardingResult>('/api/onboarding/approve', approval),
   repository: (repositoryId: number) => json<Repository>(`/api/repositories/${id(repositoryId)}`),
   registerRepository: (repository: string, policyId: string) => post<Repository>('/api/repositories', { repository, policyId }),
   setRepositoryEnabled: (repositoryId: number, enabled: boolean) =>

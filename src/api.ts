@@ -7,6 +7,8 @@ import { artifact, checkpoints, jobDetail, jsonArtifact, runDirectory, shiftDire
 import type { RegisterRepository, ShiftView } from './api-contract.ts';
 import { eventStream, eventView, recoveryHistory } from './api-events.ts';
 import { policyReadiness } from './api-policies.ts';
+import { ONBOARDING_DEFAULTS, ONBOARDING_LIMITS } from './onboarding.ts';
+import type { Onboarding } from './onboarding.ts';
 import { repositoryName } from './github.ts';
 import type { Job, JobStatus } from './queue-contract.ts';
 import { renderBrief } from './shift-brief.ts';
@@ -34,13 +36,17 @@ function numberId(value: string, error: string) {
   return Number(value);
 }
 
-const badRequests = new Set(['invalid_json', 'invalid_job_id', 'invalid_repository_id', 'invalid_job_status', 'invalid_shift_id',
+const badRequests = new Set(['invalid_repository_input', 'unsupported_repository_url', 'repository_url_has_credentials', 'unsupported_repository_host',
+  'invalid_onboarding_approval', 'invalid_json', 'invalid_job_id', 'invalid_repository_id', 'invalid_job_status', 'invalid_shift_id',
   'invalid_shift_config', 'invalid_shift_repositories', 'invalid_shift_limits', 'invalid_shift_authorized_pull_requests', 'invalid_registration', 'invalid_github_repository',
   'invalid_event_cursor', 'invalid_brief_format']);
-const conflicts = new Set(['queue_busy', 'repository_paused', 'shift_scheduler_busy', 'repository_already_registered', 'shift_already_ended', 'event_cursor_expired']);
-const invalidPolicies = new Set(['invalid_external_policy', 'invalid_sonar_project', 'invalid_model_limits', 'invalid_test_timeout', 'authorization_must_name_git_root',
+const conflicts = new Set(['onboarding_revision_changed', 'onboarding_not_inspected', 'managed_checkout_conflict', 'queue_busy', 'repository_paused', 'shift_scheduler_busy', 'repository_already_registered', 'shift_already_ended', 'event_cursor_expired']);
+const onboardingProblems = new Set(['package_json_missing', 'package_json_invalid', 'unsupported_package_manager', 'lockfile_missing',
+  'unsupported_lockfile_version', 'unsupported_dependency_source', 'test_script_missing', 'unsupported_test_runner', 'no_editable_sources',
+  'unsupported_git_entry', 'unsupported_tree_size', 'revision_unavailable']);
+const invalidPolicies = new Set([...onboardingProblems, 'invalid_external_policy', 'invalid_sonar_project', 'invalid_model_limits', 'invalid_test_timeout', 'authorization_must_name_git_root',
   'unauthorized_repository', 'github_origin_mismatch', 'unsupported_github_origin', 'git_command_failed', 'invalid_commit', 'shift_repository_not_registered']);
-const missing = new Set(['not_found', 'job_not_found', 'repository_not_found', 'shift_not_found', 'artifact_not_found', 'policy_not_found']);
+const missing = new Set(['repository_not_found_or_private', 'repository_not_accessible', 'not_found', 'job_not_found', 'repository_not_found', 'shift_not_found', 'artifact_not_found', 'policy_not_found']);
 
 const approvalResponses = {
   publication_disabled: 503, approval_required: 403, invalid_approval: 400, approval_mismatch: 409,
@@ -57,6 +63,8 @@ function failure(error: Error) {
   if (conflicts.has(code)) return [code, 409] as const;
   if (invalidPolicies.has(code)) return [code, 422] as const;
   if (code === 'artifact_too_large') return [code, 413] as const;
+  if (code === 'onboarding_disabled') return [code, 503] as const;
+  if (code === 'repository_clone_failed' || code === 'repository_fetch_failed') return [code, 502] as const;
   if (code === 'too_many_event_streams') return [code, 429] as const;
   if (/^github_(?:http_\d{3}|repository_identity_mismatch)$/.test(code) || code === 'discovery_failed') return [code, 502] as const;
   return ['internal_error', 500] as const;
@@ -76,10 +84,14 @@ export function createApi(options: {
   shift: Pick<ReturnType<typeof createShift>, 'start' | 'resume' | 'stop'>;
   pollMs?: number;
   publication?: Pick<ReturnType<typeof createPublication>, 'view' | 'execute' | 'authorize'>;
+  /** Frontend-guided onboarding into the operator-authorized managed directory. Absent = disabled. */
+  onboarding?: Pick<Onboarding, 'policies' | 'inspect' | 'approve' | 'managed'> & { credentials: boolean };
   /** Configuration status only; destinations and credentials never reach this layer. */
   notifications?: NotificationChannelStatus[];
 }) {
-  const { token, policies, queue, shift, publication } = options;
+  const { token, queue, shift, publication, onboarding } = options;
+  /** Operator registry aliases win over generated ones; generated policies are re-read so approvals need no restart. */
+  const policies = () => new Map([...(onboarding?.policies() ?? []), ...options.policies]);
   const notifications = options.notifications ?? notificationStatus();
   validateApiToken(token);
   const root = realpathSync(options.root);
@@ -158,7 +170,20 @@ export function createApi(options: {
 
   api.get('/api/repositories', async (c) => c.json((await queue.status()).repositories));
   // Operator-approved policy aliases and their readiness. Read-only: no route accepts a policy path.
-  api.get('/api/policies', async (c) => c.json(policyReadiness(root, policies, (await queue.status()).repositories)));
+  api.get('/api/policies', async (c) => c.json(policyReadiness(root, policies(), (await queue.status()).repositories)));
+  api.get('/api/onboarding', (c) => c.json(onboarding
+    ? { enabled: true, managedDirectory: onboarding.managed, githubCredentials: onboarding.credentials, defaults: ONBOARDING_DEFAULTS, limits: ONBOARDING_LIMITS }
+    : { enabled: false }));
+  api.post('/api/onboarding/inspect', async (c) => {
+    if (!onboarding) throw new Error('onboarding_disabled');
+    const body = await parseBody(c.req.raw);
+    if (Object.keys(body).length !== 1 || !Object.hasOwn(body, 'repository')) throw new Error('invalid_repository_input');
+    return c.json(await onboarding.inspect(body.repository));
+  });
+  api.post('/api/onboarding/approve', async (c) => {
+    if (!onboarding) throw new Error('onboarding_disabled');
+    return c.json(await onboarding.approve(await parseBody(c.req.raw)), 201);
+  });
   api.post('/api/repositories', async (c) => {
     const body = await parseBody(c.req.raw);
     if (Object.keys(body).length !== 2 || typeof body.repository !== 'string' || typeof body.policyId !== 'string' || !policyIdPattern.test(body.policyId)) {
@@ -166,7 +191,7 @@ export function createApi(options: {
     }
     const { repository, policyId } = body as unknown as RegisterRepository;
     const name = repositoryName(repository);
-    const policy = policies.get(policyId);
+    const policy = policies().get(policyId);
     if (!policy) throw new Error('policy_not_found');
     if ((await queue.status()).repositories.some((item) => item.name === name)) throw new Error('repository_already_registered');
     return c.json(await queue.register(name, policy), 201);
