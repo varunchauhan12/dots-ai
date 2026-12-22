@@ -13,6 +13,7 @@ const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 const temp = (prefix: string) => { const dir = mkdtempSync(join(realpathSync(tmpdir()), prefix)); dirs.push(dir); return dir; };
 const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null' } }).toString().trim();
+const vitest = { 'node_modules/vitest': { resolved: 'https://registry.npmjs.org/vitest/-/vitest-4.0.0.tgz', integrity: `sha512-${Buffer.alloc(64, 7).toString('base64')}` } };
 const lock = (packages: Record<string, object> = { 'node_modules/vitest': { resolved: 'https://registry.npmjs.org/vitest/-/vitest-4.0.0.tgz', integrity: `sha512-${Buffer.alloc(64, 7).toString('base64')}` } }) =>
   JSON.stringify({ lockfileVersion: 3, packages: { '': {}, ...packages } });
 
@@ -36,7 +37,7 @@ function upstream(files: Record<string, string>) {
   git(dir, 'update-ref', 'refs/pull/1/head', head);
   return { dir, base, head };
 }
-const node = { 'package.json': JSON.stringify({ scripts: { test: 'vitest run', 'test:watch': 'vitest', 'test:e2e': 'playwright test', lint: 'eslint .' } }),
+const node = { 'package.json': JSON.stringify({ scripts: { test: 'vitest run', 'test:watch': 'vitest --watch', 'test:e2e': 'playwright test', lint: 'eslint .' } }),
   'package-lock.json': lock(), 'src/index.ts': 'export const x = 1;\n', 'src/index.test.ts': 'test\n', 'packages/api/src/server.ts': 'x\n', 'README.md': '#\n' };
 
 function fixture(remotes: Record<string, string>, options: { identity?: (name: string) => Promise<{ id: number; name: string }> } = {}) {
@@ -102,9 +103,10 @@ describe('onboarding', () => {
     const proposal = inspected.body;
     expect(proposal).toMatchObject({ repository: 'acme/stock', revision: remote.base, defaultBranch: 'main', packageManager: 'npm', lockfileVersion: 3,
       policyId: 'gh-acme-stock', problems: [], dependencies: { total: 1, unsupported: 0 },
-      editableCandidates: [{ path: 'packages/api/src/', files: 1 }, { path: 'src/', files: 1 }],
+      editableCandidates: [{ path: 'packages/api/src/', files: 1, conventional: true }, { path: 'src/', files: 1, conventional: true }],
       suggested: { tests: ['test'], install: true, loopback: false, testTimeoutSeconds: 90, model: { attemptsPerRole: 1, requestsPerAttempt: 1, timeoutSeconds: 45 } } });
     expect(proposal.testScripts.map((item: any) => [item.name, item.supported])).toEqual([['test', true], ['test:e2e', false], ['test:watch', false]]);
+    expect(proposal.editableCandidates.every((item: any) => item.conventional)).toBe(true);
     expect(proposal.warnings.join(' ')).toMatch(/not in the local npm cache/);
     // No working tree, no executable repository content: only Git metadata exists in the managed checkout.
     expect(readdirSync(join(managed, 'acme--stock'))).toEqual(['.git']);
@@ -159,7 +161,11 @@ describe('onboarding', () => {
     ['jest runner', { 'package.json': JSON.stringify({ scripts: { test: 'jest' } }), 'package-lock.json': lock(), 'src/a.ts': 'x' }, ['unsupported_test_runner']],
     ['shell in test script', { 'package.json': JSON.stringify({ scripts: { test: 'vitest run && curl evil' } }), 'package-lock.json': lock(), 'src/a.ts': 'x' }, ['unsupported_test_runner']],
     ['no test script', { 'package.json': JSON.stringify({ scripts: { build: 'tsc' } }), 'package-lock.json': lock(), 'src/a.ts': 'x' }, ['test_script_missing']],
-    ['git dependency', { 'package.json': JSON.stringify({ scripts: { test: 'vitest run' } }), 'package-lock.json': lock({ 'node_modules/x': { resolved: 'git+ssh://git@github.com/a/x.git' } }), 'src/a.ts': 'x' }, ['unsupported_dependency_source']],
+    ['git dependency', { 'package.json': JSON.stringify({ scripts: { test: 'vitest run' } }), 'package-lock.json': lock({ ...vitest, 'node_modules/x': { resolved: 'git+ssh://git@github.com/a/x.git' } }), 'src/a.ts': 'x' }, ['unsupported_dependency_source']],
+    ['vitest not installed', { 'package.json': JSON.stringify({ scripts: { test: 'vitest run' } }), 'package-lock.json': lock({}), 'src/a.ts': 'x' }, ['vitest_not_locked']],
+    ['frontend/backend without a root package', { 'frontend/package.json': '{}', 'frontend/package-lock.json': lock(), 'backend/src/a.ts': 'x' }, ['package_json_not_at_root', 'lockfile_missing']],
+    ['vitest watch only', { 'package.json': JSON.stringify({ scripts: { test: 'vitest watch', 'test:ui': 'vitest --ui' } }), 'package-lock.json': lock(), 'src/a.ts': 'x' }, ['unsupported_test_runner']],
+    ['env file tracked', { 'package.json': JSON.stringify({ scripts: { test: 'vitest run' } }), 'package-lock.json': lock(), 'src/a.ts': 'x', '.env': 'SECRET=1' }, ['unsafe_tracked_path']],
     ['old lockfile', { 'package.json': JSON.stringify({ scripts: { test: 'vitest run' } }), 'package-lock.json': JSON.stringify({ lockfileVersion: 1, dependencies: {} }), 'src/a.ts': 'x' }, ['unsupported_lockfile_version']],
     ['no editable sources', { 'package.json': JSON.stringify({ scripts: { test: 'vitest run' } }), 'package-lock.json': lock(), 'tests/a.test.ts': 'x', 'config/a.ts': 'x' }, ['no_editable_sources']],
   ])('detects an unsupported project: %s', async (_label, files, problems) => {
@@ -195,6 +201,43 @@ describe('onboarding', () => {
     expect(() => createOnboarding({ root, managed: join(root, '.tywin', 'repos'), github: {} as never, queue: queue as never }))
       .toThrow('invalid_managed_directory');
     expect(existsSync(join(root, '.tywin', 'repos'))).toBe(true);
+  });
+});
+
+describe('compatibility audit', () => {
+  test.each([
+    ['vitest run', null], ['vitest', null], ['npx vitest run --project api', null], ['vitest --run --coverage', null], ['vitest run --reporter=verbose', null],
+    ['vitest watch', /does not run the test suite once/], ['vitest --watch', /Watch/], ['vitest --ui', /Watch/], ['vitest bench', /does not run/],
+    ['jest', /Only Vitest/], ['cross-env CI=1 vitest run', /Only Vitest/], ['vitest run && echo ok', /Shell operators/], ['vitest run $(id)', /Shell operators/],
+  ])('test script %s', async (command, expected) => {
+    const { supportedVitestScript } = await import('../src/onboarding.ts');
+    const reason = supportedVitestScript(command);
+    if (expected === null) expect(reason).toBeNull(); else expect(reason).toMatch(expected);
+  });
+
+  test('offers frontend/backend, flat and root-level code layouts, suggesting only conventional folders', async () => {
+    const remote = upstream({ 'package.json': JSON.stringify({ scripts: { test: 'vitest' } }), 'package-lock.json': lock(),
+      'backend/src/app.ts': 'x', 'frontend/src/main.tsx': 'x', 'api/routes/users.js': 'x', 'server.js': 'x', 'vite.config.ts': 'x', 'tests/a.test.ts': 'x', 'scripts/x.js': 'x' });
+    const { post } = fixture({ 'acme/layout': remote.dir });
+    const proposal = (await post('/api/onboarding/inspect', { repository: 'acme/layout' })).body;
+    expect(proposal.problems).toEqual([]);
+    expect(proposal.editableCandidates.map((item: any) => [item.path, item.conventional])).toEqual([
+      ['api/', false], ['backend/src/', true], ['frontend/src/', true], ['server.js', false]]);
+    expect(proposal.suggested.editable).toEqual(['backend/src/', 'frontend/src/']);
+    expect(proposal.testScripts).toEqual([{ name: 'test', command: 'vitest', supported: true, reason: null }]);
+    const approved = await post('/api/onboarding/approve', approval(proposal, { editable: ['api/', 'server.js'] }));
+    expect([approved.status, approved.body.repository?.policy.editable]).toEqual([201, ['api/', 'server.js']]);
+  });
+
+  test('suggests a non-conventional folder when it is the only code location, and accepts the yarnpkg registry', async () => {
+    const remote = upstream({ 'package.json': JSON.stringify({ scripts: { test: 'vitest run' } }),
+      'package-lock.json': lock({ ...vitest, 'node_modules/y': { resolved: 'https://registry.yarnpkg.com/y/-/y-1.0.0.tgz', integrity: `sha512-${Buffer.alloc(64, 9).toString('base64')}` } }),
+      'routes/index.js': 'x' });
+    const { post } = fixture({ 'acme/flat': remote.dir });
+    const proposal = (await post('/api/onboarding/inspect', { repository: 'acme/flat' })).body;
+    expect(proposal.problems).toEqual([]);
+    expect(proposal.dependencies).toMatchObject({ total: 2, unsupported: 0 });
+    expect(proposal.suggested.editable).toEqual(['routes/']);
   });
 });
 

@@ -28,15 +28,38 @@ export const ONBOARDING_DEFAULTS = { model: { attemptsPerRole: 1, requestsPerAtt
 
 const SOURCE_DIRS = new Set(['src', 'lib', 'app', 'source', 'server', 'client', 'components', 'pages']);
 const TEST_SCRIPT = /^test(?::[a-zA-Z0-9_-]+)?$/;
-// The runner appends `-- --reporter=json --outputFile=...`, which only a one-shot Vitest invocation accepts.
-const VITEST_RUN = /^(?:npx\s+)?vitest\s+(?:run|--run)(?:\s|$)/;
-const REGISTRY = 'https://registry.npmjs.org/';
+// Mirrors src/external-git.ts snapshotCommit: what a run can check out.
+const MAX_FILES = 2_000;
+const MAX_BYTES = 24 * 1024 * 1024;
+const UNSAFE_PART = /^\.{1,2}$|^\.git$|^\.tywin(?:-|$)|^node_modules$|^\.npmrc$|^\.env(?:\.|$)/i;
+// Registries whose tarballs npm stores in its content-addressed cache by integrity (offline installs need only the cache).
+const REGISTRIES = ['https://registry.npmjs.org/', 'https://registry.yarnpkg.com/'];
+
+/**
+ * The runner appends `-- --reporter=json --outputFile=...` and runs with CI=true and no TTY, so Vitest runs once
+ * even without `run`. Watch, UI and non-test subcommands never finish, and shell operators would run other code.
+ */
+export function supportedVitestScript(command: string): string | null {
+  if (/[;&|`$<>()\n\\'"]/.test(command)) return 'Shell operators, quotes and substitutions are not supported in test scripts.';
+  const tokens = command.trim().split(/\s+/);
+  if (tokens[0] === 'npx') tokens.shift();
+  if (tokens[0] !== 'vitest') return 'Only Vitest test scripts are supported (for example `vitest run`).';
+  const [subcommand] = tokens.slice(1).filter((token) => !token.startsWith('-'));
+  if (subcommand !== undefined && subcommand !== 'run' && /^(?:watch|dev|bench|list|init|serve|typecheck)$/.test(subcommand)) {
+    return `\`vitest ${subcommand}\` does not run the test suite once.`;
+  }
+  if (tokens.some((token) => /^(?:--watch|-w|--ui|--outputFile(?:=.*)?|--standalone)$/.test(token))) {
+    return 'Watch, UI and output-file flags conflict with how Tywin records results.';
+  }
+  return null;
+}
 
 export type ProblemCode = 'package_json_missing' | 'package_json_invalid' | 'unsupported_package_manager' | 'lockfile_missing' |
   'unsupported_lockfile_version' | 'unsupported_dependency_source' | 'test_script_missing' | 'unsupported_test_runner' |
-  'no_editable_sources' | 'unsupported_git_entry' | 'unsupported_tree_size';
+  'no_editable_sources' | 'unsupported_git_entry' | 'unsupported_tree_size' | 'package_json_not_at_root' | 'unsafe_tracked_path' | 'vitest_not_locked';
 export interface TestScript { name: string; command: string; supported: boolean; reason: string | null }
-export interface EditableCandidate { path: string; files: number }
+/** `conventional` folders (src/, lib/, app/ …) are suggested; other code folders and root files are offered unchecked. */
+export interface EditableCandidate { path: string; files: number; conventional: boolean }
 export interface OnboardingProposal {
   repository: string;
   githubId: number;
@@ -207,21 +230,26 @@ export function createOnboarding(options: {
         .split('\n').find((ref) => ref && !ref.startsWith('pull/') && ref !== 'HEAD' && ref !== 'HEAD-commit') ?? 'HEAD';
     } catch { /* label only */ }
     const show = (path: string) => { try { return git(['show', '--end-of-options', `${head}:${path}`]).toString('utf8'); } catch { return null; } };
-    const entries = git(['ls-tree', '-rz', '--full-tree', head]).toString().split('\0').filter(Boolean);
+    const entries = git(['ls-tree', '-rlz', '--full-tree', head]).toString().split('\0').filter(Boolean);
     const problems = new Set<ProblemCode>();
     const warnings: string[] = [];
-    if (entries.length > 2_000) problems.add('unsupported_tree_size');
+    if (!entries.length || entries.length > MAX_FILES) problems.add('unsupported_tree_size');
     const files: string[] = [];
+    let bytes = 0;
     for (const entry of entries) {
-      const match = /^(\d{6}) (\w+) [a-f0-9]+\t([\s\S]+)$/.exec(entry);
-      if (!match || !['100644', '100755'].includes(match[1]!)) problems.add('unsupported_git_entry');
-      else files.push(match[3]!);
+      const match = /^(\d{6}) (\w+) [a-f0-9]+\s+(\d+|-)\t([\s\S]+)$/.exec(entry);
+      if (!match || !['100644', '100755'].includes(match[1]!)) { problems.add('unsupported_git_entry'); continue; }
+      const path = match[4]!;
+      bytes += Number(match[3]);
+      if (path.split('/').some((part) => !part || UNSAFE_PART.test(part)) || /[\x00-\x1f\\]/.test(path)) problems.add('unsafe_tracked_path');
+      files.push(path);
     }
+    if (bytes > MAX_BYTES) problems.add('unsupported_tree_size');
 
     const manifestText = show('package.json');
     let scripts: Record<string, unknown> = {};
     let packageManager: OnboardingProposal['packageManager'] = null;
-    if (manifestText === null) problems.add('package_json_missing');
+    if (manifestText === null) problems.add(files.some((file) => /^[^/]+(?:\/[^/]+)?\/package\.json$/.test(file)) ? 'package_json_not_at_root' : 'package_json_missing');
     else {
       try {
         const manifest = JSON.parse(manifestText) as { scripts?: Record<string, unknown>; packageManager?: unknown };
@@ -232,6 +260,7 @@ export function createOnboarding(options: {
     }
     const lockText = show('package-lock.json');
     let lockfileVersion: number | null = null;
+    let vitestLocked = true;
     const dependencies = { total: 0, cached: 0, missing: 0, unsupported: 0 };
     if (lockText === null) {
       if (files.some((file) => ['yarn.lock', 'pnpm-lock.yaml', 'bun.lockb', 'bun.lock'].includes(file))) problems.add('unsupported_package_manager');
@@ -241,12 +270,13 @@ export function createOnboarding(options: {
         const lock = JSON.parse(lockText) as { lockfileVersion?: number; packages?: Record<string, { resolved?: string; integrity?: string; link?: boolean; optional?: boolean; os?: unknown; cpu?: unknown }> };
         lockfileVersion = typeof lock.lockfileVersion === 'number' ? lock.lockfileVersion : null;
         if (!lockfileVersion || lockfileVersion < 2 || !lock.packages) problems.add('unsupported_lockfile_version');
+        else if (!Object.keys(lock.packages).some((key) => key === 'node_modules/vitest' || key.endsWith('/node_modules/vitest'))) vitestLocked = false;
         for (const [key, entry] of Object.entries(lock.packages ?? {})) {
           if (!key || entry.link || entry.resolved === undefined) continue; // root, workspace links and bundled deps
           // npm skips optional packages built for another platform, so they need no cache entry.
           if (entry.optional && !(platformMatches(entry.os, process.platform) && platformMatches(entry.cpu, process.arch))) continue;
           dependencies.total++;
-          const path = entry.resolved.startsWith(REGISTRY) && entry.integrity ? cachePath(entry.integrity) : null;
+          const path = REGISTRIES.some((registry) => entry.resolved!.startsWith(registry)) && entry.integrity ? cachePath(entry.integrity) : null;
           if (!path) { dependencies.unsupported++; continue; }
           if (existsSync(path)) dependencies.cached++; else dependencies.missing++;
         }
@@ -259,24 +289,27 @@ export function createOnboarding(options: {
 
     const testScripts: TestScript[] = Object.entries(scripts).filter(([name]) => TEST_SCRIPT.test(name)).map(([name, command]) => {
       const text = typeof command === 'string' ? command.trim() : '';
-      const supported = VITEST_RUN.test(text) && !/[;&|`$<>]/.test(text);
-      return { name, command: text.slice(0, 200), supported, reason: supported ? null : 'Only one-shot Vitest scripts (`vitest run …`) without shell operators are supported.' };
+      const reason = text ? supportedVitestScript(text) : 'The script is empty.';
+      return { name, command: text.slice(0, 200), supported: reason === null, reason };
     }).sort((a, b) => a.name.localeCompare(b.name));
     if (manifestText !== null && !testScripts.length) problems.add('test_script_missing');
     else if (testScripts.length && !testScripts.some((script) => script.supported)) problems.add('unsupported_test_runner');
+    else if (testScripts.some((script) => script.supported) && lockText !== null && !vitestLocked) problems.add('vitest_not_locked');
 
-    const counts = new Map<string, number>();
+    // Conventional folders (src/, backend/src/, packages/api/src/) are suggested. Code elsewhere, such as routes/ or a
+    // root-level server.js, is offered for the operator to opt into. The runner's editablePath rules decide eligibility.
+    const counts = new Map<string, { files: number; conventional: boolean }>();
     for (const file of files) {
-      // src/, backend/src/ and workspace layouts such as packages/api/src/.
       const parts = file.split('/');
       const index = parts.slice(0, Math.min(3, parts.length - 1)).findIndex((part) => SOURCE_DIRS.has(part));
-      const candidate = index === -1 ? null : `${parts.slice(0, index + 1).join('/')}/`;
-      if (!candidate || !safePath(candidate.slice(0, -1))) continue;
-      if (!editablePath({ editable: [candidate] } as Policy, file)) continue;
-      counts.set(candidate, (counts.get(candidate) ?? 0) + 1);
+      const candidate = index !== -1 ? `${parts.slice(0, index + 1).join('/')}/` : parts.length === 1 ? file : `${parts[0]}/`;
+      if (!safePath(candidate.replace(/\/$/, '')) || !editablePath({ editable: [candidate] } as Policy, file)) continue;
+      const current = counts.get(candidate) ?? { files: 0, conventional: index !== -1 };
+      counts.set(candidate, { ...current, files: current.files + 1 });
     }
-    const editableCandidates = [...counts].map(([path, count]) => ({ path, files: count })).sort((a, b) => a.path.localeCompare(b.path));
+    const editableCandidates = [...counts].map(([path, value]) => ({ path, ...value })).sort((a, b) => a.path.localeCompare(b.path));
     if (!editableCandidates.length) problems.add('no_editable_sources');
+    const conventional = editableCandidates.filter((item) => item.conventional);
 
     const reserved = new Set(options.reserved?.() ?? []);
     let policyId = policyIdFor(name);
@@ -284,7 +317,7 @@ export function createOnboarding(options: {
     return {
       repository: name, githubId, defaultBranch, revision: head, policyId, checkout, packageManager, lockfileVersion, dependencies,
       testScripts, editableCandidates, problems: [...problems], warnings,
-      suggested: { editable: editableCandidates.map((item) => item.path), tests: testScripts.filter((item) => item.supported).slice(0, 1).map((item) => item.name),
+      suggested: { editable: (conventional.length ? conventional : editableCandidates.filter((item) => item.path.endsWith('/'))).map((item) => item.path), tests: testScripts.filter((item) => item.supported).slice(0, 1).map((item) => item.name),
         install: lockText !== null, loopback: ONBOARDING_DEFAULTS.loopback, testTimeoutSeconds: ONBOARDING_DEFAULTS.testTimeoutSeconds, model: { ...ONBOARDING_DEFAULTS.model } },
     };
   }

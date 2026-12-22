@@ -7,7 +7,7 @@ import { explain } from '../lib/messages.ts';
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ');
 
 export function Panel({ children, className, as: Tag = 'section', ...rest }: {
-  children: ReactNode; className?: string; as?: 'section' | 'div' | 'article'; 'aria-label'?: string; 'aria-labelledby'?: string;
+  children: ReactNode; className?: string; as?: 'section' | 'div' | 'article'; 'aria-label'?: string; 'aria-labelledby'?: string; id?: string;
 }) {
   return <Tag className={cx('rounded-lg border border-line bg-surface', className)} {...rest}>{children}</Tag>;
 }

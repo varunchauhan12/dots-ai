@@ -43,7 +43,7 @@ const badRequests = new Set(['invalid_repository_input', 'unsupported_repository
 const conflicts = new Set(['onboarding_revision_changed', 'onboarding_not_inspected', 'managed_checkout_conflict', 'queue_busy', 'repository_paused', 'shift_scheduler_busy', 'repository_already_registered', 'shift_already_ended', 'event_cursor_expired']);
 const onboardingProblems = new Set(['package_json_missing', 'package_json_invalid', 'unsupported_package_manager', 'lockfile_missing',
   'unsupported_lockfile_version', 'unsupported_dependency_source', 'test_script_missing', 'unsupported_test_runner', 'no_editable_sources',
-  'unsupported_git_entry', 'unsupported_tree_size', 'revision_unavailable']);
+  'unsupported_git_entry', 'unsupported_tree_size', 'revision_unavailable', 'package_json_not_at_root', 'unsafe_tracked_path', 'vitest_not_locked']);
 const invalidPolicies = new Set([...onboardingProblems, 'invalid_external_policy', 'invalid_sonar_project', 'invalid_model_limits', 'invalid_test_timeout', 'authorization_must_name_git_root',
   'unauthorized_repository', 'github_origin_mismatch', 'unsupported_github_origin', 'git_command_failed', 'invalid_commit', 'shift_repository_not_registered']);
 const missing = new Set(['repository_not_found_or_private', 'repository_not_accessible', 'not_found', 'job_not_found', 'repository_not_found', 'shift_not_found', 'artifact_not_found', 'policy_not_found']);

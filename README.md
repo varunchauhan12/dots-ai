@@ -1,6 +1,25 @@
 # Tywin AI
 
-> **First run:** see [docs/judges.md](docs/judges.md) to launch Tywin and connect a GitHub repository from the browser.
+Tywin is a local, macOS-only maintenance agent for pull requests. On a schedule (a "Night Shift"), it runs each authorized PR's tests in a sandbox. If they fail, three Tirion specialists diagnose and propose a patch, and Tywin re-runs the original tests to validate it. In the morning you review the validated, unapplied patches. Publishing or merging them is a separate operator action.
+
+## Quick start
+
+Full walkthrough: **[docs/judges.md](docs/judges.md)**.
+
+```sh
+# Prerequisites: macOS, Node.js 22.18+, npm, git, and Tirion signed in (tirion auth login)
+git clone https://github.com/varunchauhan12/tywin-ai.git && cd tywin-ai
+npm install && (cd web && npm install && npm run build)
+
+export TYWIN_API_TOKEN="$(openssl rand -hex 32)"           # local console↔API secret
+read -rs 'GH_TOKEN?Read-only GitHub token (Enter to skip): '; [[ -n $GH_TOKEN ]] && export GH_TOKEN
+mkdir -p ~/tywin-state && export TYWIN_STATE_ROOT=~/tywin-state
+cd web && npm run stack                                   # open http://127.0.0.1:4318
+```
+
+In the console, go to **Repositories → Try Stockroom**. Review the suggested policy, then **Approve and register**. Next, open **Mission Control → Start shift**, pin the PR revisions to repair, set a small model-request budget, and start. Nothing runs and no model is called until you start a shift.
+
+**Supported projects:** Node.js with npm and Vitest, run on macOS. package.json, package-lock.json and a Vitest test script must be committed at the repository root, and dependencies must come from the public npm registry. See [Supported projects](docs/judges.md#supported-projects-and-known-limitations).
 
 
 Tywin coordinates three AI specialists and deterministic verification with Omega for explicitly authorized local Git repositories. The built-in frontend/backend mismatch demo remains available. Omega runs the graph and delegates each specialist to a separate headless Tirion session; Omega does not need its own model provider. Tirion still needs an authenticated provider and retains its configured security and spending controls.

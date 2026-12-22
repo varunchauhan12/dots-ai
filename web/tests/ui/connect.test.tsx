@@ -13,7 +13,7 @@ const proposal: OnboardingProposal = {
   repository: 'acme/ledger', githubId: 8, defaultBranch: 'main', revision: 'e'.repeat(40), policyId: 'gh-acme-ledger', checkout: '/state/tywin-repositories/acme--ledger',
   packageManager: 'npm', lockfileVersion: 3, dependencies: { total: 40, cached: 38, missing: 2, unsupported: 0 },
   testScripts: [{ name: 'test', command: 'vitest run', supported: true, reason: null }, { name: 'test:e2e', command: 'playwright test', supported: false, reason: 'Only one-shot Vitest scripts' }],
-  editableCandidates: [{ path: 'packages/api/src/', files: 4 }, { path: 'src/', files: 12 }], problems: [],
+  editableCandidates: [{ path: 'packages/api/src/', files: 4, conventional: true }, { path: 'src/', files: 12, conventional: true }], problems: [],
   warnings: ['2 of 40 locked dependencies are not in the local npm cache.'],
   suggested: { editable: ['packages/api/src/', 'src/'], tests: ['test'], install: true, loopback: false, testTimeoutSeconds: 90, model: { attemptsPerRole: 1, requestsPerAttempt: 1, timeoutSeconds: 45 } },
 };
@@ -126,5 +126,80 @@ describe('Connect a GitHub repository', () => {
     installApi({ 'GET /api/onboarding': () => json({ enabled: false }) });
     renderAt('/repositories');
     expect(await screen.findByText(/Onboarding is disabled on this server/)).toBeInTheDocument();
+  });
+});
+
+describe('Try Stockroom and error guidance', () => {
+  const stockroomRepo: Repository = { ...repo, id: 1503362593, name: 'varunchauhan12/stockroom' };
+  const stockroomProposal = { ...proposal, repository: 'varunchauhan12/stockroom', policyId: 'gh-varunchauhan12-stockroom', warnings: [], dependencies: { total: 251, cached: 251, missing: 0, unsupported: 0 } };
+
+  it('runs the real inspection and approval for Stockroom and discovers its PRs', async () => {
+    let repositories: Repository[] = [];
+    const calls = installApi({
+      'GET /api/onboarding': () => json(status),
+      'GET /api/repositories': () => json(repositories),
+      'POST /api/onboarding/inspect': () => json(stockroomProposal),
+      'POST /api/onboarding/approve': () => { repositories = [stockroomRepo]; return json({ repository: stockroomRepo, policyId: 'gh-varunchauhan12-stockroom', revision: proposal.revision, discovery: { open: 6 } }, 201); },
+    });
+    renderAt('/repositories');
+    expect(await screen.findByText(/Supported projects/)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Try Stockroom' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Review and approve' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Approve and register' }));
+    expect(await screen.findByText(/GitHub reports 6 open pull requests/)).toBeInTheDocument();
+    expect(calls.filter((call) => call.method === 'POST').map((call) => [call.path, (call.body as { repository: string }).repository]))
+      .toEqual([['/api/onboarding/inspect', 'https://github.com/varunchauhan12/stockroom'], ['/api/onboarding/approve', 'varunchauhan12/stockroom']]);
+    expect(calls.some((call) => call.path === '/api/shifts' && call.method === 'POST')).toBe(false);
+    expect(await screen.findByText('Stockroom is connected.')).toBeInTheDocument();
+  });
+
+  it('links to the existing Stockroom entry instead of onboarding it again', async () => {
+    const calls = installApi({ 'GET /api/onboarding': () => json(status), 'GET /api/repositories': () => json([stockroomRepo]) });
+    renderAt('/repositories');
+    expect(await screen.findByText('Stockroom is connected.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View repository' })).toHaveAttribute('href', '#repository-1503362593');
+    expect(screen.getByRole('link', { name: 'Its pull requests' })).toHaveAttribute('href', '/pull-requests?repository=varunchauhan12%2Fstockroom');
+    expect(screen.queryByRole('button', { name: 'Try Stockroom' })).not.toBeInTheDocument();
+    expect(document.getElementById('repository-1503362593')).not.toBeNull();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+  });
+
+  it('links to an existing entry when a typed repository is already registered', async () => {
+    installApi({ 'GET /api/onboarding': () => json(status), 'GET /api/repositories': () => json([stockroomRepo]),
+      'POST /api/onboarding/inspect': () => json({ error: 'repository_already_registered' }, 409) });
+    renderAt('/repositories');
+    await connect('https://github.com/varunchauhan12/stockroom.git');
+    const panel = await screen.findByRole('alert', { name: 'Already connected' });
+    expect(within(panel).getByRole('link', { name: /View varunchauhan12\/stockroom/ })).toHaveAttribute('href', '#repository-1503362593');
+  });
+
+  it.each([
+    ['repository_clone_failed', 502, 'Could not reach GitHub or the Tywin API', /internet connection/],
+    ['github_http_401', 502, 'GitHub access problem', /invalid or expired/],
+    ['repository_not_found_or_private', 404, 'GitHub access problem', /private repository, restart Tywin with a read-only GH_TOKEN/],
+    ['unsupported_repository_host', 400, 'Repository address not accepted', /owner\/repository/],
+  ])('categorizes %s with a resolution', async (code, statusCode, title, resolution) => {
+    installApi({ 'GET /api/onboarding': () => json(status), 'POST /api/onboarding/inspect': () => json({ error: code }, statusCode) });
+    renderAt('/repositories');
+    await connect('acme/ledger');
+    const panel = await screen.findByRole('alert', { name: title });
+    expect(within(panel).getByText(resolution)).toBeInTheDocument();
+  });
+
+  it('shows unsupported structure with per-problem fixes, and dependency prerequisites separately', async () => {
+    installApi({ 'GET /api/onboarding': () => json(status),
+      'POST /api/onboarding/inspect': () => json({ ...proposal, problems: ['package_json_not_at_root', 'unsupported_test_runner'], warnings: [] }) });
+    const view = renderAt('/repositories');
+    await connect('acme/ledger');
+    const blocked = await screen.findByRole('alert', { name: 'Unsupported project structure' });
+    expect(within(blocked).getByText(/only in a subfolder/)).toBeInTheDocument();
+    expect(within(blocked).getByText(/"test": "vitest run"/)).toBeInTheDocument();
+    view.unmount();
+    installApi({ 'GET /api/onboarding': () => json(status), 'POST /api/onboarding/inspect': () => json(proposal) });
+    renderAt('/repositories');
+    await connect('acme/ledger');
+    const prerequisite = await screen.findByLabelText('Dependency prerequisite');
+    expect(within(prerequisite).getByText('npm run prepare-dependencies -- acme/ledger')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Review and approve' })).toBeEnabled();
   });
 });
