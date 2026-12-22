@@ -1,21 +1,23 @@
-import { KeyRound, PlugZap, RefreshCw, ServerOff, Settings2 } from 'lucide-react';
+import {
+  Activity, FileDiff, FolderGit2, GitPullRequest, History, KeyRound, LayoutGrid, PlugZap, RefreshCw, ServerOff, Settings2, Sunrise,
+} from 'lucide-react';
+import type { ReactNode } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { useConnection, type ConnectionState } from '../hooks/connection.tsx';
 import { focusShift, useShifts } from '../hooks/data.tsx';
 import { shortId } from '../lib/format.ts';
 import { Button, EASE, LiveDot, Tip, cx } from './ui.tsx';
-import { HaloTabs, HaloTabsIndicator, HaloTabsList, HaloTabsTrigger } from './vendor/halo-tabs.tsx';
 
-/** Primary navigation, rendered as Cult UI Halo Tabs whose triggers are router links. */
-export const NAV: { to: string; label: string; short: string }[] = [
-  { to: '/', label: 'Mission Control', short: 'Overview' },
-  { to: '/repositories', label: 'Repositories', short: 'Repos' },
-  { to: '/pull-requests', label: 'Pull Requests', short: 'PRs' },
-  { to: '/repairs', label: 'Repairs', short: 'Repairs' },
-  { to: '/activity', label: 'Activity', short: 'Activity' },
-  { to: '/time-machine', label: 'Time Machine', short: 'Time' },
-  { to: '/brief', label: 'Morning Brief', short: 'Brief' },
+/** The original Tywin sidebar navigation, kept as the primary navigation. */
+export const NAV: { to: string; label: string; icon: ReactNode }[] = [
+  { to: '/', label: 'Mission Control', icon: <LayoutGrid className="size-4" /> },
+  { to: '/repositories', label: 'Repositories', icon: <FolderGit2 className="size-4" /> },
+  { to: '/pull-requests', label: 'Pull Requests', icon: <GitPullRequest className="size-4" /> },
+  { to: '/repairs', label: 'Repair Review', icon: <FileDiff className="size-4" /> },
+  { to: '/activity', label: 'Agent Activity', icon: <Activity className="size-4" /> },
+  { to: '/time-machine', label: 'Time Machine', icon: <History className="size-4" /> },
+  { to: '/brief', label: 'Morning Brief', icon: <Sunrise className="size-4" /> },
 ];
 
 /** The nav item a path belongs to (Repair Review details live under /repairs/:id). */
@@ -26,37 +28,36 @@ export function sectionFor(pathname: string): string | null {
 
 function Wordmark() {
   return (
-    <NavLink to="/" className="flex shrink-0 items-center gap-2 rounded-md" aria-label="Tywin home">
-      <svg viewBox="0 0 32 32" className="size-7" aria-hidden>
+    <NavLink to="/" className="flex items-center gap-2.5 rounded-md px-2" aria-label="Tywin home">
+      <svg viewBox="0 0 32 32" className="size-7 shrink-0" aria-hidden>
         <rect x="0.5" y="0.5" width="31" height="31" rx="8" fill="#1B1E23" stroke="rgba(255,255,255,0.08)" />
         <path d="M9 10.5h14M16 10.5v12" stroke="#D5BC86" strokeWidth="2.4" strokeLinecap="round" />
         <circle cx="16" cy="24.2" r="1.3" fill="#D5BC86" opacity="0.6" />
       </svg>
-      <span className="hidden text-[15px] font-semibold tracking-[-0.02em] text-ink sm:inline">Tywin</span>
+      <div className="hidden leading-none lg:block">
+        <div className="text-[14px] font-semibold tracking-[-0.01em] text-ink">Tywin</div>
+        <div className="mt-1 text-2xs text-ink-4">Autonomous maintenance</div>
+      </div>
     </NavLink>
   );
 }
 
-/** Halo Tabs as navigation: the active tab follows the route, so direct links, history and keyboard focus keep working. */
-function Navigation() {
-  const { pathname } = useLocation();
-  const value = sectionFor(pathname);
+/** Sidebar item. Below the lg breakpoint the sidebar collapses to icons, with the label kept for assistive tech and as a tooltip. */
+function NavItem({ to, label, icon }: { to: string; label: string; icon: ReactNode }) {
   return (
-    <nav aria-label="Primary" className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]">
-      <HaloTabs value={value} className="w-auto flex-none gap-0">
-        <HaloTabsList variant="pill" className="mx-auto flex-nowrap p-0.5">
-          {NAV.map((item) => (
-            <HaloTabsTrigger key={item.to} value={item.to} nativeButton={false}
-              render={<NavLink to={item.to} end={item.to === '/'} />}
-              className="h-7 min-h-7 px-3 py-0 text-[12.5px] text-ink-3 hover:text-ink-2 data-active:text-ink group-data-[variant=pill]/halo-tabs-list:px-3 group-data-[variant=pill]/halo-tabs-list:py-0">
-              <span className="hidden md:inline">{item.label}</span>
-              <span className="md:hidden">{item.short}</span>
-            </HaloTabsTrigger>
-          ))}
-          {value && <HaloTabsIndicator variant="pill" />}
-        </HaloTabsList>
-      </HaloTabs>
-    </nav>
+    <NavLink to={to} end={to === '/'} title={label}
+      className={({ isActive }) => cx(
+        'group relative flex h-8 items-center justify-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors duration-150 lg:justify-start',
+        isActive ? 'bg-raised text-ink' : 'text-ink-3 hover:bg-raised/60 hover:text-ink-2',
+      )}>
+      {({ isActive }) => (
+        <>
+          {isActive && <motion.span layoutId="sidebar-active" className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-gold" aria-hidden transition={{ duration: 0.25, ease: EASE }} />}
+          <span className={isActive ? 'text-gold' : 'text-ink-4 group-hover:text-ink-3'}>{icon}</span>
+          <span className="sr-only lg:not-sr-only">{label}</span>
+        </>
+      )}
+    </NavLink>
   );
 }
 
@@ -73,9 +74,11 @@ function ConnectionIndicator() {
   const connection = CONNECTION[state];
   return (
     <Tip content={<>{connection.label}{status?.upstream ? <> · <span className="font-mono">{status.upstream}</span></> : null}{status?.latencyMs != null && state === 'online' ? ` · ${status.latencyMs} ms` : ''}</>}
-      trigger={<button type="button" className="flex h-7 items-center gap-1.5 rounded-lg px-2 text-2xs text-ink-3" aria-label={connection.label} />}>
+      trigger={<button type="button" aria-label={connection.label}
+        className="mt-3 flex w-full items-center justify-center gap-2 border-t border-line px-2.5 pt-4 text-2xs text-ink-3 lg:justify-start" />}>
       <LiveDot tone={connection.tone} pulse={state === 'online'} />
-      <span className="hidden lg:inline">{connection.label}</span>
+      <span className="sr-only lg:not-sr-only">{connection.label}</span>
+      {status?.latencyMs != null && state === 'online' && <span className="ml-auto hidden font-mono text-ink-4 lg:inline">{status.latencyMs}ms</span>}
     </Tip>
   );
 }
@@ -101,7 +104,7 @@ function ConnectionBanner() {
 function ShiftIndicator() {
   const { data } = useShifts();
   const shift = focusShift(data);
-  if (!shift || shift.persisted.endedAt !== undefined) return <span className="hidden text-2xs text-ink-4 xl:inline">No active shift</span>;
+  if (!shift || shift.persisted.endedAt !== undefined) return <span className="text-xs text-ink-4">No active shift</span>;
   const running = shift.process === 'running_here';
   return (
     <NavLink to="/" className="flex h-7 items-center gap-1.5 rounded-lg border border-gold-line bg-gold-soft px-2 text-2xs text-gold">
@@ -116,30 +119,33 @@ export function AppShell() {
   const location = useLocation();
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex min-h-screen flex-col">
-        <header data-app-header className="sticky top-0 z-40 border-b border-white/[0.05] bg-canvas/85 backdrop-blur-md">
-          <div className="mx-auto flex h-14 w-full max-w-[1360px] items-center gap-3 px-4 sm:px-6">
-            <Wordmark />
-            <Navigation />
-            <div className="flex shrink-0 items-center gap-1">
-              <ShiftIndicator />
-              <ConnectionIndicator />
-              <NavLink to="/settings" aria-label="Settings"
-                className={({ isActive }) => cx('grid size-8 place-items-center rounded-lg transition-colors', isActive ? 'bg-raised text-gold' : 'text-ink-3 hover:bg-raised hover:text-ink')}>
-                <Settings2 className="size-4" />
-              </NavLink>
-            </div>
+      <div className="flex min-h-screen">
+        <aside data-app-header className="sticky top-0 flex h-screen w-14 shrink-0 flex-col border-r border-line bg-canvas px-2 py-5 lg:w-[232px] lg:px-3">
+          <Wordmark />
+          <nav className="mt-8 space-y-0.5" aria-label="Primary">
+            {NAV.map((item) => <NavItem key={item.to} {...item} />)}
+          </nav>
+          <div className="mt-auto space-y-0.5">
+            <NavItem to="/settings" label="Settings" icon={<Settings2 className="size-4" />} />
+            <ConnectionIndicator />
           </div>
-          <ConnectionBanner />
-        </header>
-        <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 py-6 sm:px-6">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={sectionFor(location.pathname) ?? location.pathname}
-              initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.2, ease: EASE }}>
-              <Outlet />
-            </motion.div>
-          </AnimatePresence>
-        </main>
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header data-app-header className="sticky top-0 z-30 border-b border-line bg-canvas/90 backdrop-blur-md">
+            <div className="flex h-12 items-center justify-end gap-4 px-4 sm:px-8">
+              <ShiftIndicator />
+            </div>
+            <ConnectionBanner />
+          </header>
+          <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 sm:px-8 sm:py-8">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div key={sectionFor(location.pathname) ?? location.pathname}
+                initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.2, ease: EASE }}>
+                <Outlet />
+              </motion.div>
+            </AnimatePresence>
+          </main>
+        </div>
       </div>
     </MotionConfig>
   );
