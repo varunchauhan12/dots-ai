@@ -233,7 +233,7 @@ test('resumes a killed shift under its original run and charges completed specia
   } finally { queue.close(); }
 }, 25_000);
 
-test('recovers a killed queue worker under the same Omega run without replaying completed specialists', async () => {
+test.each(['repair', 'investigate'])('recovers a killed queue worker after %s without replaying completed specialists', async (node) => {
   const root = fixture();
   const one = repository(root, 'one', 2);
   const rows = [pull(1, one.sha)];
@@ -243,21 +243,24 @@ test('recovers a killed queue worker under the same Omega run without replaying 
     await queue.register('example/one', one.policy);
     await queue.discover();
     const [job] = (await queue.status()).jobs;
-    const child = fork(childScript, ['crash', String(job.id), one.sha], { cwd: root, execArgv: [], stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
+    const crash = node === 'investigate' ? 'investigator-crash' : 'crash';
+    const child = fork(childScript, [crash, String(job.id), one.sha], { cwd: root, execArgv: [], stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
     let diagnostics = '';
     child.stderr!.on('data', (data) => { diagnostics += data; });
     const closed = once(child, 'close');
-    let ready: { runId: string } | undefined;
+    let ready: { runId: string; boundary?: { workflowRunId: string; checkpointId: string; completed: string[]; next: string[] } } | undefined;
     try {
       [ready] = await Promise.race([once(child, 'message', { signal: AbortSignal.timeout(10_000) }), closed.then(() => [])]);
       expect(ready, diagnostics).toBeDefined();
+      if (node === 'investigate') expect(ready?.boundary).toMatchObject({ completed: expect.arrayContaining(['investigate']), next: ['repair'] });
       await expect(queue.work(job.id, one.sha)).rejects.toThrow('queue_busy');
     } finally {
       if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
       expect(await closed).toEqual([null, 'SIGKILL']);
     }
     expect((await queue.status()).jobs).toMatchObject([{ status: 'interrupted', runId: ready!.runId }]);
-    const resumed = spawnSync(process.execPath, [childScript, 'resume', String(job.id), one.sha], { cwd: root, encoding: 'utf8', timeout: 10_000 });
+    const resume = node === 'investigate' ? 'investigator-resume' : 'resume';
+    const resumed = spawnSync(process.execPath, [childScript, resume, String(job.id), one.sha], { cwd: root, encoding: 'utf8', timeout: 10_000 });
     expect(resumed.status, resumed.stderr).toBe(0);
     expect(JSON.parse(resumed.stdout)).toMatchObject({ status: 'repaired', runId: ready!.runId });
     const dir = join(root, '.tywin', ready!.runId);
@@ -276,6 +279,12 @@ test('recovers a killed queue worker under the same Omega run without replaying 
     const events = readFileSync(join(dir, 'events.jsonl'), 'utf8').trim().split('\n').map((row) => JSON.parse(row) as SpecialistEvent);
     const agents = events.filter((event) => event.kind === 'agent.attempt.started');
     expect(agents.map((event) => event.role)).toEqual(['investigator', 'repair_engineer', 'reviewer']);
+    if (ready?.boundary) {
+      const index = events.findIndex((event) => event.kind === ('run.resuming' as string));
+      expect(index).toBeGreaterThan(0);
+      expect(events[index]).toMatchObject({ workflowRunId: ready.boundary.workflowRunId, checkpointId: ready.boundary.checkpointId });
+      expect(events.slice(index).filter((event) => event.kind === 'agent.attempt.started').map(({ role }) => role)).toEqual(['repair_engineer', 'reviewer']);
+    }
     expect(agents.every((event) => event.jobId === job.id && event.prNumber === 1 && event.runId === ready!.runId && event.githubRepository === 'example/one')).toBe(true);
   } finally { queue.close(); }
 }, 25_000);
