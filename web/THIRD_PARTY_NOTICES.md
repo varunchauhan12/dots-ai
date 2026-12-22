@@ -16,11 +16,11 @@ rendered without data, which the console never does.
 | `terminal-animation.tsx` | Cult UI | `https://www.cult-ui.com/r/terminal-animation.json` |
 | `timer.tsx` | Cult UI | `https://www.cult-ui.com/r/timer.json` |
 | `agent-suggest-card-stack.tsx` | Cult UI | `https://www.cult-ui.com/r/agent-suggest-card-stack.json` |
+| `halo-tabs.tsx` | Cult UI | `https://www.cult-ui.com/r/halo-tabs.json` |
 
-Kokonut UI's AI Connect and AI Schedule, and Cult UI's Halo Tabs, were evaluated and are not
-vendored: AI Connect models an OAuth grant and AI Schedule a calendar booking with external
-avatars, neither of which matches what Tywin does, and the original sidebar was kept in place of
-Halo Tabs. Their visual ideas are reimplemented in Tywin code (`ConnectRepository.tsx`,
+Kokonut UI's AI Connect and AI Schedule were evaluated and are not vendored: AI Connect models
+an OAuth grant and AI Schedule a calendar booking with external avatars, neither of which matches
+what Tywin does. Their visual ideas are reimplemented in Tywin code (`ConnectRepository.tsx`,
 `StartShiftDialog.tsx`).
 
 ## Kokonut UI

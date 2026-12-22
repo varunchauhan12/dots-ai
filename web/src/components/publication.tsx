@@ -131,7 +131,7 @@ function CommitDialog({ handoff, patch, ready, onClose, onDownload }: {
           ['Patch SHA-256', <Mono>{approval.patchSha256}</Mono>],
         ]} />
         <div><Label>Changed files</Label><ul className="mt-2 text-xs text-ink-2">{files.map((file, index) => <li key={`${index}:${file}`}><Mono>{file}</Mono></li>)}</ul></div>
-        <div><Label>Exact patch</Label><pre className="mt-2 max-h-[35vh] overflow-auto rounded-md border border-line bg-bg p-3 text-xs text-ink-2">{patch}</pre></div>
+        <div><Label>Exact patch</Label><pre className="mt-2 max-h-[35vh] overflow-auto rounded-md border border-line bg-canvas p-3 text-xs text-ink-2">{patch}</pre></div>
         <p className="text-xs text-ink-3">The download contains no credentials and does not send a write. Confirm the commit in your local terminal. Nothing is merged.</p>
         {!ready && <p role="alert" className="text-xs text-bad">This approval is no longer current. Close the dialog and refresh before continuing.</p>}
       </div>

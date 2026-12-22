@@ -155,8 +155,8 @@ function VerificationBoundary({ detail }: { detail: JobDetail }) {
   const separate: Step[] = [
     { label: 'Candidate SonarQube', value: report?.sonar?.candidate === 'not_analyzed' ? 'Not analyzed' : report?.sonar ? 'Not applicable' : 'Not configured', tone: 'muted',
       hint: 'Tywin does not analyze the repaired candidate with SonarQube. Only the pull request head baseline is shown below.' },
-    { label: 'Publication', value: 'Human approval', tone: 'muted', hint: 'Publishing needs an operator approval outside this console. See Publication and merge below.' },
-    { label: 'Merge', value: 'Human approval', tone: 'muted', hint: 'Merging is a separate, approval-bound step. It is never automatic.' },
+    { label: 'Publication', value: 'Approve & Commit', tone: 'muted', hint: 'Approve & Commit prepares a reviewed handoff here; the GitHub write runs only after you confirm it in your own terminal.' },
+    { label: 'Merge', value: 'Manual on GitHub', tone: 'muted', hint: 'Tywin does not merge. Review and merge the pull request yourself on GitHub after its checks pass.' },
   ];
   const color = { ok: 'text-ok', bad: 'text-bad', muted: 'text-ink-3', gold: 'text-gold' } as const;
   const cell = (step: Step) => (
