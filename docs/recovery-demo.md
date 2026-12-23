@@ -1,10 +1,10 @@
 # Record a genuine Omega checkpoint recovery
 
-This is one supervised **queue job**, not a second Night Shift. Run it from the Tywin checkout (`~/projects/tywin-ai`) with the existing reviewed Stockroom PR #1. The six-hour run, its database and its dashboard snapshot are not involved. The recorder is an operator-only entrypoint; the scheduler, API and autonomous repair path do not load it. The worker uses the production repair engine, confinement and validation, not test doubles. GitHub is read-only. **Preparation is safe before approval; do not run `start` or `resume` without explicit approval.**
+This is one supervised **queue job**, not a second Night Shift. Run it from your Tywin checkout with the existing reviewed Stockroom PR #1. The six-hour run, its database and its dashboard snapshot are not involved. The recorder is an operator-only entrypoint; the scheduler, API and autonomous repair path do not load it. The worker uses the production repair engine, confinement and validation, not test doubles. GitHub is read-only. **Preparation is safe before approval; do not run `start` or `resume` without explicit approval.**
 
 ## 1. Use the isolated state
 
-In each terminal, set the paths (adjust only the checkout locations for another machine):
+In each terminal, set the paths (set `APP` to your Tywin checkout):
 
 ```sh
 APP=~/projects/tywin-ai
@@ -12,11 +12,11 @@ DEMO="$APP/.tywin/recovery-demo-f55a582"
 cd "$APP"
 ```
 
-If `$DEMO/selection.json` does not exist and the demo directory has never been created, prepare it once. This registers only in `$DEMO/.tywin/queue.sqlite`, discovers live GitHub PRs, and selects #1 only if the repository ID, base and head match. It does not install or run repository code. It refuses a pre-existing state directory instead of overwriting evidence.
+If `$DEMO/selection.json` does not exist and the demo directory has never been created, prepare it once, passing a local clone of Stockroom (for example `git clone https://github.com/varunchauhan12/stockroom.git ../stockroom-recovery`). This registers only in `$DEMO/.tywin/queue.sqlite`, discovers live GitHub PRs, and selects #1 only if the repository ID, base and head match. It does not install or run repository code. It refuses a pre-existing state directory instead of overwriting evidence.
 
 ```sh
 umask 077
-node src/recovery-demo.ts prepare ../tywin-demo-app
+node src/recovery-demo.ts prepare ../stockroom-recovery
 jq . "$DEMO/selection.json"
 ```
 

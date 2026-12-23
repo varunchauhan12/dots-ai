@@ -2,6 +2,21 @@
 
 Public exports of genuine Tywin executions. Every evidence file was produced by Tywin during the run it describes. Nothing in it was written, edited or regenerated afterwards, except the redactions listed in each export's `MANIFEST.json`. The overnight run's PDF reports and `summary.json` were generated later from that evidence by `npm run report`, and are marked as such below.
 
+## Evidence index
+
+| Evidence | Link |
+| --- | --- |
+| One-page executive Morning Brief | [morning-brief.pdf](2026-12-22-stockroom-six-hour-night-shift/morning-brief.pdf) |
+| Comprehensive per-PR report | [engineering-report.pdf](2026-12-22-stockroom-six-hour-night-shift/engineering-report.pdf) |
+| Markdown Morning Brief | [MORNING-BRIEF.md](2026-12-22-stockroom-six-hour-night-shift/MORNING-BRIEF.md), and Tywin's original [brief.md](2026-12-22-stockroom-six-hour-night-shift/shifts/shift-4fe6f915-2985-487c-ae16-dcadb0d9415d/brief.md), verbatim |
+| Original six-hour timestamped event log | [events.jsonl](2026-12-22-stockroom-six-hour-night-shift/shifts/shift-4fe6f915-2985-487c-ae16-dcadb0d9415d/events.jsonl) (75 discovery polls, every dispatch, specialist attempt and settlement, 19:36:04 to 01:51:04 UTC) |
+| Six-hour results and patches | [Night Shift overview](2026-12-22-stockroom-six-hour-night-shift/) |
+| Pull-the-plug recovery demonstration (separate test) | [Recovery overview](2026-12-23-stockroom-pr1-pull-the-plug-recovery/) |
+
+The six-hour shift ran without interruption. The recovery demonstration is a separate, later test on one PR, recorded about 18 hours after the shift ended.
+
+## Exports
+
 | Export | What it is |
 | --- | --- |
 | [2026-12-22-stockroom-six-hour-night-shift](2026-12-22-stockroom-six-hour-night-shift/) | **The overnight run.** A six-hour autonomous Night Shift against Stockroom: 5 regressions repaired and validated, 1 healthy PR left alone. Includes the [Executive Brief](2026-12-22-stockroom-six-hour-night-shift/morning-brief.pdf) and [Engineering Report](2026-12-22-stockroom-six-hour-night-shift/engineering-report.pdf) PDFs. |
