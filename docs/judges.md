@@ -26,10 +26,11 @@ Run the sandbox check from a normal Terminal window, not inside another sandboxe
 ## 2. Install and launch
 
 ```sh
-git clone https://github.com/varunchauhan12/tywin-ai.git && cd tywin-ai
-npm ci && npm ci --prefix web && npm run build --prefix web
+git clone https://github.com/varunchauhan12/tywin-ai.git && cd tywin-ai && npm run setup
 npm start
 ```
+
+`npm run setup` checks macOS and its sandbox, Node.js, npm, git, and whether Tirion is installed and signed in. It uses your existing Tirion sign-in and provider and never changes them. It then installs dependencies, builds the console, and caches the demo repositories' npm packages so their sandboxed runs can install offline. It runs no repository code and makes no model call, and it is safe to run again. If you skip it, `npm start` runs it on first launch.
 
 Open **http://127.0.0.1:4318**. Ctrl-C stops Tywin, and `npm start` brings back every repository, shift and result.
 
@@ -50,8 +51,8 @@ To let Tirion install Tywin and connect both demo repositories for you, use the 
 1. **Repositories → Try Stockroom.** Tywin checks GitHub access and downloads the repository into `~/tywin-state/tywin-repositories/`. It then reads the committed configuration. Nothing from the repository runs during onboarding: no install, no scripts, no hooks. The connection is a read-only inspection, not a GitHub OAuth grant.
 2. **Check readiness.** The review shows the revision (`main @ 04228d90`), npm with lockfile v3, how many locked dependencies are in your npm cache, the editable folders (`backend/src/`, `frontend/src/`, `shared/src/`) and the supported test scripts, with `npm run test` selected.
 3. **Prepare dependencies if asked** (see below).
-4. **Approve.** Stockroom's tests start a local server, so tick **Allow loopback network during tests**. Leave the model limits at 1 attempt × 1 request per specialist. Click **Review and approve**, then **Approve and register**. Tywin saves the policy privately, registers Stockroom and discovers its 6 PRs.
-5. **Dispatch.** Paste `https://github.com/varunchauhan12/dispatch` into **Connect a GitHub repository**, then click **Inspect**. The review shows `main @ 40ac1c45`, the editable folder `src/` and `npm run test`. Leave loopback off; Dispatch's tests call the API in-process. Approve. Tywin discovers its 5 PRs.
+4. **Approve.** Stockroom's tests start a local server, so **Allow loopback network during tests** is already ticked for it. Leave the model limits at 1 attempt × 1 request per specialist. Click **Review and approve**, then **Approve and register**. Tywin saves the policy privately, registers Stockroom and discovers its 6 PRs.
+5. **Dispatch.** Click **Try Dispatch**. The review shows `main @ 40ac1c45`, the editable folder `src/` and `npm run test`. Leave loopback off; Dispatch's tests call the API in-process. Approve. Tywin discovers its 5 PRs.
 
 You now have 2 repositories and 11 current PR revisions, all queued. Nothing has run.
 

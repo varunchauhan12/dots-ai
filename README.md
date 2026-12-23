@@ -20,47 +20,34 @@ A real six-hour Night Shift on [Stockroom](https://github.com/varunchauhan12/sto
 
 ## Try Tywin
 
-You need macOS, Node.js 22.18 or later, and git. To let Tywin actually repair PRs, you also need the Tirion CLI signed in with your own model provider ([setup](docs/judges.md#1-prerequisites)). Connecting repositories and exploring PRs works without it.
+You need macOS, Node.js 22.18 or later, and git. To run repairs you also need the [Tirion](docs/judges.md#1-prerequisites) CLI, signed in with your own model provider (`tirion auth login`). Connecting repositories and browsing PRs work without it.
 
 ```sh
-git clone https://github.com/varunchauhan12/tywin-ai.git && cd tywin-ai
-npm ci && npm ci --prefix web && npm run build --prefix web
+git clone https://github.com/varunchauhan12/tywin-ai.git && cd tywin-ai && npm run setup
 npm start
 ```
 
-Open **http://127.0.0.1:4318**, then:
+`npm run setup` checks your machine, including whether Tirion is signed in, then installs and builds everything. `npm start` opens Tywin at **http://127.0.0.1:4318**. Tywin creates its internal API key for you, and there is nothing else to configure.
 
-1. **Repositories → Try Stockroom**, or paste any compatible GitHub repository URL.
-2. Approve the detected policy. Tywin discovers the repository's open PRs.
-3. **Mission Control → Start shift**: tick the PR revisions Tywin may repair, set a small model budget, and start.
-4. Explore **Activity**, **Repairs**, **Time Machine** and **Morning Brief**.
+1. **Repositories → Try Stockroom**, then **Try Dispatch**, or paste any compatible GitHub repository URL. No GitHub token is needed.
+2. Review the detected policy and click **Approve and register**. Tywin discovers each repository's open PRs.
+3. **Mission Control → Start shift**: tick the PRs Tywin may repair, keep the model budget small (3 requests per PR), and start.
+4. Watch **Activity**. When the PRs settle, open **Repairs** for the verified diffs. End the shift, or let its window run out, to get the **Morning Brief**.
 
-To connect [Dispatch](https://github.com/varunchauhan12/dispatch) as well, paste its URL in step 1. Ctrl-C stops Tywin; `npm start` brings everything back.
+Ctrl-C stops Tywin; `npm start` brings everything back.
 
 ### Or let Tirion set it up
 
 Paste this into Tirion in an empty folder:
 
 ```text
-Install and launch Tywin AI, then connect its two public demo repositories. Do not start a shift,
-run a repair, call a model through Tywin, write to GitHub, or print any secret.
-
-1. Check macOS, Node.js >= 22.18 and git. Run /usr/bin/sandbox-exec -p '(version 1) (allow default)' /usr/bin/true
-2. git clone https://github.com/varunchauhan12/tywin-ai.git && cd tywin-ai
-   npm ci && npm ci --prefix web && npm run build --prefix web
-3. Start Tywin in the background: nohup npm start > ~/tywin.log 2>&1 &
+Install and launch Tywin AI. Do not start a shift, run a repair, write to GitHub, or print any secret.
+1. Run: git clone https://github.com/varunchauhan12/tywin-ai.git && cd tywin-ai && npm run setup
+   Show me the setup summary. If it reports a problem, stop and tell me how to fix it.
+2. Start Tywin in the background: nohup npm start > ~/tywin.log 2>&1 &
    Wait until ~/tywin.log shows "Tywin console on http://127.0.0.1:4318".
-4. For https://github.com/varunchauhan12/stockroom and then https://github.com/varunchauhan12/dispatch:
-   POST {"repository":"<url>"} to http://127.0.0.1:4317/api/onboarding/inspect with the header
-   "Authorization: Bearer $(cat ~/.config/tywin/api-token)". Show me the revision, editable folders, test scripts,
-   dependencies and any problems. If dependencies are missing, run
-   TYWIN_STATE_ROOT=~/tywin-state npm run prepare-dependencies -- <owner/repo> and inspect again.
-   Then POST to /api/onboarding/approve with: repository, revision (from the inspection), editable, tests,
-   install true, testTimeoutSeconds 90, model {"attemptsPerRole":1,"requestsPerAttempt":1,"timeoutSeconds":45},
-   and loopback true for Stockroom (its tests start a local server) or false for Dispatch.
-   Stockroom: editable ["backend/src/","frontend/src/","shared/src/"], tests ["test"]. Dispatch: editable ["src/"], tests ["test"].
-5. GET /api/jobs and report the queued PRs per repository (expected 6 and 5).
-6. Tell me to open http://127.0.0.1:4318 and choose which PRs a shift may repair.
+3. Tell me to open http://127.0.0.1:4318, click Try Stockroom and Try Dispatch on the Repositories page,
+   approve each detected policy, then choose which PRs a shift may repair.
 ```
 
 ## What you need, and what you don't
