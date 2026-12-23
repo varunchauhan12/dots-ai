@@ -1,16 +1,16 @@
 /**
- * npm run report -- <shift-id> [--out <dir>] [--evidence-base-url <url>] [--evidence-layout export] [--summary]
+ * npm run report -- <shift-id> [--package <export>] [--evidence-base-url <url>] [--evidence-layout export] [--summary]
  *
  * The state root is TYWIN_STATE_ROOT, or the current folder, as for Tywin's other CLIs.
- * --out <dir>               write here instead of the shift directory; must be inside the current folder and outside .tywin
+ * --package <export>        write into the existing evidence export runs/<export>/ instead of the shift directory
  * --evidence-layout export  link evidence as laid out by scripts/export-evidence.py (run-<id>/result.json, ...)
  * --summary                 also write summary.json (every number in the PDFs) next to them
  *
  * (Re)generates the Morning Report PDFs for a finished shift from persisted evidence. Makes no model
- * request, sends no notification and never edits the brief. With --out the shift directory is not written.
+ * request, sends no notification and never edits the brief. With --package the shift directory is not written.
  */
-import { writeFileSync } from 'node:fs';
-import { join, resolve, sep } from 'node:path';
+import { readdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { shiftHistory } from './api-artifacts.ts';
@@ -18,14 +18,20 @@ import { buildReportModel, reportSummary } from './report-model.ts';
 import { writeReports } from './reports.ts';
 import type { RenderOptions } from './report-pdf.ts';
 
-const usage = 'Usage: [TYWIN_STATE_ROOT=<root>] npm run report -- <shift-id> [--out <dir>] [--evidence-base-url <https-url>] [--evidence-layout export] [--summary]';
+const usage = 'Usage: [TYWIN_STATE_ROOT=<root>] npm run report -- <shift-id> [--package <export>] [--evidence-base-url <https-url>] [--evidence-layout export] [--summary]';
 
-/** Output folders are confined to the current folder, and never inside Tywin's own state. */
-function outputDirectory(value: string, cwd: string) {
-  const base = resolve(cwd);
-  const target = resolve(base, value);
-  if (!target.startsWith(base + sep) || target === join(base, '.tywin') || target.startsWith(join(base, '.tywin') + sep)) throw new Error('invalid_output_directory');
-  return target;
+/**
+ * A package is an existing export folder directly under runs/ (created by scripts/export-evidence.py).
+ * The path is taken from the directory listing, never built from the argument.
+ */
+function packageDirectory(name: string, cwd: string) {
+  const runs = join(resolve(cwd), 'runs');
+  let entries: string[] = [];
+  try { entries = readdirSync(runs, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name); }
+  catch { /* No runs folder: no package can match. */ }
+  const found = entries.find((entry) => entry === name && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(entry));
+  if (!found) throw new Error('package_not_found');
+  return join(runs, found);
 }
 
 /** The public layout written by scripts/export-evidence.py: verbatim diffs and events, a redacted result.json, no checkpoints. */
@@ -40,7 +46,7 @@ export async function reportCli(args: string[], io: { log(line: string): void; e
     env: NodeJS.ProcessEnv = process.env, cwd: string = process.cwd()): Promise<number> {
   try {
     const { positionals, values } = parseArgs({ args, allowPositionals: true, options: {
-      out: { type: 'string' }, 'evidence-base-url': { type: 'string' }, 'evidence-layout': { type: 'string' }, summary: { type: 'boolean' } } });
+      package: { type: 'string' }, 'evidence-base-url': { type: 'string' }, 'evidence-layout': { type: 'string' }, summary: { type: 'boolean' } } });
     const [shiftId, ...extra] = positionals;
     if (!shiftId || extra.length) throw new Error('usage');
     const base = values['evidence-base-url'];
@@ -53,8 +59,8 @@ export async function reportCli(args: string[], io: { log(line: string): void; e
     if (state.endedAt === undefined) throw new Error('shift_not_ended');
     const layout = values['evidence-layout'];
     if (layout !== undefined && layout !== 'export') throw new Error('invalid_evidence_layout');
-    if (values.summary && !values.out) throw new Error('summary_requires_out');
-    const outDir = values.out === undefined ? undefined : outputDirectory(values.out, cwd);
+    if (values.summary && values.package === undefined) throw new Error('summary_requires_package');
+    const outDir = values.package === undefined ? undefined : packageDirectory(values.package, cwd);
     const status = await writeReports(root, state.id, { outDir, evidenceBaseUrl: base, ...(layout ? { evidenceName: exportLayout } : {}) });
     for (const file of Object.values(status.files)) io.log(`${file.name}  ${file.pages} page${file.pages === 1 ? '' : 's'}  ${file.bytes} bytes  sha256 ${file.sha256}`);
     if (status.state !== 'ready') throw new Error(status.error ?? 'report_render_failed');

@@ -182,10 +182,10 @@ When a shift ends, Tywin writes `brief.json` and `brief.md`, delivers any config
 
 ```sh
 npm run report -- <shift-id>                                         # into the shift's own folder
-TYWIN_STATE_ROOT=<root> npm run report -- <shift-id> --out <folder>  # leave the state untouched, write elsewhere
+TYWIN_STATE_ROOT=<root> npm run report -- <shift-id> --package <export>  # into runs/<export>/, leaving the state untouched
 ```
 
-The state root is `TYWIN_STATE_ROOT`, or the current folder, as for Tywin's other CLIs. `--out` must be a folder inside the current folder and outside `.tywin`. `--evidence-base-url <https-url>` makes evidence citations clickable, `--evidence-layout export` cites files as laid out by `scripts/export-evidence.py`, and `--summary` adds `summary.json` (requires `--out`). Regeneration never edits evidence, replays model calls or sends a notification. Only finished shifts can be rendered.
+The state root is `TYWIN_STATE_ROOT`, or the current folder, as for Tywin's other CLIs. `--package` names an existing export folder under `runs/` (created by `scripts/export-evidence.py`); nothing else can be written. `--evidence-base-url <https-url>` makes evidence citations clickable, `--evidence-layout export` cites files as laid out by the export, and `--summary` adds `summary.json` (requires `--package`). Regeneration never edits evidence, replays model calls or sends a notification. Only finished shifts can be rendered.
 
 **API.** All three routes need the bearer token, like the rest of the local API. The console reaches them through its proxy.
 

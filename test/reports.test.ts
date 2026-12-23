@@ -336,17 +336,18 @@ test('the report CLI regenerates historical shifts into a separate folder and re
   const io = { log: (line: string) => lines.push(line), error: (line: string) => lines.push(line) };
   const env = { TYWIN_STATE_ROOT: root };
   const run = (args: string[]) => reportCli(args, io, env, root);
-  expect(await run([shiftId, '--out', 'out', '--evidence-base-url', 'https://github.com/acme/x/blob/main/runs/y'])).toBe(0);
+  for (const name of ['out', 'package']) mkdirSync(join(root, 'runs', name), { recursive: true });
+  expect(await run([shiftId, '--package', 'out', '--evidence-base-url', 'https://github.com/acme/x/blob/main/runs/y'])).toBe(0);
   expect(lines.join('\n')).toMatch(/morning-brief\.pdf {2}1 page .*\n.*engineering-report\.pdf .*\nTywin report: ready/);
-  expect(existsSync(join(root, 'out', REPORT_FILES.executive))).toBe(true);
+  expect(existsSync(join(root, 'runs', 'out', REPORT_FILES.executive))).toBe(true);
   expect(existsSync(join(dir, REPORT_STATUS_FILE))).toBe(false);
-  expect(await run([shiftId, '--out', 'package', '--evidence-layout', 'export', '--summary', '--evidence-base-url', 'https://example.org/p'])).toBe(0);
-  const summary = JSON.parse(readFileSync(join(root, 'package', 'summary.json'), 'utf8'));
+  expect(await run([shiftId, '--package', 'package', '--evidence-layout', 'export', '--summary', '--evidence-base-url', 'https://example.org/p'])).toBe(0);
+  const summary = JSON.parse(readFileSync(join(root, 'runs', 'package', 'summary.json'), 'utf8'));
   expect(summary).toMatchObject({ generatedFrom: { shiftId }, totals: { repaired: 1 }, pullRequests: [{ number: 1, result: 'repaired' }] });
-  const pdf = readFileSync(join(root, 'package', REPORT_FILES.engineering)).toString('latin1');
+  const pdf = readFileSync(join(root, 'runs', 'package', REPORT_FILES.engineering)).toString('latin1');
   expect(pdf).toMatch(/\/URI \(https:\/\/example\.org\/p\/run-[0-9a-f-]+\/result\.json\)/);
   expect(pdf).not.toContain('checkpoints.jsonl)');
-  expect(await run([shiftId, '--out', 'package', '--evidence-layout', 'other'])).toBe(1);
+  expect(await run([shiftId, '--package', 'package', '--evidence-layout', 'other'])).toBe(1);
   // Without TYWIN_STATE_ROOT the current folder is the state root, as for Tywin's other CLIs.
   expect(await reportCli([shiftId], io, {}, root)).toBe(0);
   expect(readReportStatus(dir)?.state).toBe('ready');
@@ -359,10 +360,11 @@ test('the report CLI regenerates historical shifts into a separate folder and re
   expect(await run([shiftId, '--evidence-base-url', 'http://insecure.example'])).toBe(1);
   expect(await run(['shift-00000000-0000-0000-0000-000000000000'])).toBe(1);
   expect(await run(['../escape'])).toBe(1);
-  for (const out of ['..', '../elsewhere', '/tmp/x', '.', '.tywin', '.tywin/shifts']) expect(await run([shiftId, '--out', out])).toBe(1);
+  for (const name of ['..', '../elsewhere', '/tmp/x', '.', 'missing', 'out/..', '']) expect(await run([shiftId, '--package', name])).toBe(1);
+  expect(await reportCli([shiftId, '--package', 'out'], io, env, join(root, 'runs'))).toBe(1);
   expect(await run([shiftId, '--summary'])).toBe(1);
   expect(lines).toEqual(['Tywin report: invalid_evidence_base_url', 'Tywin report: shift_not_found', 'Tywin report: invalid_shift_id',
-    ...Array<string>(6).fill('Tywin report: invalid_output_directory'), 'Tywin report: summary_requires_out']);
+    ...Array<string>(8).fill('Tywin report: package_not_found'), 'Tywin report: summary_requires_package']);
   lines.length = 0;
   rmSync(join(dir, 'brief.json'));
   expect(await run([shiftId])).toBe(1);
