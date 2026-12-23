@@ -8,6 +8,7 @@
     "node": ">=22.18.0"
   },
   "scripts": {
+    "setup": "bash scripts/setup.sh",
     "start": "bash scripts/tywin.sh start",
     "history": "bash scripts/tywin.sh history",
     "check": "tsc --noEmit",

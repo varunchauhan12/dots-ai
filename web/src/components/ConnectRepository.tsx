@@ -35,6 +35,15 @@ type Limits = NonNullable<OnboardingStatus['limits']>;
 
 export const STOCKROOM_URL = 'https://github.com/varunchauhan12/stockroom';
 const STOCKROOM = 'varunchauhan12/stockroom';
+/** The two public demonstration repositories, each connected through the same real inspection and approval. */
+const DEMOS = [
+  { name: STOCKROOM, url: STOCKROOM_URL, label: 'Stockroom', summary: 'Public demo app · 6 PRs, 5 break its tests',
+    title: 'Inventory app with six PRs, five of which break its tests. Its tests start a local server, so loopback is pre-selected in the review.' },
+  { name: 'varunchauhan12/dispatch', url: 'https://github.com/varunchauhan12/dispatch', label: 'Dispatch', summary: 'Public demo app · 5 PRs, 3 break its tests',
+    title: 'Task tracker with five PRs, three of which break its tests. Its tests run in-process and need no network.' },
+] as const;
+/** Demo repositories whose committed tests are known to start a local server. Pre-selected only; the operator still approves. */
+const NEEDS_LOOPBACK = new Set<string>([STOCKROOM]);
 
 export type FailureCategory = 'input' | 'connection' | 'access' | 'project' | 'registered' | 'other';
 const PROJECT_CODES = new Set(['package_json_missing', 'package_json_invalid', 'package_json_not_at_root', 'unsupported_package_manager', 'lockfile_missing',
@@ -161,7 +170,8 @@ function Review({ proposal, limits, onApproved, onCancel }: {
   proposal: OnboardingProposal; limits: Limits; onApproved: (result: OnboardingResult) => void; onCancel: () => void;
 }) {
   const base = useId();
-  const [choice, setChoice] = useState<Omit<OnboardingApproval, 'repository' | 'revision'>>({ ...proposal.suggested });
+  const [choice, setChoice] = useState<Omit<OnboardingApproval, 'repository' | 'revision'>>({ ...proposal.suggested,
+    loopback: proposal.suggested.loopback || NEEDS_LOOPBACK.has(proposal.repository) });
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -301,7 +311,6 @@ export function ConnectRepository({ onRegistered, repositories }: { onRegistered
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const stockroom = repositories?.find((repository) => repository.name === STOCKROOM);
   const [busy, setBusy] = useState(false);
   const [proposal, setProposal] = useState<OnboardingProposal | null>(null);
   const inputId = useId();
@@ -320,7 +329,7 @@ export function ConnectRepository({ onRegistered, repositories }: { onRegistered
     finally { setBusy(false); }
   }
   const inspect = (event: React.FormEvent) => { event.preventDefault(); void run(value); };
-  const tryStockroom = () => { setValue(STOCKROOM_URL); void run(STOCKROOM_URL); };
+  const tryDemo = (url: string) => { setValue(url); void run(url); };
   const failedName = (() => { try { return validateRepositoryInput(value) ? null : value.trim().replace(/^https:\/\/github\.com\//, '').replace(/(\.git)?\/?$/, '').toLowerCase(); } catch { return null; } })();
   const existing = failure === 'repository_already_registered' ? repositories?.find((repository) => repository.name === failedName) : undefined;
 
@@ -337,21 +346,26 @@ export function ConnectRepository({ onRegistered, repositories }: { onRegistered
               {!status.data.githubCredentials && (
                 <p className="text-2xs leading-relaxed text-ink-4" role="note">No GitHub token on the API: only public repositories can be connected, at 60 GitHub requests per hour. Start the API with a read-only <Mono>GH_TOKEN</Mono> for private repositories.</p>
               )}
-              <div className="flex items-center gap-3 rounded-lg border border-gold-line/60 bg-gold-soft/50 px-3 py-2.5" aria-label="Demonstration repository">
-                <Sparkles className="size-4 shrink-0 text-gold" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-medium text-ink">Try Stockroom</p>
-                  {stockroom ? (
-                    <p className="mt-0.5 flex flex-wrap gap-x-3 text-2xs">
-                      <span className="text-ok">Stockroom is connected.</span>
-                      <a href={`#repository-${stockroom.id}`} className="text-gold hover:text-gold-bright">View repository</a>
-                      <Link to={`/pull-requests?repository=${encodeURIComponent(STOCKROOM)}`} className="text-gold hover:text-gold-bright">Its pull requests</Link>
-                      <Link to="/" className="text-gold hover:text-gold-bright">Start a shift</Link>
-                    </p>
-                  ) : <p className="mt-0.5 truncate text-2xs text-ink-3" title="Public demo app with six PRs, five of which break its tests. Same real inspection, approval and discovery; nothing is repaired until you start a shift.">Public demo app · 6 PRs, 5 break its tests</p>}
-                </div>
-                {!stockroom && <Button size="sm" variant="primary" busy={busy && value === STOCKROOM_URL} disabled={busy} onClick={tryStockroom}>Try Stockroom</Button>}
-              </div>
+              {DEMOS.map((demo) => {
+                const connected = repositories?.find((repository) => repository.name === demo.name);
+                return (
+                  <div key={demo.name} className="flex items-center gap-3 rounded-lg border border-gold-line/60 bg-gold-soft/50 px-3 py-2.5" aria-label="Demonstration repository">
+                    <Sparkles className="size-4 shrink-0 text-gold" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13px] font-medium text-ink">Try {demo.label}</p>
+                      {connected ? (
+                        <p className="mt-0.5 flex flex-wrap gap-x-3 text-2xs">
+                          <span className="text-ok">{demo.label} is connected.</span>
+                          <a href={`#repository-${connected.id}`} className="text-gold hover:text-gold-bright">View repository</a>
+                          <Link to={`/pull-requests?repository=${encodeURIComponent(demo.name)}`} className="text-gold hover:text-gold-bright">Its pull requests</Link>
+                          <Link to="/" className="text-gold hover:text-gold-bright">Start a shift</Link>
+                        </p>
+                      ) : <p className="mt-0.5 truncate text-2xs text-ink-3" title={demo.title}>{demo.summary}</p>}
+                    </div>
+                    {!connected && <Button size="sm" variant="primary" busy={busy && value === demo.url} disabled={busy} onClick={() => tryDemo(demo.url)}>Try {demo.label}</Button>}
+                  </div>
+                );
+              })}
               <form onSubmit={inspect} noValidate className="space-y-2.5">
                 <Field label="Repository URL" htmlFor={inputId} error={error}>
                   <div className="flex gap-2">

@@ -18,7 +18,10 @@ case "$mode" in start|history) ;; *) fail "unknown mode '$mode'. Use: npm start 
 command -v node >/dev/null || fail "Node.js 22.18 or later is required."
 node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=18)?0:1)' \
   || fail "Node.js 22.18 or later is required (found $(node -v))."
-[[ -d "$repo/node_modules" && -d "$repo/web/node_modules" ]] || fail "dependencies are missing. Run: npm ci && npm ci --prefix web"
+if [[ ! -d "$repo/node_modules" || ! -d "$repo/web/node_modules" ]]; then
+  echo "Tywin: first launch, running setup…"
+  bash "$repo/scripts/setup.sh" || exit 1
+fi
 if [[ ! -f "$repo/web/dist/index.html" ]]; then
   echo "Tywin: building the console (first launch)…"
   npm run --silent build --prefix "$repo/web" >/dev/null
@@ -43,6 +46,12 @@ fi
 export TYWIN_API_TOKEN
 
 if [[ "$mode" == start ]]; then
+  # Repairs use the operator's own Tirion sign-in; everything else works without it.
+  if ! command -v tirion >/dev/null; then
+    echo "Tywin: Tirion CLI not found. You can connect repositories and browse, but repairs need Tirion (then: tirion auth login)."
+  elif ! tirion doctor --only provider --no-update-check --no-repo-profile >/dev/null 2>&1; then
+    echo "Tywin: Tirion is not signed in to a model provider. Repairs will fail until you run: tirion auth login"
+  fi
   state="${TYWIN_STATE_ROOT:-$HOME/tywin-state}"
   (umask 077; mkdir -p "$state")
   label="Your workspace"

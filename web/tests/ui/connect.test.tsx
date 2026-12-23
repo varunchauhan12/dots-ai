@@ -151,7 +151,32 @@ describe('Try Stockroom and error guidance', () => {
     expect(calls.filter((call) => call.method === 'POST').map((call) => [call.path, (call.body as { repository: string }).repository]))
       .toEqual([['/api/onboarding/inspect', 'https://github.com/varunchauhan12/stockroom'], ['/api/onboarding/approve', 'varunchauhan12/stockroom']]);
     expect(calls.some((call) => call.path === '/api/shifts' && call.method === 'POST')).toBe(false);
+    // Stockroom's tests start a local server, so its review pre-selects loopback; the approval carries it.
+    expect((calls.find((call) => call.path === '/api/onboarding/approve')!.body as { loopback: boolean }).loopback).toBe(true);
     expect(await screen.findByText('Stockroom is connected.')).toBeInTheDocument();
+  });
+
+  it('connects Dispatch through the same review, without loopback', async () => {
+    const dispatchRepo: Repository = { ...repo, id: 1507222285, name: 'varunchauhan12/dispatch' };
+    let repositories: Repository[] = [];
+    const calls = installApi({
+      'GET /api/onboarding': () => json(status),
+      'GET /api/repositories': () => json(repositories),
+      'POST /api/onboarding/inspect': () => json({ ...stockroomProposal, repository: 'varunchauhan12/dispatch', policyId: 'gh-varunchauhan12-dispatch' }),
+      'POST /api/onboarding/approve': () => { repositories = [dispatchRepo]; return json({ repository: dispatchRepo, policyId: 'gh-varunchauhan12-dispatch', revision: proposal.revision, discovery: { open: 5 } }, 201); },
+    });
+    renderAt('/repositories');
+    await userEvent.click(await screen.findByRole('button', { name: 'Try Dispatch' }));
+    expect(await screen.findByLabelText(/Allow loopback network/)).not.toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Review and approve' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Approve and register' }));
+    expect(await screen.findByText(/GitHub reports 5 open pull requests/)).toBeInTheDocument();
+    const posts = calls.filter((call) => call.method === 'POST');
+    expect(posts.map((call) => [call.path, (call.body as { repository: string }).repository]))
+      .toEqual([['/api/onboarding/inspect', 'https://github.com/varunchauhan12/dispatch'], ['/api/onboarding/approve', 'varunchauhan12/dispatch']]);
+    expect((posts[1]!.body as { loopback: boolean }).loopback).toBe(false);
+    expect(await screen.findByText('Dispatch is connected.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try Stockroom' })).toBeInTheDocument();
   });
 
   it('links to the existing Stockroom entry instead of onboarding it again', async () => {
