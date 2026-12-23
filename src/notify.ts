@@ -46,12 +46,21 @@ function totals(entries: { results: TestResult[] }[]): TestTotals {
   return sum;
 }
 
+/** Revisions a shift was not authorized to repair. Expected by design, never a failed repair. */
+export const SKIPPED_OUTCOMES: ReadonlySet<string> = new Set(['pr_not_authorized', 'untrusted_pr_head']);
+
 /** Builds the only data an adapter receives. Repository names appear only with explicit authorization. */
 export function briefSummary(brief: MorningBrief, state: ShiftState, includeRepositories: boolean): BriefSummary {
   const names = brief.repositories.map((group) => group.repository);
   const label = (name: string) => includeRepositories ? name : `repository-${names.indexOf(name) + 1}`;
   const processed = brief.repositories.flatMap((group) => group.processed);
-  const unresolvedIn = (name: string) => brief.unresolved.filter(({ job }) => job.repository === name).length;
+  const skipped = brief.unresolved.filter(({ outcome }) => SKIPPED_OUTCOMES.has(outcome));
+  const genuine = brief.unresolved.filter(({ outcome }) => !SKIPPED_OUTCOMES.has(outcome));
+  const unresolvedIn = (name: string) => genuine.filter(({ job }) => job.repository === name).length;
+  const skippedIn = (name: string) => skipped.filter(({ job }) => job.repository === name).length;
+  const failed = (results: { failed: number }[]) => results.reduce((sum, result) => sum + result.failed, 0);
+  const failuresEliminated = processed.filter((entry) => entry.diff !== null)
+    .reduce((sum, entry) => sum + Math.max(0, failed(entry.baseline) - failed(entry.validation)), 0);
   const recovery: Record<string, number> = {};
   for (const event of brief.recovery) recovery[event.kind] = (recovery[event.kind] ?? 0) + 1;
   const sonar: BriefSummary['sonar'] = { jobsWithEvidence: 0, jobsWithoutConfiguration: 0,
@@ -70,12 +79,13 @@ export function briefSummary(brief: MorningBrief, state: ShiftState, includeRepo
     runtimeMs: brief.timing.executionMs + brief.timing.idleMs, ...brief.timing,
     repositories: brief.repositories.map((group) => ({ label: label(group.repository), discovered: group.discovered.length,
       processed: group.processed.length, healthy: group.processed.filter(({ job }) => job.status === 'healthy').length,
-      verifiedRepairs: group.processed.filter((entry) => entry.diff !== null).length, unresolved: unresolvedIn(group.repository) })),
+      verifiedRepairs: group.processed.filter((entry) => entry.diff !== null).length, unresolved: unresolvedIn(group.repository),
+      skipped: skippedIn(group.repository) })),
     totals: { discovered: brief.repositories.reduce((sum, group) => sum + group.discovered.length, 0), processed: processed.length,
       healthy: processed.filter(({ job }) => job.status === 'healthy').length, verifiedRepairs: processed.filter((entry) => entry.diff !== null).length,
-      unresolved: brief.unresolved.length },
-    unresolved: brief.unresolved.slice(0, 10).map(({ job, outcome }) => ({ label: label(job.repository), pr: job.number, outcome })),
-    unresolvedOmitted: Math.max(0, brief.unresolved.length - 10),
+      unresolved: genuine.length, skipped: skipped.length, failuresEliminated },
+    unresolved: genuine.slice(0, 10).map(({ job, outcome }) => ({ label: label(job.repository), pr: job.number, outcome })),
+    unresolvedOmitted: Math.max(0, genuine.length - 10),
     tests: { before: totals(processed.map((entry) => ({ results: entry.baseline }))), after: totals(processed.map((entry) => ({ results: entry.validation }))) },
     recovery, sonar,
     model: { observed: brief.modelRequests.observed, charged: brief.modelRequests.budgetCharged, ceiling: brief.modelRequests.ceiling,

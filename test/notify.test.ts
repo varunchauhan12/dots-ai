@@ -111,12 +111,14 @@ test('delivers once after the brief is persisted, with counts and codes but no p
   const total = [embed.title, embed.description, embed.footer.text, ...embed.fields.flatMap((field: { name: string; value: string }) => [field.name, field.value])].join('').length;
   expect(total).toBeLessThan(6000);
   const text = JSON.stringify(body);
-  expect(text).toContain('1 verified repairs');
-  expect(text).toContain('Before: 7 passed · 2 failed · 1 pending');
-  expect(text).toContain('After: 10 passed · 0 failed');
-  expect(text).toContain('Baseline: 1 current');
-  expect(text).toContain('Repaired candidates: 1 not analyzed');
-  expect(text).toContain(`${brief.modelRequests.observed} observed · ${brief.modelRequests.budgetCharged}/3 charged`);
+  expect(embed.title).toBe('Your Morning Brief');
+  expect(embed.fields).toEqual(expect.arrayContaining([{ name: 'Verified repairs', value: '**1**', inline: true },
+    { name: 'Tests fixed', value: '**2**', inline: true }]));
+  expect(text).toContain('7/10 passing · 2 failing');
+  expect(text).toContain('10/10 passing');
+  expect(text).toContain('Baseline 1 current');
+  expect(text).toContain('Repaired candidates are test-verified, not re-scanned');
+  expect(text).toContain(`${brief.modelRequests.budgetCharged} of 3 charged`);
   // Without explicit authorization, repositories are labelled, not named.
   expect(text).toContain('repository-1');
   for (const secret of ['example/one', 'Private PR title', 'privateSourceCode', 'Private specialist text', 'RAW TEST OUTPUT', 'finding-path', 'Private finding message']) {
@@ -294,7 +296,34 @@ test('summarizes tests, recovery and SonarQube status from the persisted brief',
   expect(summary).toMatchObject({ wallMs: 3_600_000, runtimeMs: 3_000_000, downtimeMs: 600_000, recovery: { 'shift.recovered': 1, 'job.interrupted': 1 },
     sonar: { jobsWithEvidence: 1, baseline: { current: 1 }, gates: { ERROR: 1 }, candidatesNotAnalyzed: 1 } });
   const text = JSON.stringify(discordPayload(summary));
-  expect(text).toContain('1h 00m wall clock');
-  expect(text).toContain('Downtime 10m');
-  expect(text).toContain('`shift.recovered` × 1');
+  const embed = discordPayload(summary).embeds[0]!;
+  expect(embed.fields.find((field) => field.name === 'Duration')?.value).toBe('**1h 00m**');
+  expect(embed.fields.find((field) => field.name === 'Recovery')?.value).toBe('1 interruption · 1 resumed from checkpoint');
+  expect(text).not.toContain('shift.recovered');
+});
+
+test('counts PRs outside the authorization scope as not selected, never as unresolved repairs', () => {
+  const { clock, storage } = fixture();
+  const state = storage.create(config, clock.now());
+  const pr = (number: number, status: Job['status']) => ({ ...job, id: number, number, status });
+  const result = (failed: number) => [{ script: 'test', total: 10, failed, pending: 0, status: failed ? 'failed' : 'passed' }];
+  const brief = {
+    shiftId: state.id, startedAt: new Date(clock.now()).toISOString(), endedAt: new Date(clock.now() + 26_000).toISOString(), reason: 'stop_requested',
+    timing: { executionMs: 20_000, idleMs: 6_000, downtimeMs: 0 },
+    modelRequests: { observed: 3, budgetCharged: 3, attemptsWithoutCount: 0, ceiling: 3 }, recovery: [],
+    repositories: [{ repository: 'example/one', discovered: [pr(1, 'repaired'), pr(2, 'failed'), pr(3, 'queued'), pr(4, 'queued'), pr(5, 'healthy')],
+      processed: [{ job: pr(1, 'repaired'), baseline: result(4), validation: result(0), diff: '../../run/repair.diff', findings: [] },
+        { job: pr(2, 'failed'), baseline: result(3), validation: [], diff: null, findings: [] },
+        { job: pr(5, 'healthy'), baseline: result(0), validation: [], diff: null, findings: [] }] }],
+    unresolved: [{ job: pr(2, 'failed'), outcome: 'shift_stop_requested' }, { job: pr(3, 'queued'), outcome: 'pr_not_authorized' },
+      { job: pr(4, 'queued'), outcome: 'untrusted_pr_head' }],
+  } as unknown as Parameters<typeof briefSummary>[0];
+  const summary = briefSummary(brief, state, false);
+  expect(summary.totals).toEqual({ discovered: 5, processed: 3, healthy: 1, verifiedRepairs: 1, unresolved: 1, skipped: 2, failuresEliminated: 4 });
+  expect(summary.repositories).toEqual([expect.objectContaining({ label: 'repository-1', unresolved: 1, skipped: 2 })]);
+  expect(summary.unresolved).toEqual([{ label: 'repository-1', pr: 2, outcome: 'shift_stop_requested' }]);
+  const embed = discordPayload(summary).embeds[0]!;
+  expect(embed.fields.find((field) => field.name === 'Not selected')?.value).toBe('**2**');
+  expect(embed.fields.find((field) => field.name === 'Needs attention')?.value).toBe('**repository-1** #2 · shift stopped before it finished');
+  expect(embed.fields.find((field) => field.name === 'Duration')?.value).toBe('**26s**');
 });

@@ -17,6 +17,9 @@ import { ApiError } from '../api/client.ts';
 
 type Processed = Brief['repositories'][number]['processed'][number];
 
+/** Revisions the shift was not authorized to repair: not selected, or a fork head that is never run. Not failures. */
+const NOT_SELECTED: ReadonlySet<string> = new Set(['pr_not_authorized', 'untrusted_pr_head']);
+
 /** Brief entries carry SonarQube evidence only for runs with a configured project. */
 const entrySonar = (entry: Processed): SonarVerification | undefined => ('sonar' in entry ? entry.sonar : undefined);
 
@@ -150,8 +153,8 @@ export function MorningBrief() {
     const after = entry.validation.reduce((total, test) => total + test.failed, 0);
     return sum + Math.max(0, before - after);
   }, 0);
-  const outOfScope = data?.unresolved.filter((item) => item.outcome === 'pr_not_authorized') ?? [];
-  const remaining = data?.unresolved.filter((item) => item.outcome !== 'pr_not_authorized') ?? [];
+  const outOfScope = data?.unresolved.filter((item) => NOT_SELECTED.has(item.outcome)) ?? [];
+  const remaining = data?.unresolved.filter((item) => !NOT_SELECTED.has(item.outcome)) ?? [];
   const discovered = data?.repositories.reduce((sum, group) => sum + group.discovered.length, 0) ?? 0;
   const wall = data?.endedAt ? Date.parse(data.endedAt) - Date.parse(data.startedAt) : null;
   const lead = data ? [
@@ -160,7 +163,7 @@ export function MorningBrief() {
     repairs ? ` It verified ${plural(repairs, 'repair')}, eliminating ${plural(eliminated, 'failing test')}.` : ' It produced no verified repair.',
     healthy ? ` ${plural(healthy, 'revision')} already passed.` : '',
     remaining.length ? ` ${plural(remaining.length, 'revision')} still ${remaining.length === 1 ? 'needs' : 'need'} follow-up.` : ' Nothing is left unresolved.',
-    outOfScope.length ? ` ${plural(outOfScope.length, 'revision')} ${outOfScope.length === 1 ? 'was' : 'were'} outside this shift's authorization scope.` : '',
+    outOfScope.length ? ` ${plural(outOfScope.length, 'revision')} ${outOfScope.length === 1 ? 'was' : 'were'} not selected for repair.` : '',
   ].join('') : '';
 
   return (
@@ -217,7 +220,7 @@ export function MorningBrief() {
                 <Figure label="Verified repairs" value={repairs} tone="text-gold" hint="Unapplied patches" />
                 <Figure label="Healthy" value={healthy} tone={healthy ? 'text-ok' : undefined} hint="Already passing" />
                 <Figure label="Failures eliminated" value={eliminated} tone={eliminated ? 'text-ok' : undefined} hint="Failing tests fixed" />
-                <Figure label="Remaining work" value={remaining.length} tone={remaining.length ? 'text-gold' : undefined} hint={outOfScope.length ? `${outOfScope.length} outside shift scope` : 'Need follow-up'} />
+                <Figure label="Remaining work" value={remaining.length} tone={remaining.length ? 'text-gold' : undefined} hint={outOfScope.length ? `${outOfScope.length} not selected` : 'Need follow-up'} />
               </div>
               <div className="grid gap-6 px-6 py-5 md:grid-cols-2">
                 <div>
@@ -270,7 +273,7 @@ export function MorningBrief() {
 
             <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
               <Panel>
-                <PanelHeader title="Unresolved" info="Revisions that did not end healthy or repaired." />
+                <PanelHeader title="Unresolved" info="Selected revisions that did not end healthy or repaired. Revisions the shift was not authorized to repair are listed separately and are not failures." />
                 {remaining.length === 0 && outOfScope.length === 0 ? <EmptyState title="Nothing unresolved">Every selected revision ended healthy or repaired.</EmptyState> : (
                   <>
                     {remaining.length === 0 ? <p className="px-5 py-3 text-xs text-ink-3">Nothing unresolved inside this shift's scope.</p> : (
@@ -286,13 +289,14 @@ export function MorningBrief() {
                     )}
                     {outOfScope.length > 0 && (
                       <div className="border-t border-line px-5 py-3">
-                        <Disclosure summary={`Outside this shift's authorization scope (${outOfScope.length})`}>
-                          <p className="mb-2 pl-5 text-2xs text-ink-4">Expected: the shift was not authorized for these revisions, so they were not run. This is not a failure.</p>
+                        <Disclosure summary={`Not selected for repair (${outOfScope.length})`}>
+                          <p className="mb-2 pl-5 text-2xs text-ink-4">Expected: the shift was not authorized to repair these revisions, so they were not run. This is not a failure.</p>
                           <ul className="space-y-1 pl-5">
-                            {outOfScope.map(({ job }) => (
+                            {outOfScope.map(({ job, outcome }) => (
                               <li key={job.id} className="flex items-center gap-3 text-xs">
                                 <Link to={`/repairs/${job.id}`} className="font-mono text-ink-2 hover:text-gold">{job.repository}#{job.number}</Link>
                                 <span className="truncate text-ink-4">{job.title}</span>
+                                {outcome === 'untrusted_pr_head' && <span className="ml-auto shrink-0 text-2xs text-ink-4">Fork PR, never run</span>}
                               </li>
                             ))}
                           </ul>

@@ -50,16 +50,22 @@ describe('Morning Brief', () => {
   it('keeps authorization-scope skips out of remaining work', async () => {
     const skipped = { ...job, id: 5, number: 30, title: 'Outside the shift scope' };
     const failed = { ...job, id: 6, number: 31, title: 'Needs a human' };
+    const fork = { ...job, id: 7, number: 32, title: 'From a fork', headRepositoryId: 99 };
     installApi({
       'GET /api/shifts': () => json([ended]),
-      [`GET /api/shifts/${shiftId}/brief`]: () => json({ ...brief, unresolved: [{ job: skipped, outcome: 'pr_not_authorized' }, { job: failed, outcome: 'repair_failed' }] }),
+      [`GET /api/shifts/${shiftId}/brief`]: () => json({ ...brief, unresolved: [{ job: skipped, outcome: 'pr_not_authorized' },
+        { job: failed, outcome: 'repair_failed' }, { job: fork, outcome: 'untrusted_pr_head' }] }),
     });
     renderAt('/brief');
     expect(await screen.findByText('Needs a human')).toBeInTheDocument();
-    expect(screen.getByText(/1 revision still needs follow-up\. 1 revision was outside this shift's authorization scope\./)).toBeInTheDocument();
+    expect(screen.getByText(/1 revision still needs follow-up\. 2 revisions were not selected for repair\./)).toBeInTheDocument();
     expect(screen.queryByText('Outside the shift scope')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: "Outside this shift's authorization scope (1)" }));
+    await userEvent.click(screen.getByRole('button', { name: 'Not selected for repair (2)' }));
     expect(screen.getByText('Outside the shift scope')).toBeInTheDocument();
+    expect(screen.getByText('Fork PR, never run')).toBeInTheDocument();
+    // Genuine failures keep their reason; skipped revisions never appear among them.
+    expect(screen.getByText('repair failed')).toBeInTheDocument();
+    expect(screen.queryByText('untrusted pr head')).not.toBeInTheDocument();
   });
 
   it('explains when the brief has not been published yet', async () => {

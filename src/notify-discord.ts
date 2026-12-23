@@ -13,7 +13,6 @@ const HOSTS = new Set(['discord.com', 'discordapp.com']);
 const PATH = /^\/api(?:\/v\d{1,2})?\/webhooks\/(\d{17,20})\/([A-Za-z0-9_-]{20,200})$/;
 /** Connection errors raised before any request bytes could reach the destination. */
 const NOT_SENT = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH', 'UND_ERR_CONNECT_TIMEOUT']);
-const GOLD = 0xd6bc87;
 
 export const MAX_ATTEMPTS = 3;
 
@@ -45,64 +44,174 @@ export function discordStatus(config: DiscordConfig): NotificationChannelStatus 
   };
 }
 
-/** Identifiers and codes only; anything else is dropped. Wrapped in inline code so Markdown cannot apply. */
-const code = (value: string | number) => `\`${String(value).replace(/[^\w./#:-]/g, '').slice(0, 100) || '?'}\``;
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+/** Tywin's muted gold accent (#D5BC86). */
+const ACCENT = 0xd5bc86;
+/** Discord embed limits: https://docs.discord.com/developers/resources/message#embed-object-embed-limits */
+export const EMBED_LIMITS = { title: 256, description: 4096, fields: 25, fieldName: 256, fieldValue: 1024, footer: 2048, total: 6000 } as const;
 
+const plural = (count: number, word: string, many = `${word}s`) => `${count} ${count === 1 ? word : many}`;
+/** Repository labels are validated names or `repository-N`; escape Markdown so a name can never format the message. */
+const name = (label: string) => label.replace(/[^\w./-]/g, '').slice(0, 100).replace(/([_*~`|>\\])/g, '\\$1') || 'repository';
+/** Identifiers in the footer: characters outside the identifier set are dropped. */
+const id = (value: string) => value.replace(/[^\w.:-]/g, '').slice(0, 100);
+
+/** Exact, compact durations: seconds for short shifts, minutes and seconds under an hour, hours and minutes above. */
 export function formatDuration(ms: number): string {
-  const minutes = Math.max(0, Math.round(ms / 60_000));
-  if (minutes < 1) return `${Math.max(0, Math.round(ms / 1000))}s`;
-  const hours = Math.floor(minutes / 60);
-  return hours ? `${hours}h ${String(minutes % 60).padStart(2, '0')}m` : `${minutes}m`;
+  const seconds = Math.max(0, Math.round(ms / 1000));
+  if (seconds < 60) return `${seconds}s`;
+  if (seconds < 3600) { const rest = seconds % 60; return `${Math.floor(seconds / 60)}m${rest ? ` ${rest}s` : ''}`; }
+  const minutes = Math.round(seconds / 60);
+  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`;
 }
 
-function tests(label: string, totals: TestTotals) {
-  if (totals.jobs === totals.notRecorded) return `${label}: not recorded`;
-  const parts = [`${totals.passed} passed`, `${totals.failed} failed`];
-  if (totals.pending) parts.push(`${totals.pending} pending`);
-  if (totals.unavailable) parts.push(`${plural(totals.unavailable, 'script')} unavailable`);
-  if (totals.notRecorded) parts.push(`${totals.notRecorded} not recorded`);
-  return `${label}: ${parts.join(' · ')}`;
+/** A ten-cell text bar, rendered in a monospace span so it aligns on desktop and mobile. */
+export function bar(value: number, total: number, cells = 10): string {
+  const filled = total > 0 ? Math.min(cells, Math.max(0, Math.round((value / total) * cells))) : 0;
+  return `\`${'█'.repeat(filled)}${'░'.repeat(cells - filled)}\``;
 }
 
-/** Field values are capped at Discord's 1024-character limit; the embed total stays far below 6000. */
-const clip = (text: string, max = 1024) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+/** Plain-language reasons for genuine unresolved outcomes. Unknown codes are shown as words, never raw. */
+const REASONS: Record<string, string> = {
+  shift_stop_requested: 'shift stopped before it finished', stop_requested: 'shift stopped before it finished',
+  shift_job_timeout: 'job time limit reached', shift_model_budget_exhausted: 'model budget exhausted', model_budget_exhausted: 'model budget exhausted',
+  shift_retry_limit: 'retry limit reached', pr_revision_changed: 'PR changed after it was authorized', not_processed: 'not reached in this shift',
+  unfinished: 'did not finish', worker_interrupted: 'interrupted', needs_human_review: 'needs human review',
+  review_rejected: 'Reviewer rejected the patch', validation_failed: 'patch did not pass the tests', test_inventory_changed: 'test inventory changed',
+  dependency_install_failed: 'dependencies could not be installed', test_results_unavailable: 'test results unavailable',
+  test_confinement_unavailable: 'sandbox unavailable', tirion_failed: 'specialist could not complete', tirion_access_denied: 'model provider refused access',
+  invalid_output: 'specialist output was invalid', proposal_out_of_scope: 'patch touched files outside the policy',
+  proposal_no_changes: 'no change was proposed', proposal_diff_too_large: 'patch was too large', external_workflow_failed: 'workflow failed',
+};
+/** How a shift ended, for the footer. */
+const ENDINGS: Record<string, string> = { duration_elapsed: 'window complete', stop_requested: 'stopped by operator' };
+const reason = (outcome: string) => REASONS[outcome] ?? (outcome.endsWith('_indeterminate') ? 'needs human review' :
+  outcome.replace(/[^a-z_]/gi, '').replace(/_/g, ' ').toLowerCase().slice(0, 60) || 'unresolved');
 
+function testLine(label: string, totals: TestTotals, empty = 'not recorded'): string {
+  if (totals.jobs === 0 || totals.jobs === totals.notRecorded) return `${label}  ${empty}`;
+  const total = totals.passed + totals.failed + totals.pending;
+  return `${label}  ${bar(totals.passed, total)}  ${totals.passed}/${total} passing${totals.failed ? ` · ${totals.failed} failing` : ''}`;
+}
+
+function executiveSummary(s: BriefSummary): string {
+  const { verifiedRepairs, healthy, unresolved, skipped, failuresEliminated, processed, discovered } = s.totals;
+  const repos = plural(s.repositories.length, 'repository', 'repositories');
+  const recovered = Object.entries(s.recovery).filter(([kind]) => kind !== 'job.interrupted').reduce((sum, [, count]) => sum + count, 0);
+  const sentences: string[] = [];
+  if (processed === 0) {
+    sentences.push(`Monitoring only: Tywin watched ${plural(discovered, 'PR')} across ${repos} for ${formatDuration(s.wallMs)} and was not asked to repair any.`);
+  } else if (verifiedRepairs > 0) {
+    sentences.push(`Tywin verified **${plural(verifiedRepairs, 'repair')}** across ${repos}, eliminating ${plural(failuresEliminated, 'failing test')}.`);
+  } else if (healthy === processed) {
+    sentences.push(`Tywin checked ${plural(processed, 'PR')} across ${repos}. ${processed === 1 ? 'It' : 'All of them'} already passed, so no repair was needed.`);
+  } else {
+    sentences.push(`Tywin worked on ${plural(processed, 'PR')} across ${repos} and verified no repair.`);
+  }
+  if (healthy && healthy !== processed) sentences.push(`${plural(healthy, 'PR')} already passed and needed no change.`);
+  if (recovered) sentences.push(`It recovered from ${plural(s.recovery['job.interrupted'] ?? recovered, 'interruption')} without repeating completed work.`);
+  if (processed > 0) sentences.push(unresolved ? `${plural(unresolved, 'PR')} ${unresolved === 1 ? 'needs' : 'need'} your attention.` : 'Nothing needs your attention.');
+  if (skipped) sentences.push(`${plural(skipped, 'PR')} ${skipped === 1 ? 'was' : 'were'} not selected for repair.`);
+  return sentences.join(' ');
+}
+
+function nextActions(s: BriefSummary): string[] {
+  const actions: string[] = [];
+  if (s.totals.verifiedRepairs) actions.push(`Review ${plural(s.totals.verifiedRepairs, 'verified patch', 'verified patches')} in Repair Review, then Approve & Commit the ones you accept.`);
+  if (s.totals.unresolved) actions.push(`Look into ${plural(s.totals.unresolved, 'unresolved PR')} before the next shift.`);
+  if (s.model.attemptsWithoutCount) actions.push('Check provider usage: some model attempts reported no count.');
+  if (!s.totals.processed && s.totals.discovered) actions.push('Authorize the PRs you want repaired when you start the next shift.');
+  if (!actions.length) actions.push('No action needed.');
+  return actions.slice(0, 3);
+}
+
+function recoveryText(s: BriefSummary): string {
+  const interrupted = s.recovery['job.interrupted'] ?? 0;
+  const resumed = (s.recovery['run.resuming'] ?? 0) + (s.recovery['job.recovered'] ?? 0) + (s.recovery['shift.recovered'] ?? 0);
+  if (!interrupted && !resumed) return 'No interruptions';
+  return [interrupted && plural(interrupted, 'interruption'), resumed && `${resumed} resumed from checkpoint`].filter(Boolean).join(' · ');
+}
+
+function sonarText(s: BriefSummary): string {
+  const { sonar } = s;
+  if (!sonar.jobsWithEvidence) return 'Not configured for these runs';
+  const gate = Object.entries(sonar.gates).filter(([key, count]) => count && key !== 'unknown').map(([key, count]) => `${key} ${count}`).join(' · ');
+  const stale = sonar.baseline.stale + sonar.baseline.unavailable + sonar.baseline.unknown;
+  return `Baseline ${sonar.baseline.current} current${stale ? ` · ${stale} not current` : ''}${gate ? ` · gate ${gate}` : ''}\n` +
+    `Repaired candidates are test-verified, not re-scanned`;
+}
+
+function repositoryLine(repo: BriefSummary['repositories'][number]): string {
+  const parts = [repo.verifiedRepairs && `${repo.verifiedRepairs} repaired`, repo.healthy && `${repo.healthy} healthy`,
+    repo.unresolved && `${repo.unresolved} unresolved`, repo.skipped && `${repo.skipped} not selected`].filter(Boolean);
+  return `**${name(repo.label)}** · ${parts.length ? parts.join(' · ') : `${plural(repo.discovered, 'PR')} watched`}`;
+}
+
+type Field = { name: string; value: string; inline?: boolean };
+/** Whole lines only, never cut mid-line, with an accurate "+N more" count for whatever does not fit. */
+function lines(items: string[], omitted = 0, max: number = EMBED_LIMITS.fieldValue): string {
+  const shown: string[] = [];
+  for (const [index, item] of items.entries()) {
+    const rest = items.length - index - 1 + omitted;
+    const suffix = rest ? `\n+${rest} more` : '';
+    if ([...shown, item].join('\n').length + suffix.length > max) break;
+    shown.push(item);
+  }
+  const more = items.length - shown.length + omitted;
+  return shown.join('\n') + (more ? `${shown.length ? '\n' : ''}+${more} more` : '');
+}
+const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+const embedSize = (embed: { title: string; description: string; fields: Field[]; footer: { text: string } }) =>
+  embed.title.length + embed.description.length + embed.footer.text.length + embed.fields.reduce((sum, field) => sum + field.name.length + field.value.length, 0);
+
+/** The Discord payload: one rich embed built only from BriefSummary counts, labels and outcome codes. */
 export function discordPayload(summary: BriefSummary) {
   const s = summary;
-  const fields: { name: string; value: string; inline?: boolean }[] = [
-    { name: 'Duration', value: `${formatDuration(s.wallMs)} wall clock (window ${formatDuration(s.windowSeconds * 1000)})\n` +
-      `Runtime ${formatDuration(s.runtimeMs)}: ${formatDuration(s.executionMs)} executing, ${formatDuration(s.idleMs)} idle` +
-      (s.downtimeMs ? `\nDowntime ${formatDuration(s.downtimeMs)}` : '') },
-    { name: 'Pull requests', value: `${s.totals.processed} processed of ${s.totals.discovered} discovered\n` +
-      `${s.totals.healthy} healthy · ${s.totals.verifiedRepairs} verified repairs · ${s.totals.unresolved} unresolved` },
-    { name: 'Repositories', value: s.repositories.length ? s.repositories.slice(0, 8).map((repo) =>
-      `${code(repo.label)} ${repo.processed} processed · ${repo.healthy} healthy · ${repo.verifiedRepairs} repaired · ${repo.unresolved} unresolved`).join('\n') +
-      (s.repositories.length > 8 ? `\n+${s.repositories.length - 8} more` : '') : 'None' },
-    { name: 'Unresolved', value: s.unresolved.length ? s.unresolved.map((item) => `${code(item.label)} PR ${code(`#${item.pr}`)} ${code(item.outcome)}`).join('\n') +
-      (s.unresolvedOmitted ? `\n+${s.unresolvedOmitted} more` : '') : 'None' },
-    { name: 'Tests (before → after)', value: `${tests('Before', s.tests.before)}\n${tests('After', s.tests.after)}` },
-    { name: 'Recovery', value: Object.keys(s.recovery).length
-      ? Object.entries(s.recovery).map(([kind, count]) => `${code(kind)} × ${count}`).join('\n') : 'No interruptions or recoveries recorded' },
-    { name: 'SonarQube', value: s.sonar.jobsWithEvidence === 0 ? 'No SonarQube evidence for processed jobs' :
-      `Baseline: ${s.sonar.baseline.current} current · ${s.sonar.baseline.stale} stale · ${s.sonar.baseline.unavailable} unavailable · ${s.sonar.baseline.unknown} revision unknown\n` +
-      `Baseline gate: ${Object.entries(s.sonar.gates).filter(([, count]) => count).map(([gate, count]) => `${gate} ${count}`).join(' · ') || 'none'}\n` +
-      `Repaired candidates: ${s.sonar.candidatesNotAnalyzed} not analyzed (test-verified only)` },
-    { name: 'Model requests', value: `${s.model.observed} observed · ${s.model.charged}/${s.model.ceiling} charged` +
-      (s.model.attemptsWithoutCount ? ` · ${plural(s.model.attemptsWithoutCount, 'attempt')} without a count` : '') },
+  const model = `${s.model.observed} of ${s.model.ceiling}`;
+  const fields: Field[] = [
+    { name: 'Verified repairs', value: `**${s.totals.verifiedRepairs}**`, inline: true },
+    { name: 'Tests fixed', value: `**${s.totals.failuresEliminated}**`, inline: true },
+    { name: 'Healthy PRs', value: `**${s.totals.healthy}**`, inline: true },
+    { name: 'Duration', value: `**${formatDuration(s.wallMs)}**`, inline: true },
+    { name: 'Model requests', value: `**${model}**`, inline: true },
+    { name: 'Not selected', value: `**${s.totals.skipped}**`, inline: true },
   ];
+  if (s.totals.processed) {
+    fields.push({ name: 'Tests before → after', value: `${testLine('Before', s.tests.before)}\n` +
+      testLine('After ', s.tests.after, s.totals.verifiedRepairs || s.totals.unresolved ? 'not recorded' : 'no patch needed') });
+  }
+  if (s.repositories.length) {
+    fields.push({ name: 'Repositories', value: lines(s.repositories.slice(0, 6).map(repositoryLine), Math.max(0, s.repositories.length - 6)) });
+  }
+  if (s.unresolved.length) {
+    fields.push({ name: 'Needs attention', value: lines(s.unresolved.map((item) => `**${name(item.label)}** #${item.pr} · ${reason(item.outcome)}`), s.unresolvedOmitted) });
+  }
+  const budget = s.model.ceiling > 0 ? `${bar(s.model.charged, s.model.ceiling)} ${Math.round((s.model.charged / s.model.ceiling) * 100)}% used · ${s.model.charged} of ${s.model.ceiling} charged`
+    : 'Model calls disabled for this shift (ceiling 0)';
+  fields.push(
+    { name: 'Model budget', value: budget + (s.model.attemptsWithoutCount ? `\n${plural(s.model.attemptsWithoutCount, 'attempt')} without a count` : ''), inline: true },
+    { name: 'Recovery', value: recoveryText(s), inline: true },
+    { name: 'SonarQube', value: sonarText(s), inline: true },
+    { name: 'Next', value: nextActions(s).map((action) => `• ${action}`).join('\n') },
+  );
+  const embed = {
+    title: 'Your Morning Brief',
+    description: clip(executiveSummary(s), EMBED_LIMITS.description),
+    color: ACCENT,
+    timestamp: s.endedAt,
+    fields: fields.slice(0, EMBED_LIMITS.fields).map((field) => ({ ...field, name: clip(field.name, EMBED_LIMITS.fieldName), value: clip(field.value, EMBED_LIMITS.fieldValue) })),
+    footer: { text: clip(`Tywin AI · ${id(s.shiftId)} · ${ENDINGS[s.reason ?? ''] ?? `ended: ${reason(s.reason ?? 'unknown')}`} · counts only, no code, diffs, test output or PR titles`, EMBED_LIMITS.footer) },
+  };
+  // Stay inside the 6000-character total by dropping the least important detail first.
+  for (const drop of ['Repositories', 'Needs attention', 'Tests before → after']) {
+    if (embedSize(embed) <= EMBED_LIMITS.total) break;
+    const field = embed.fields.find((item) => item.name === drop);
+    if (field) field.value = clip(field.value, Math.max(40, field.value.length - (embedSize(embed) - EMBED_LIMITS.total)));
+  }
   return {
     username: 'Tywin',
     // Never ping anyone, whatever the content contains.
     allowed_mentions: { parse: [] as string[] },
-    embeds: [{
-      title: 'Tywin morning brief',
-      description: `Shift ${code(s.shiftId)} ended: ${code(s.reason ?? 'unknown')}`,
-      color: GOLD,
-      timestamp: s.endedAt,
-      fields: fields.map((field) => ({ ...field, value: clip(field.value) })),
-      footer: { text: 'Counts and status codes only. No code, diffs, test output, PR titles or specialist text.' },
-    }],
+    embeds: [embed],
   };
 }
 

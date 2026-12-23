@@ -84,9 +84,14 @@ export interface BriefSummary {
   executionMs: number;
   idleMs: number;
   downtimeMs: number;
-  repositories: { label: string; discovered: number; processed: number; healthy: number; verifiedRepairs: number; unresolved: number }[];
-  totals: { discovered: number; processed: number; healthy: number; verifiedRepairs: number; unresolved: number };
-  /** At most 10, ordered as in the brief. */
+  repositories: { label: string; discovered: number; processed: number; healthy: number; verifiedRepairs: number; unresolved: number; skipped: number }[];
+  /**
+   * `unresolved` counts genuine follow-up only. PRs the shift was not authorized to repair (not selected, or a fork
+   * head that is never run) are counted in `skipped` and are not failures. `failuresEliminated` is the drop in
+   * failing tests across verified repairs.
+   */
+  totals: { discovered: number; processed: number; healthy: number; verifiedRepairs: number; unresolved: number; skipped: number; failuresEliminated: number };
+  /** Genuine unresolved PRs only, at most 10, ordered as in the brief. */
   unresolved: { label: string; pr: number; outcome: string }[];
   unresolvedOmitted: number;
   tests: { before: TestTotals; after: TestTotals };
