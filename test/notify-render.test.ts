@@ -106,6 +106,19 @@ describe('Discord Morning Brief', () => {
     expectWithinLimits(embed);
   });
 
+  test('authorized PRs already settled at the same revision are not described as unrequested work', () => {
+    const { embed, field } = render(summary({
+      reason: 'stop_requested', wallMs: 3_000, repositories: [
+        { label: 'repository-1', discovered: 6, processed: 0, healthy: 0, verifiedRepairs: 0, unresolved: 0, skipped: 5 },
+        { label: 'repository-2', discovered: 5, processed: 0, healthy: 0, verifiedRepairs: 0, unresolved: 0, skipped: 4 }],
+      totals: { discovered: 11, processed: 0, healthy: 0, verifiedRepairs: 0, unresolved: 0, skipped: 9, failuresEliminated: 0 },
+      tests: { before: none, after: none }, model: { observed: 0, charged: 0, ceiling: 0, attemptsWithoutCount: 0 },
+    }));
+    expect(embed.description).toBe('Tywin watched 11 PRs across 2 repositories for 3s. No authorized PR needed new work. 9 PRs were not selected for repair.');
+    expect(embed.description).not.toContain('Monitoring only');
+    expect(field('Next')).toBe('• No action needed.');
+  });
+
   test('failed shift: no verified repair, reasons in plain words, unknown codes never shown raw', () => {
     const { embed, field } = render(summary({
       wallMs: 900_000, repositories: [{ label: 'repository-1', discovered: 2, processed: 2, healthy: 0, verifiedRepairs: 0, unresolved: 2, skipped: 0 }],

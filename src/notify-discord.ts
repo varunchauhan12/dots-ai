@@ -99,7 +99,10 @@ function executiveSummary(s: BriefSummary): string {
   const recovered = Object.entries(s.recovery).filter(([kind]) => kind !== 'job.interrupted').reduce((sum, [, count]) => sum + count, 0);
   const sentences: string[] = [];
   if (processed === 0) {
-    sentences.push(`Monitoring only: Tywin watched ${plural(discovered, 'PR')} across ${repos} for ${formatDuration(s.wallMs)} and was not asked to repair any.`);
+    // Authorized PRs that were already settled with the same revision are not rerun, so "not asked" is only true when every PR was skipped.
+    sentences.push(skipped >= discovered
+      ? `Monitoring only: Tywin watched ${plural(discovered, 'PR')} across ${repos} for ${formatDuration(s.wallMs)} and was not asked to repair any.`
+      : `Tywin watched ${plural(discovered, 'PR')} across ${repos} for ${formatDuration(s.wallMs)}. No authorized PR needed new work.`);
   } else if (verifiedRepairs > 0) {
     sentences.push(`Tywin verified **${plural(verifiedRepairs, 'repair')}** across ${repos}, eliminating ${plural(failuresEliminated, 'failing test')}.`);
   } else if (healthy === processed) {
@@ -119,7 +122,7 @@ function nextActions(s: BriefSummary): string[] {
   if (s.totals.verifiedRepairs) actions.push(`Review ${plural(s.totals.verifiedRepairs, 'verified patch', 'verified patches')} in Repair Review, then Approve & Commit the ones you accept.`);
   if (s.totals.unresolved) actions.push(`Look into ${plural(s.totals.unresolved, 'unresolved PR')} before the next shift.`);
   if (s.model.attemptsWithoutCount) actions.push('Check provider usage: some model attempts reported no count.');
-  if (!s.totals.processed && s.totals.discovered) actions.push('Authorize the PRs you want repaired when you start the next shift.');
+  if (!s.totals.processed && s.totals.discovered && s.totals.skipped >= s.totals.discovered) actions.push('Authorize the PRs you want repaired when you start the next shift.');
   if (!actions.length) actions.push('No action needed.');
   return actions.slice(0, 3);
 }
