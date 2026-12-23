@@ -85,11 +85,12 @@ export function RepairReview() {
             <PanelHeader title="Agent findings" info="Structured handoffs from each Tirion specialist. Model output is untrusted and shown as text." />
             <Findings findings={findings} />
           </Panel>
-          <Panel>
-            <PanelHeader title="SonarQube evidence" info="Baseline analysis of the pull request head. Tywin does not run SonarQube on the repaired candidate, so this is not part of local validation." />
-            {report ? <SonarEvidencePanel verification={report.sonar} />
-              : <p className="px-5 py-4 text-xs leading-relaxed text-ink-3">No report is available for this run, so no SonarQube evidence can be shown.</p>}
-          </Panel>
+          {report?.sonar && (
+            <Panel>
+              <PanelHeader title="SonarQube evidence" info="Optional baseline analysis of the pull request head, from the repository's own SonarQube project. Tywin does not re-scan the repaired candidate, so this is not part of local validation." />
+              <SonarEvidencePanel verification={report.sonar} />
+            </Panel>
+          )}
           <Panel id="publication">
             <PanelHeader title="Publication and merge" info="Human-approved GitHub writes, bound to the exact revision and patch. Separate from local validation, and read-only in this console." />
             <PublicationPanel job={job} patch={diffAvailable ? diff.data : undefined} />
@@ -147,14 +148,15 @@ function VerificationBoundary({ detail }: { detail: JobDetail }) {
   const verdict = [...findings].reverse().find((finding) => finding.role === 'reviewer')?.output as { verdict?: string } | undefined;
   const local: Step[] = [
     validation.length === 0 ? { label: 'Local validation', value: 'Not run', tone: 'muted', hint: 'No validation run is recorded for this revision.' }
-      : failedAfter === 0 ? { label: 'Local validation', value: 'Passed', tone: 'ok', hint: 'The original test scripts passed on the patched copy in the sandbox.' }
+      : failedAfter === 0 ? { label: 'Local validation', value: 'Passed', tone: 'ok', hint: "The repository's original test suite passed on the patched copy in the sandbox, with an unchanged test inventory. This is test validation, not a SonarQube quality gate." }
       : { label: 'Local validation', value: `${failedAfter} failing`, tone: 'bad', hint: 'Tests still fail after the patch.' },
     !verdict ? { label: 'Reviewer', value: 'No verdict', tone: 'muted', hint: 'The reviewer did not run for this revision.' }
       : { label: 'Reviewer', value: verdict.verdict === 'approve' ? 'Approved' : humanize(verdict.verdict ?? 'unknown'), tone: verdict.verdict === 'approve' ? 'ok' : 'bad', hint: 'Verdict of the Tirion reviewer on the proposed patch.' },
   ];
   const separate: Step[] = [
-    { label: 'Candidate SonarQube', value: report?.sonar?.candidate === 'not_analyzed' ? 'Not analyzed' : report?.sonar ? 'Not applicable' : 'Not configured', tone: 'muted',
-      hint: 'Tywin does not analyze the repaired candidate with SonarQube. Only the pull request head baseline is shown below.' },
+    // Shown only when the repository has an optional SonarQube project; otherwise there is nothing to report.
+    ...(report?.sonar ? [{ label: 'Candidate SonarQube', value: report.sonar.candidate === 'not_analyzed' ? 'Not re-scanned' : 'Not applicable', tone: 'muted' as const,
+      hint: 'Tywin does not re-scan the repaired candidate with SonarQube. The baseline analysis of the PR head is shown below.' }] : []),
     { label: 'Publication', value: 'Approve & Commit', tone: 'muted', hint: 'Approve & Commit prepares a reviewed handoff here; the GitHub write runs only after you confirm it in your own terminal.' },
     { label: 'Merge', value: 'Manual on GitHub', tone: 'muted', hint: 'Tywin does not merge. Review and merge the pull request yourself on GitHub after its checks pass.' },
   ];

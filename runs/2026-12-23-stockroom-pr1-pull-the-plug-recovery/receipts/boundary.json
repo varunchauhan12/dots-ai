@@ -1,0 +1,16 @@
+{
+  "observedAt": "2026-12-22T20:07:53.449Z",
+  "jobId": 1,
+  "runId": "run-fbb11eb4-122b-4f37-8c01-32327f6d6cf5",
+  "workflowRunId": "workflow_run_a6e114cb-2aee-4097-a83e-3c0293095e46",
+  "checkpointId": "workflow_checkpoint_93b4333f-c101-4d5d-be0b-21a9eb4053a6",
+  "createdAt": "2026-12-22T20:07:53.448Z",
+  "completed": [
+    "input",
+    "detect",
+    "investigate"
+  ],
+  "next": [
+    "repair"
+  ]
+}

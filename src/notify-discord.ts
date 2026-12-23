@@ -133,7 +133,6 @@ function recoveryText(s: BriefSummary): string {
 
 function sonarText(s: BriefSummary): string {
   const { sonar } = s;
-  if (!sonar.jobsWithEvidence) return 'Not configured for these runs';
   const gate = Object.entries(sonar.gates).filter(([key, count]) => count && key !== 'unknown').map(([key, count]) => `${key} ${count}`).join(' · ');
   const stale = sonar.baseline.stale + sonar.baseline.unavailable + sonar.baseline.unknown;
   return `Baseline ${sonar.baseline.current} current${stale ? ` · ${stale} not current` : ''}${gate ? ` · gate ${gate}` : ''}\n` +
@@ -190,7 +189,8 @@ export function discordPayload(summary: BriefSummary) {
   fields.push(
     { name: 'Model budget', value: budget + (s.model.attemptsWithoutCount ? `\n${plural(s.model.attemptsWithoutCount, 'attempt')} without a count` : ''), inline: true },
     { name: 'Recovery', value: recoveryText(s), inline: true },
-    { name: 'SonarQube', value: sonarText(s), inline: true },
+    // Optional integration: reported only when a repository actually has SonarQube evidence.
+    ...(s.sonar.jobsWithEvidence ? [{ name: 'SonarQube', value: sonarText(s), inline: true }] : []),
     { name: 'Next', value: nextActions(s).map((action) => `• ${action}`).join('\n') },
   );
   const embed = {

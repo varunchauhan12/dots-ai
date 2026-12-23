@@ -274,7 +274,7 @@ function RepositoryCard({ repository, jobs, onChanged, onDiscovered }: {
                     ['Install', policy.install ? 'npm ci before tests' : 'No install step'],
                     ['Network', policy.loopback ? 'Loopback allowed during tests' : 'No network during tests'],
                     ['Test timeout', policy.testTimeoutSeconds ? `${policy.testTimeoutSeconds}s` : 'Default'],
-                    ['SonarQube', <SonarProjectLine project={policy.sonar} />],
+                    ...(policy.sonar ? [['SonarQube', <SonarProjectLine project={policy.sonar} />] as [string, React.ReactNode]] : []),
                     ['GitHub ID', <Mono>{repository.id}</Mono>],
                   ]} />
                 </div>

@@ -56,7 +56,8 @@ describe('Discord Morning Brief', () => {
     expect(field('Repositories')).toBe('**repository-1** · 5 repaired · 1 healthy');
     expect(field('Model budget')).toBe('`████████░░` 83% used · 15 of 18 charged');
     expect(field('Recovery')).toBe('No interruptions');
-    expect(field('SonarQube')).toBe('Not configured for these runs');
+    expect(field('SonarQube')).toBeUndefined();
+    expect(JSON.stringify(embed)).not.toContain('SonarQube');
     expect(field('Next')).toBe('• Review 5 verified patches in Repair Review, then Approve & Commit the ones you accept.');
     expect(field('Needs attention')).toBeUndefined();
     // Identifiers and codes stay in the footer, not in the report body.

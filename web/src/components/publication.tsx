@@ -156,8 +156,9 @@ export function PublicationPanel({ job, patch }: { job: Job; patch: string | und
     </EmptyState>;
   }
   if (!view.data && code === 'publication_disabled') {
-    return <EmptyState icon={<ShieldAlert className="size-5" />} title="Publication is not configured">
-      No publication credentials are configured on this API. Set up <Mono>TYWIN_PUBLICATION_CONFIG</Mono> as described in <Mono>docs/operator-publication.md</Mono> and restart the local API. Never enter credentials in the browser.
+    return <EmptyState icon={<GitPullRequestArrow className="size-5" />} title="Publication is not configured">
+      Optional. This verified repair stays local and unapplied, and everything else in Tywin works without it. To commit repairs to a repository
+      you can write to, set up <Mono>TYWIN_PUBLICATION_CONFIG</Mono> as described in <Mono>docs/operator-publication.md</Mono>. Never enter credentials in the browser.
     </EmptyState>;
   }
   if (view.error && !view.data) return <ErrorState error={view.error} onRetry={view.reload} compact />;

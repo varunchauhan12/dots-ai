@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "source": "Tywin state root (path omitted)",
+  "verbatim": {
+    "run-fbb11eb4-122b-4f37-8c01-32327f6d6cf5/events.jsonl": "3e338b84db711cfa193e2894e6e907de6545159b14eae04c9b4f11a6045ead16",
+    "run-fbb11eb4-122b-4f37-8c01-32327f6d6cf5/repair.diff": "b75377f3bf95c4cd96075fd130c45fe33143791d4a7304f7e7405dbff8e8c7a0"
+  },
+  "projections": {
+    "run-fbb11eb4-122b-4f37-8c01-32327f6d6cf5/result.json": {
+      "removed": [
+        "repository (local checkout path)",
+        "handoffs (artifact names)",
+        "baseline[].failures",
+        "validation[].failures"
+      ]
+    },
+    "receipts/selection.json": {
+      "removed": []
+    },
+    "receipts/start-invoked.json": {
+      "removed": []
+    },
+    "receipts/boundary.json": {
+      "removed": [
+        "pid"
+      ]
+    },
+    "receipts/termination.json": {
+      "removed": [
+        "pid"
+      ]
+    },
+    "receipts/resume-invoked.json": {
+      "removed": []
+    },
+    "receipts/resume-exit.json": {
+      "removed": [
+        "pid"
+      ]
+    }
+  },
+  "excluded": [
+    "SQLite databases and tool journals",
+    "checkpoints",
+    "handoff-*.json (raw model output)",
+    "baseline/validation diagnostics (raw test output)",
+    "policies, logs, tokens, approval files"
+  ]
+}

@@ -28,6 +28,9 @@ describe('Morning Brief', () => {
     expect(screen.getByText(/Route moved\./)).toBeInTheDocument();
     expect(screen.getByText('14 failing')).toBeInTheDocument();
     expect(screen.getByText('Nothing unresolved')).toBeInTheDocument();
+    // No SonarQube project on these runs: no empty SonarQube section or per-PR badge.
+    expect(screen.queryByText('SonarQube evidence')).toBeNull();
+    expect(screen.queryByText(/SonarQube not configured/)).toBeNull();
     await userEvent.selectOptions(screen.getByLabelText('Repository filter'), 'acme/stockroom');
     await waitFor(() => expect(calls.some((call) => call.path.endsWith('/brief') && call.search === '?repository=acme%2Fstockroom')).toBe(true));
     expect(screen.getByRole('link', { name: /Markdown/ })).toHaveAttribute('href', `/api/shifts/${shiftId}/brief?repository=acme%2Fstockroom&format=md`);

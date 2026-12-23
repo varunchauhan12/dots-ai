@@ -27,6 +27,9 @@ export function openPublicationStore(root: string) {
       );
       CREATE TABLE IF NOT EXISTS audit (
         seq INTEGER PRIMARY KEY, operation_id TEXT NOT NULL, timestamp TEXT NOT NULL, kind TEXT NOT NULL, payload TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS reconciled (
+        id TEXT PRIMARY KEY, job_id INTEGER NOT NULL, action TEXT NOT NULL, reconciled_at TEXT NOT NULL, payload TEXT NOT NULL
       );`);
   } catch (error) { db.close(); throw error; }
   const transaction = <T>(run: () => T) => {
@@ -55,6 +58,22 @@ export function openPublicationStore(root: string) {
         audit.run(operation.id, operation.requestedAt, `${approval.action}.approved_for_submission`, JSON.stringify({
           repository: job.repository, repositoryId: job.repositoryId, prNumber: job.number, jobId: job.id, runId: job.runId, approval, checks,
         }));
+        return operation;
+      });
+    },
+    /**
+     * Operator reconciliation of a submitted or uncertain operation that GitHub proves was not applied. The operation and
+     * its audit trail are kept; it moves to `reconciled`, so one new, separately approved attempt becomes possible.
+     */
+    reconcileNotApplied(operationId: string, evidence: Record<string, unknown>) {
+      return transaction(() => {
+        const row = db.prepare('SELECT job_id, action, payload FROM operations WHERE id=?').get(operationId);
+        const operation = row ? JSON.parse(String(row.payload)) as PublicationOperation : null;
+        if (!row || !operation || !['submitted', 'uncertain'].includes(operation.state)) throw new Error('nothing_to_reconcile');
+        const at = new Date().toISOString();
+        db.prepare('INSERT INTO reconciled VALUES(?,?,?,?,?)').run(operationId, Number(row.job_id), String(row.action), at, String(row.payload));
+        db.prepare('DELETE FROM operations WHERE id=?').run(operationId);
+        audit.run(operationId, at, `${operation.action}.reconciled_not_applied`, JSON.stringify(evidence));
         return operation;
       });
     },

@@ -38,6 +38,20 @@ TYWIN_PUBLICATION_CONFIG=~/.config/tywin/publication.json npm start
 4. The terminal rechecks the job, live eligibility and exact diff digest against the downloaded binding. After inspecting the displayed target, type `COMMIT owner/repo#123` using the actual repository and PR that the terminal prints. Anything else cancels. The client sends one request to the local API, not directly to GitHub. GitHub must still accept the exact current PR head.
 5. Click **Refresh publication status** in Repair Review. On success, the persisted commit SHA links to **View on GitHub**. If GitHub rejects the request, inspect the explanation and audit record. If the result is submitted, uncertain, or lost, do not repeat the command; reconcile on GitHub first. Review and merge manually on GitHub after its required checks pass.
 
+## If a result is uncertain
+
+Tywin never resends a write whose result it could not confirm. Repair Review then shows the attempt as *uncertain*, and new attempts for that PR are refused. To recover:
+
+1. Check the PR on GitHub. If a commit titled "Tywin: approved repair for PR #…" is there, the write succeeded; do not try again.
+2. If GitHub shows no such commit, reconcile from your terminal. The command reads GitHub with the read credential only. It refuses unless the PR head and its branch still point at the exact approved commit, which proves nothing was written; then it asks you to type `RECONCILE owner/repo#<pr>`:
+
+   ```sh
+   export TYWIN_PUBLICATION_CONFIG=~/.config/tywin/publication.json
+   TYWIN_STATE_ROOT=~/tywin-state npm run reconcile-publication -- <job-id>
+   ```
+
+   The attempt and its audit trail are kept, marked `reconciled_not_applied`. The repair becomes eligible again, and a new commit still needs a fresh **Approve & Commit** and your typed confirmation.
+
 ## Direct API reference (advanced)
 
 The commands below document the pre-existing direct API. The merge route is unavailable with the recommended publish-only config. Do not enable it for the Approve & Commit flow.

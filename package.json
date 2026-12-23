@@ -22,6 +22,7 @@
     "shift": "node src/shift-cli.ts",
     "api": "node src/api-server.ts",
     "approve-commit": "node src/approve-commit.ts",
+    "reconcile-publication": "node src/reconcile-publication.ts",
     "prepare-dependencies": "node src/prepare-dependencies.ts"
   },
   "dependencies": {

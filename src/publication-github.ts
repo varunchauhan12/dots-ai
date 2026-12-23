@@ -110,13 +110,17 @@ export function publicationGitHub(credentials: { read: string; publish: string; 
     async publish(target, revision, changes, operation) {
       // Atomically append to the existing ref iff it still has the approved head. No force/update-ref fallback.
       const data = await write('/graphql', credentials.publish, 'POST', { query: publishQuery, variables: { input: {
-        branch: { repositoryNameWithOwner: target.repository, refName: `refs/heads/${revision.headRef}` },
+        // CommittableBranch takes the branch name, not a qualified ref; GitHub rejects `refName` before running the mutation.
+        branch: { repositoryNameWithOwner: target.repository, branchName: revision.headRef },
         expectedHeadOid: revision.headSha, message: { headline: `Tywin: approved repair for PR #${target.number}`, body: `Tywin operation: ${operation}` },
         clientMutationId: operation, fileChanges: { additions: changes },
       } } });
       const commit = data?.data?.createCommitOnBranch?.commit;
       if (!data?.errors && scalarSha(commit?.oid) && commit.oid !== revision.headSha && commit.parents?.nodes?.length === 1 &&
           commit.parents.nodes[0]?.oid === revision.headSha) return commit.oid;
+      // GitHub refused the mutation outright (invalid input, stale head, missing permission): it returned errors and no
+      // payload, so no commit exists. createCommitOnBranch is atomic. Anything else stays uncertain and is never resent.
+      if (Array.isArray(data?.errors) && data.errors.length && data?.data?.createCommitOnBranch == null) throw new Error('github_write_rejected');
       throw new Error('github_write_uncertain');
     },
     async merge(target, revision, method) {

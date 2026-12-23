@@ -24,12 +24,21 @@ test('uses a single GitHub branch compare-and-swap mutation and verifies the ret
   expect(String(url)).toBe('https://api.github.com/graphql');
   expect(request).toMatchObject({ method: 'POST', redirect: 'error', headers: { Authorization: 'Bearer publish-fixture' } });
   expect(JSON.parse(String(request?.body)).variables.input).toMatchObject({
-    branch: { repositoryNameWithOwner: target.repository, refName: 'refs/heads/topic/fix' }, expectedHeadOid: headSha,
+    branch: { repositoryNameWithOwner: target.repository, branchName: 'topic/fix' }, expectedHeadOid: headSha,
     fileChanges: { additions: changes }, clientMutationId: 'operation-one',
   });
-  transport.mockResolvedValueOnce(Response.json({ errors: [{ message: 'head changed' }] }));
-  await expect(client.publish(target, revision, changes, 'operation-two')).rejects.toThrow('github_write_uncertain');
-  expect(transport).toHaveBeenCalledTimes(2);
+  expect(JSON.parse(String(request?.body)).variables.input.branch).not.toHaveProperty('refName');
+  // An explicit refusal with no payload (stale head, invalid input, no permission) wrote nothing.
+  transport.mockResolvedValueOnce(Response.json({ data: { createCommitOnBranch: null }, errors: [{ type: 'STALE_DATA', message: 'head changed' }] }));
+  await expect(client.publish(target, revision, changes, 'operation-two')).rejects.toThrow('github_write_rejected');
+  transport.mockResolvedValueOnce(Response.json({ errors: [{ message: 'invalid value for branch' }] }));
+  await expect(client.publish(target, revision, changes, 'operation-three')).rejects.toThrow('github_write_rejected');
+  // A payload that cannot be verified, or no answer at all, stays uncertain.
+  transport.mockResolvedValueOnce(Response.json({ data: { createCommitOnBranch: { commit: { oid: nextSha, parents: { nodes: [{ oid: baseSha }] } } } } }));
+  await expect(client.publish(target, revision, changes, 'operation-four')).rejects.toThrow('github_write_uncertain');
+  transport.mockResolvedValueOnce(new Response('upstream timeout', { status: 502 }));
+  await expect(client.publish(target, revision, changes, 'operation-five')).rejects.toThrow('github_write_uncertain');
+  expect(transport).toHaveBeenCalledTimes(5);
 });
 
 test('validates repository identity, both branches and exact PR head on merge', async () => {

@@ -28,8 +28,10 @@ FORBIDDEN = [re.compile(p) for p in (
     r'-----BEGIN [A-Z ]*PRIVATE KEY', r'operatorSecret', r'X-Tywin-Approval', r'Authorization: Bearer')]
 RECEIPT_FIELDS = {
     'selection.json': ['id', 'repository', 'pr', 'baseSha', 'headSha', 'preparedAt'],
+    'start-invoked.json': ['jobId', 'headSha', 'timestamp'],
     'boundary.json': ['observedAt', 'jobId', 'runId', 'workflowRunId', 'checkpointId', 'createdAt', 'completed', 'next'],
     'termination.json': ['timestamp', 'checkpoint', 'operatorRequested', 'exitCode', 'signal'],
+    'resume-invoked.json': ['jobId', 'headSha', 'timestamp'],
     'resume-exit.json': ['timestamp', 'jobId', 'runId', 'exitCode', 'signal'],
 }
 

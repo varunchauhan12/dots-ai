@@ -131,10 +131,14 @@ describe('SonarQube evidence', () => {
     expect(within(panel).queryByText(/Unresolved findings/)).toBeNull();
   });
 
-  it('says so when SonarQube was not configured for the run', async () => {
+  it('shows no SonarQube section or badge when the repository has no SonarQube project', async () => {
     installApi({ 'GET /api/jobs/1': () => json(withReport()), 'GET /api/jobs/1/diff': () => new Response('') });
     renderAt('/repairs/1');
-    expect(await screen.findByText(/SonarQube was not configured for this run/)).toBeInTheDocument();
+    expect(await screen.findByText('Verdict: approve')).toBeInTheDocument();
+    expect(screen.queryByText('SonarQube evidence')).toBeNull();
+    expect(screen.queryByText('Candidate SonarQube')).toBeNull();
+    expect(screen.queryByText(/SonarQube was not configured/)).toBeNull();
+    expect(screen.getByText('Local validation')).toBeInTheDocument();
   });
 
   it('summarizes evidence in the Morning Brief', async () => {

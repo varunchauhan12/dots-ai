@@ -13,7 +13,7 @@ A genuine, unattended Tywin Night Shift against [varunchauhan12/stockroom](https
 | Execution time | 5 min 13 s; the rest was monitoring |
 | Interruptions | None recorded |
 
-**Read the [Morning Brief](shifts/shift-4fe6f915-2985-487c-ae16-dcadb0d9415d/brief.md)** or the [full event log](shifts/shift-4fe6f915-2985-487c-ae16-dcadb0d9415d/events.jsonl).
+**Read the [Morning Brief](MORNING-BRIEF.md)**, Tywin's [original brief](shifts/shift-4fe6f915-2985-487c-ae16-dcadb0d9415d/brief.md), or the [full event log](shifts/shift-4fe6f915-2985-487c-ae16-dcadb0d9415d/events.jsonl).
 
 ## Results
 

@@ -104,7 +104,7 @@ function JobEntry({ entry }: { entry: Processed }) {
                     <span className={roleIdentity(finding.role).text}>{roleIdentity(finding.role).label}:</span> {findingSummary(finding.output)}
                   </p>
                 ))}
-                <div className="pt-1"><SonarLine verification={entrySonar(entry)} /></div>
+                {entrySonar(entry) && <div className="pt-1"><SonarLine verification={entrySonar(entry)} /></div>}
                 <Link to={`/repairs/${job.id}`} className="inline-flex items-center gap-1 text-xs text-gold hover:text-gold-bright" data-no-print>
                   {entry.diff ? 'Review verified, unapplied repair' : 'Open run evidence'} <ArrowRight className="size-3" />
                 </Link>
@@ -265,10 +265,12 @@ export function MorningBrief() {
                   : !delivery.data ? <LoadingBlock rows={2} />
                   : <DeliveryStatus view={delivery.data} maxAttempts={channels.data?.[0]?.maxAttempts} />}
               </Panel>
-              <Panel>
-                <PanelHeader title="SonarQube evidence" subtitle={repository ? 'Processed jobs in this repository' : 'Processed jobs in this shift'} />
-                <SonarSummary processed={processed} />
-              </Panel>
+              {processed.some((entry) => entrySonar(entry)) && (
+                <Panel>
+                  <PanelHeader title="SonarQube evidence" subtitle={repository ? 'Processed jobs in this repository' : 'Processed jobs in this shift'} />
+                  <SonarSummary processed={processed} />
+                </Panel>
+              )}
             </div>
 
             <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
