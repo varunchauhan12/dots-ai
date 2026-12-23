@@ -7,18 +7,27 @@ import { revisionRejection, shiftConfig, shiftStorage } from './shift-state.ts';
 import { writeBrief } from './shift-brief.ts';
 import { configuredNotifiers, createNotifications } from './notify.ts';
 import type { BriefNotifier } from './notify-contract.ts';
+import { writeReports } from './reports.ts';
 
 export type ShiftQueue = Pick<ReturnType<typeof createQueue>, 'discover' | 'status' | 'work'>;
 export interface ShiftClock { now(): number; sleep(ms: number): Promise<void> }
 const systemClock: ShiftClock = { now: Date.now, sleep };
 
-export function createShift(root: string, queue: ShiftQueue, clock: ShiftClock = systemClock, notifiers: readonly BriefNotifier[] = configuredNotifiers()) {
+export type ShiftReports = (root: string, shiftId: string) => Promise<unknown>;
+
+export function createShift(root: string, queue: ShiftQueue, clock: ShiftClock = systemClock, notifiers: readonly BriefNotifier[] = configuredNotifiers(),
+    reports: ShiftReports = writeReports) {
   const storage = shiftStorage(root);
   const notifications = createNotifications({ path: storage.path, notifiers, clock });
-  /** Runs after the brief is persisted. Delivery outcomes are recorded, never thrown. */
+  /**
+   * Runs after the brief is persisted. Delivery outcomes are recorded, never thrown. The PDF reports are
+   * rendered last from the persisted brief: a report failure is recorded in reports.json and cannot change
+   * the brief, the delivery or the shift outcome.
+   */
   const publish = async (state: ShiftState) => {
     const brief = writeBrief(root, storage, state);
     await notifications.deliver(state);
+    try { await reports(root, state.id); } catch { /* Recorded by the reporter; retried from the API or CLI. */ }
     return brief;
   };
   return {

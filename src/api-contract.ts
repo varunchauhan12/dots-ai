@@ -55,3 +55,16 @@ export interface ExecutionEvent {
   runId: string | null;
   data: EventFields;
 }
+
+/** Morning Report PDF status for one shift. Files are served only through the authenticated report route. */
+export interface ReportView {
+  shiftId: string;
+  ended: boolean;
+  briefAvailable: boolean;
+  /** `stale`: the brief changed after the PDFs were rendered; `failed`: the last generation failed (older files may remain). */
+  state: 'missing' | 'ready' | 'stale' | 'failed';
+  generatedAt: string | null;
+  error: string | null;
+  files: Partial<Record<'executive' | 'engineering', { bytes: number; pages: number }>>;
+  generating: boolean;
+}

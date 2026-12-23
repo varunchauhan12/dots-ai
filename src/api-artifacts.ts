@@ -26,7 +26,8 @@ export function openArtifact(path: string) {
   }
 }
 
-export function artifact(path: string) {
+/** Reads a regular, unlinked-elsewhere file (no symlinks or hard links) up to the artifact size limit. */
+export function binaryArtifact(path: string) {
   const file = openArtifact(path);
   if (!file) return null;
   try {
@@ -38,8 +39,12 @@ export function artifact(path: string) {
       if (read === 0) break;
       offset += read;
     }
-    return bytes.toString('utf8', 0, offset);
+    return bytes.subarray(0, offset);
   } finally { closeSync(file.fd); }
+}
+
+export function artifact(path: string) {
+  return binaryArtifact(path)?.toString('utf8') ?? null;
 }
 
 export function jsonArtifact<T>(path: string): T | null {

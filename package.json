@@ -23,16 +23,20 @@
     "api": "node src/api-server.ts",
     "approve-commit": "node src/approve-commit.ts",
     "reconcile-publication": "node src/reconcile-publication.ts",
+    "report": "node --no-warnings=ExperimentalWarning src/report-cli.ts",
     "prepare-dependencies": "node src/prepare-dependencies.ts"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.5.0",
     "@future-agi/omega-sdk": "1.5.0",
     "@hono/node-server": "2.1.13",
-    "hono": "5.0.3"
+    "geist": "1.10.0",
+    "hono": "5.0.3",
+    "pdfkit": "0.21.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "@types/pdfkit": "0.17.7",
     "@vitest/coverage-v8": "4.0.18",
     "typescript": "~5.9.0",
     "vitest": "4.0.18"

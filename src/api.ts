@@ -3,8 +3,8 @@ import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { artifact, checkpoints, jobDetail, jsonArtifact, runDirectory, shiftDirectory, shiftHistory, shiftState, stopRequested, verifiedDiff } from './api-artifacts.ts';
-import type { RegisterRepository, ShiftView } from './api-contract.ts';
+import { artifact, binaryArtifact, checkpoints, jobDetail, jsonArtifact, runDirectory, shiftDirectory, shiftHistory, shiftState, stopRequested, verifiedDiff } from './api-artifacts.ts';
+import type { RegisterRepository, ReportView, ShiftView } from './api-contract.ts';
 import { eventStream, eventView, recoveryHistory } from './api-events.ts';
 import { policyReadiness } from './api-policies.ts';
 import { ONBOARDING_DEFAULTS, ONBOARDING_LIMITS } from './onboarding.ts';
@@ -19,6 +19,8 @@ import { parsePublicationApproval, publicationProblem } from './publication.ts';
 import type { createPublication } from './publication.ts';
 import type { PublicationCode } from './publication-contract.ts';
 import { shiftConfig } from './shift-state.ts';
+import { REPORT_FILES, readReportStatus, reportKind, writeReports } from './reports.ts';
+import type { ReportStatus } from './reports.ts';
 import type { createShift } from './shift.ts';
 import type { createQueue } from './queue.ts';
 import type { ShiftState } from './shift-contract.ts';
@@ -39,14 +41,14 @@ function numberId(value: string, error: string) {
 const badRequests = new Set(['invalid_repository_input', 'unsupported_repository_url', 'repository_url_has_credentials', 'unsupported_repository_host',
   'invalid_onboarding_approval', 'invalid_json', 'invalid_job_id', 'invalid_repository_id', 'invalid_job_status', 'invalid_shift_id',
   'invalid_shift_config', 'invalid_shift_repositories', 'invalid_shift_limits', 'invalid_shift_authorized_pull_requests', 'invalid_registration', 'invalid_github_repository',
-  'invalid_event_cursor', 'invalid_brief_format']);
-const conflicts = new Set(['onboarding_revision_changed', 'onboarding_not_inspected', 'managed_checkout_conflict', 'queue_busy', 'repository_paused', 'shift_scheduler_busy', 'repository_already_registered', 'shift_already_ended', 'event_cursor_expired']);
+  'invalid_event_cursor', 'invalid_brief_format', 'invalid_report_kind']);
+const conflicts = new Set(['onboarding_revision_changed', 'onboarding_not_inspected', 'managed_checkout_conflict', 'queue_busy', 'repository_paused', 'shift_scheduler_busy', 'repository_already_registered', 'shift_already_ended', 'event_cursor_expired', 'shift_not_ended']);
 const onboardingProblems = new Set(['package_json_missing', 'package_json_invalid', 'unsupported_package_manager', 'lockfile_missing',
   'unsupported_lockfile_version', 'unsupported_dependency_source', 'test_script_missing', 'unsupported_test_runner', 'no_editable_sources',
   'unsupported_git_entry', 'unsupported_tree_size', 'revision_unavailable', 'package_json_not_at_root', 'unsafe_tracked_path', 'vitest_not_locked']);
 const invalidPolicies = new Set([...onboardingProblems, 'invalid_external_policy', 'invalid_sonar_project', 'invalid_model_limits', 'invalid_test_timeout', 'authorization_must_name_git_root',
   'unauthorized_repository', 'github_origin_mismatch', 'unsupported_github_origin', 'git_command_failed', 'invalid_commit', 'shift_repository_not_registered']);
-const missing = new Set(['repository_not_found_or_private', 'repository_not_accessible', 'not_found', 'job_not_found', 'repository_not_found', 'shift_not_found', 'artifact_not_found', 'policy_not_found']);
+const missing = new Set(['repository_not_found_or_private', 'repository_not_accessible', 'not_found', 'job_not_found', 'repository_not_found', 'shift_not_found', 'artifact_not_found', 'policy_not_found', 'report_not_generated']);
 
 const approvalResponses = {
   publication_disabled: 503, merge_disabled: 403, approval_required: 403, invalid_approval: 400, approval_mismatch: 409,
@@ -88,6 +90,8 @@ export function createApi(options: {
   onboarding?: Pick<Onboarding, 'policies' | 'inspect' | 'approve' | 'managed'> & { credentials: boolean };
   /** Configuration status only; destinations and credentials never reach this layer. */
   notifications?: NotificationChannelStatus[];
+  /** Renders the Morning Report PDFs into the shift directory. Injected by tests. */
+  reports?: (root: string, shiftId: string) => Promise<ReportStatus>;
 }) {
   const { token, queue, shift, publication, onboarding } = options;
   /** Operator registry aliases win over generated ones; generated policies are re-read so approvals need no restart. */
@@ -307,6 +311,47 @@ export function createApi(options: {
     if (format === 'json') return c.json(brief);
     const markdown = repository === undefined ? artifact(join(directory, 'brief.md')) ?? renderBrief(brief) : renderBrief(brief);
     return c.text(markdown, 200, { 'Content-Type': 'text/markdown; charset=utf-8' });
+  });
+  /** Report status. `stale` means the brief changed after the PDFs were rendered (for example after a resume). */
+  const reportView = (id: string, ended: boolean): ReportView => {
+    const directory = shiftDirectory(root, id);
+    const status = readReportStatus(directory);
+    const brief = binaryArtifact(join(directory, 'brief.json'));
+    const current = brief ? createHash('sha256').update(brief).digest('hex') : null;
+    const files = Object.fromEntries((Object.keys(REPORT_FILES) as (keyof typeof REPORT_FILES)[])
+      .flatMap((kind) => status?.files[kind] ? [[kind, { bytes: status.files[kind].bytes, pages: status.files[kind].pages }]] : [])) as ReportView['files'];
+    return {
+      shiftId: id, ended, briefAvailable: current !== null,
+      state: !status ? 'missing' : status.state === 'failed' ? 'failed' : status.briefSha256 !== current ? 'stale' : 'ready',
+      generatedAt: status?.generatedAt ?? null, error: status?.error ?? null, files,
+      generating: generating.has(id),
+    };
+  };
+  const generating = new Set<string>();
+  api.get('/api/shifts/:id/reports', (c) => {
+    const state = shiftState(root, c.req.param('id'));
+    return c.json(reportView(state.id, state.endedAt !== undefined));
+  });
+  /** Regenerates both PDFs from persisted evidence. Never re-sends notifications and never edits the brief. */
+  api.post('/api/shifts/:id/reports', async (c) => {
+    const state = shiftState(root, c.req.param('id'));
+    if (state.endedAt === undefined) throw new Error('shift_not_ended');
+    if (!binaryArtifact(join(shiftDirectory(root, state.id), 'brief.json'))) throw new Error('artifact_not_found');
+    generating.add(state.id);
+    try { await (options.reports ?? writeReports)(root, state.id); } finally { generating.delete(state.id); }
+    return c.json(reportView(state.id, true));
+  });
+  api.get('/api/shifts/:id/reports/:kind', (c) => {
+    const { id } = shiftState(root, c.req.param('id'));
+    const kind = reportKind(c.req.param('kind'));
+    const status = readReportStatus(shiftDirectory(root, id));
+    const bytes = status?.files[kind] ? binaryArtifact(join(shiftDirectory(root, id), REPORT_FILES[kind])) : null;
+    if (!bytes) throw new Error('report_not_generated');
+    const name = `tywin-${kind === 'executive' ? 'morning-brief' : 'engineering-report'}-${id.slice(6, 14)}.pdf`;
+    return c.body(new Uint8Array(bytes), 200, {
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `${c.req.query('inline') === '1' ? 'inline' : 'attachment'}; filename="${name}"`,
+    });
   });
   return api;
 }

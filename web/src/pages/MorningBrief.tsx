@@ -1,13 +1,14 @@
-import { ArrowRight, ChevronRight, Download, FileText, Printer, Sunrise } from 'lucide-react';
+import { ArrowRight, ChevronRight, Printer, Sunrise } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { api, briefPath } from '../api/client.ts';
+import { api } from '../api/client.ts';
 import type { MorningBrief as Brief, SonarVerification, TestResult } from '../api/types.ts';
 import { DeliveryStatus } from '../components/notifications.tsx';
 import { BASELINE_LABEL, SonarLine } from '../components/sonar.tsx';
 import { TimingBar } from '../components/charts.tsx';
 import { RecoveryList } from '../components/RecoveryList.tsx';
+import { ReportDownloads } from '../components/reports.tsx';
 import { roleIdentity } from '../components/roles.tsx';
 import { Badge, Button, Disclosure, EASE, EmptyState, ErrorState, JobStatusBadge, Label, LoadingBlock, Meter, Mono, PageHeader, Panel, PanelHeader, Select, cx } from '../components/ui.tsx';
 import { useRepositories, useShifts } from '../hooks/data.tsx';
@@ -172,8 +173,6 @@ export function MorningBrief() {
         description="What a shift discovered, repaired with evidence, left for a human, and recovered"
         actions={shiftId && data && <div className="flex gap-2" data-no-print>
           <Button size="md" icon={<Printer className="size-3.5" />} onClick={() => window.print()}>Print</Button>
-          <a href={briefPath(shiftId, { repository: repository || undefined, format: 'md' })} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-raised px-3 text-[13px] text-ink hover:border-line-strong"><FileText className="size-3.5" /> Markdown</a>
-          <a href={briefPath(shiftId, { repository: repository || undefined, download: true })} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-raised px-3 text-[13px] text-ink hover:border-line-strong"><Download className="size-3.5" /> JSON</a>
         </div>} />
 
       <div className="mb-5 flex flex-wrap items-center gap-3" data-no-print>
@@ -247,6 +246,8 @@ export function MorningBrief() {
                 </div>
               </div>
             </Panel>
+
+            <ReportDownloads shiftId={shiftId} repository={repository || undefined} />
 
             {data.repositories.map((group) => (
               <Panel key={group.repository}>

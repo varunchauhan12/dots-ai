@@ -1,0 +1,574 @@
+{
+  "schemaVersion": 1,
+  "generatedFrom": {
+    "shiftId": "shift-4fe6f915-2985-487c-ae16-dcadb0d9415d",
+    "briefSha256": "1cc9fa4af83ea51aa210c0a88b638702b7be359d9321440ff671b26c290d1e4f"
+  },
+  "shift": {
+    "id": "shift-4fe6f915-2985-487c-ae16-dcadb0d9415d",
+    "startedAt": "2026-12-21T19:36:04.700Z",
+    "endedAt": "2026-12-22T01:51:04.704Z",
+    "reason": "duration_elapsed",
+    "windowSeconds": 22500,
+    "wallMs": 22500004,
+    "executionMs": 313008,
+    "idleMs": 22186995,
+    "downtimeMs": 0,
+    "authorization": "exact",
+    "limits": {
+      "maxJobs": 6,
+      "maxRetries": 1,
+      "maxModelRequests": 18,
+      "jobTimeoutSeconds": 900,
+      "discoverySeconds": 300
+    },
+    "polls": {
+      "count": 75,
+      "errors": 0,
+      "firstAt": "2026-12-21T19:36:06.006Z",
+      "lastAt": "2026-12-22T01:47:39.803Z",
+      "maxGapMs": 302000
+    }
+  },
+  "totals": {
+    "repositories": 1,
+    "discovered": 6,
+    "processed": 6,
+    "repaired": 5,
+    "healthy": 1,
+    "unresolved": 0,
+    "notSelected": 0,
+    "failuresEliminated": 55,
+    "testsBefore": {
+      "passed": 745,
+      "total": 800
+    },
+    "testsAfter": {
+      "passed": 665,
+      "total": 665
+    }
+  },
+  "modelRequests": {
+    "observed": 15,
+    "charged": 15,
+    "ceiling": 18,
+    "attemptsWithoutCount": 0
+  },
+  "recovery": {
+    "interruptions": 0,
+    "resumes": 0,
+    "events": []
+  },
+  "repositories": [
+    {
+      "name": "varunchauhan12/stockroom",
+      "discovered": 6,
+      "processed": 6,
+      "repaired": 5,
+      "healthy": 1,
+      "unresolved": 0,
+      "notSelected": 0
+    }
+  ],
+  "pullRequests": [
+    {
+      "repository": "varunchauhan12/stockroom",
+      "number": 1,
+      "title": "demo: introduce API contract regression",
+      "url": "https://github.com/varunchauhan12/stockroom/pull/1",
+      "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+      "headSha": "a2aa7e1c44708f2b0a4253decd523998e6a764ad",
+      "runId": "run-5f5f7e07-e0fc-4aca-b0e5-d1607341eccc",
+      "result": "repaired",
+      "outcome": "repair_validated",
+      "reason": "Repair validated by the original tests",
+      "attempts": 1,
+      "tests": {
+        "before": [
+          {
+            "script": "test",
+            "total": 133,
+            "failed": 14,
+            "pending": 0,
+            "passed": 119,
+            "status": "failed",
+            "inventory": "4fdee1f266fb088b4e1bf127ed0dfe6171409f319c4de8d9a66aa1dae84118c4"
+          }
+        ],
+        "after": [
+          {
+            "script": "test",
+            "total": 133,
+            "failed": 0,
+            "pending": 0,
+            "passed": 133,
+            "status": "passed",
+            "inventory": "4fdee1f266fb088b4e1bf127ed0dfe6171409f319c4de8d9a66aa1dae84118c4"
+          }
+        ],
+        "inventoryUnchanged": true
+      },
+      "failingBefore": 14,
+      "failingAfter": 0,
+      "failuresEliminated": 14,
+      "diff": {
+        "files": [
+          "backend/src/routes/products.ts"
+        ],
+        "additions": 1,
+        "deletions": 1
+      },
+      "specialists": [
+        {
+          "role": "investigator",
+          "attempt": 1,
+          "startedAt": "2026-12-21T19:36:15.515Z",
+          "finishedAt": "2026-12-21T19:36:23.084Z",
+          "durationMs": 7569,
+          "status": "succeeded"
+        },
+        {
+          "role": "repair_engineer",
+          "attempt": 1,
+          "startedAt": "2026-12-21T19:36:23.808Z",
+          "finishedAt": "2026-12-21T19:36:31.337Z",
+          "durationMs": 7529,
+          "status": "succeeded"
+        },
+        {
+          "role": "reviewer",
+          "attempt": 1,
+          "startedAt": "2026-12-21T19:36:33.752Z",
+          "finishedAt": "2026-12-21T19:36:39.418Z",
+          "durationMs": 5666,
+          "status": "succeeded"
+        }
+      ],
+      "modelRequests": {
+        "reserved": 3,
+        "observed": 3
+      },
+      "checkpoints": {
+        "count": 9,
+        "resumes": 0,
+        "lastPhase": "finished",
+        "lastAt": "2026-12-21T19:36:46.974Z"
+      },
+      "publication": {
+        "state": "not_published"
+      },
+      "sonar": null
+    },
+    {
+      "repository": "varunchauhan12/stockroom",
+      "number": 2,
+      "title": "demo: introduce low-stock threshold regression",
+      "url": "https://github.com/varunchauhan12/stockroom/pull/2",
+      "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+      "headSha": "c7ccf9c8406876a135d2d3eb2c6e2108b4edf044",
+      "runId": "run-6d5c9413-2a7c-4d90-9c41-60ddc015af69",
+      "result": "repaired",
+      "outcome": "repair_validated",
+      "reason": "Repair validated by the original tests",
+      "attempts": 1,
+      "tests": {
+        "before": [
+          {
+            "script": "test",
+            "total": 133,
+            "failed": 11,
+            "pending": 0,
+            "passed": 122,
+            "status": "failed",
+            "inventory": "4fdee1f266fb088b4e1bf127ed0dfe6171409f319c4de8d9a66aa1dae84118c4"
+          }
+        ],
+        "after": [
+          {
+            "script": "test",
+            "total": 133,
+            "failed": 0,
+            "pending": 0,
+            "passed": 133,
+            "status": "passed",
+            "inventory": "4fdee1f266fb088b4e1bf127ed0dfe6171409f319c4de8d9a66aa1dae84118c4"
+          }
+        ],
+        "inventoryUnchanged": true
+      },
+      "failingBefore": 11,
+      "failingAfter": 0,
+      "failuresEliminated": 11,
+      "diff": {
+        "files": [
+          "shared/src/inventory.ts"
+        ],
+        "additions": 1,
+        "deletions": 1
+      },
+      "specialists": [
+        {
+          "role": "investigator",
+          "attempt": 1,
+          "startedAt": "2026-12-21T19:36:57.768Z",
+          "finishedAt": "2026-12-21T19:37:07.330Z",
+          "durationMs": 9562,
+          "status": "succeeded"
+        },
+        {
+          "role": "repair_engineer",
+          "attempt": 1,
+          "startedAt": "2026-12-21T19:37:08.098Z",
+          "finishedAt": "2026-12-21T19:37:11.731Z",
+          "durationMs": 3633,
+          "status": "succeeded"
+        },
+        {
+          "role": "reviewer",
+          "attempt": 1,
+          "startedAt": "2026-12-21T19:37:14.092Z",
+          "finishedAt": "2026-12-21T19:37:19.386Z",
+          "durationMs": 5294,
+          "status": "succeeded"
+        }
+      ],
+      "modelRequests": {
+        "reserved": 3,
+        "observed": 3
+      },
+      "checkpoints": {
+        "count": 9,
+        "resumes": 0,
+        "lastPhase": "finished",
+        "lastAt": "2026-12-21T19:37:26.870Z"
+      },
+      "publication": {
+        "state": "not_published"
+      },
+      "sonar": null
+    },
+    {
+      "repository": "varunchauhan12/stockroom",
+      "number": 3,
+      "title": "demo: introduce product search filtering regression",
+      "url": "https://github.com/varunchauhan12/stockroom/pull/3",
+      "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+      "headSha": "805724f7762367ebe28c16e603de658059c01430",
+      "runId": "run-33e53668-7e2f-456d-9a93-42b9d84a0467",
+      "result": "repaired",
+      "outcome": "repair_validated",
+      "reason": "Repair validated by the original tests",
+      "attempts": 1,
+      "tests": {
+        "before": [
+          {
+            "script": "test",
+            "total": 133,
+            "failed": 3,
+            "pending": 0,
+            "passed": 130,
+            "status": "failed",
+            "inventory": "4fdee1f266fb088b4e1bf127ed0dfe6171409f319c4de8d9a66aa1dae84118c4"
+          }
+        ],
+        "after": [
+          {
+            "script": "test",
+            "total": 133,
+            "failed": 0,
+            "pending": 0,
+            "passed": 133,
+            "status": "passed",
+            "inventory": "4fdee1f266fb088b4e1bf127ed0dfe6171409f319c4de8d9a66aa1dae84118c4"
+          }
+        ],
+        "inventoryUnchanged": true
+      },
+      "failingBefore": 3,
+      "failingAfter": 0,
+      "failuresEliminated": 3,
+      "diff": {
+        "files": [
+          "backend/src/services/productService.ts"
+        ],
+        "additions": 1,
+        "deletions": 4
+      },
+      "specialists": [
+        {
+          "role": "investigator",
+          "attempt": 1,
+          "startedAt": "2026-12-21T19:37:37.723Z",
+          "finishedAt": "2026-12-21T19:37:46.396Z",
+          "durationMs": 8673,
+          "status": "succeeded"
+        },
+        {
+          "role": "repair_engineer",
+          "attempt": 1,
+          "startedAt": "2026-12-21T19:37:47.188Z",
+          "finishedAt": "2026-12-21T19:37:53.753Z",
+          "durationMs": 6565,
+          "status": "succeeded"
+        },
+        {
+          "role": "reviewer",
+          "attempt": 1,
+          "startedAt": "2026-12-21T19:37:56.404Z",
+          "finishedAt": "2026-12-21T19:38:01.705Z",
+          "durationMs": 5301,
+          "status": "succeeded"
+        }
+      ],
+      "modelRequests": {
+        "reserved": 3,
+        "observed": 3
+      },
+      "checkpoints": {
+        "count": 9,
+        "resumes": 0,
+        "lastPhase": "finished",
+        "lastAt": "2026-12-21T19:38:09.314Z"
+      },
+      "publication": {
+        "state": "not_published"
+      },
+      "sonar": null
+    },
+    {
+      "repository": "varunchauhan12/stockroom",
+      "number": 4,
+      "title": "demo: introduce product response field regression",
+      "url": "https://github.com/varunchauhan12/stockroom/pull/4",
+      "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+      "headSha": "32ced89de0de48c7553b643b13ed32870eee4c4d",
+      "runId": "run-cc3f81ae-728d-4c92-8e0b-6ff32789160b",
+      "result": "repaired",
+      "outcome": "repair_validated",
+      "reason": "Repair validated by the original tests",
+      "attempts": 1,
+      "tests": {
+        "before": [
+          {
+            "script": "test",
+            "total": 133,
+            "failed": 21,
+            "pending": 0,
+            "passed": 112,
+            "status": "failed",
+            "inventory": "4fdee1f266fb088b4e1bf127ed0dfe6171409f319c4de8d9a66aa1dae84118c4"
+          }
+        ],
+        "after": [
+          {
+            "script": "test",
+            "total": 133,
+            "failed": 0,
+            "pending": 0,
+            "passed": 133,
+            "status": "passed",
+            "inventory": "4fdee1f266fb088b4e1bf127ed0dfe6171409f319c4de8d9a66aa1dae84118c4"
+          }
+        ],
+        "inventoryUnchanged": true
+      },
+      "failingBefore": 21,
+      "failingAfter": 0,
+      "failuresEliminated": 21,
+      "diff": {
+        "files": [
+          "backend/src/services/productService.ts"
+        ],
+        "additions": 3,
+        "deletions": 8
+      },
+      "specialists": [
+        {
+          "role": "investigator",
+          "attempt": 1,
+          "startedAt": "2026-12-21T19:38:21.367Z",
+          "finishedAt": "2026-12-21T19:38:29.584Z",
+          "durationMs": 8217,
+          "status": "succeeded"
+        },
+        {
+          "role": "repair_engineer",
+          "attempt": 1,
+          "startedAt": "2026-12-21T19:38:30.356Z",
+          "finishedAt": "2026-12-21T19:38:36.791Z",
+          "durationMs": 6435,
+          "status": "succeeded"
+        },
+        {
+          "role": "reviewer",
+          "attempt": 1,
+          "startedAt": "2026-12-21T19:38:39.126Z",
+          "finishedAt": "2026-12-21T19:38:44.594Z",
+          "durationMs": 5468,
+          "status": "succeeded"
+        }
+      ],
+      "modelRequests": {
+        "reserved": 3,
+        "observed": 3
+      },
+      "checkpoints": {
+        "count": 9,
+        "resumes": 0,
+        "lastPhase": "finished",
+        "lastAt": "2026-12-21T19:38:52.282Z"
+      },
+      "publication": {
+        "state": "not_published"
+      },
+      "sonar": null
+    },
+    {
+      "repository": "varunchauhan12/stockroom",
+      "number": 5,
+      "title": "demo: introduce inventory value calculation regression",
+      "url": "https://github.com/varunchauhan12/stockroom/pull/5",
+      "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+      "headSha": "80fc85f6428556e39d7fc8e0be6f93e876f6cdf0",
+      "runId": "run-361c6caa-e710-4295-bf09-622277e7dc88",
+      "result": "repaired",
+      "outcome": "repair_validated",
+      "reason": "Repair validated by the original tests",
+      "attempts": 1,
+      "tests": {
+        "before": [
+          {
+            "script": "test",
+            "total": 133,
+            "failed": 6,
+            "pending": 0,
+            "passed": 127,
+            "status": "failed",
+            "inventory": "4fdee1f266fb088b4e1bf127ed0dfe6171409f319c4de8d9a66aa1dae84118c4"
+          }
+        ],
+        "after": [
+          {
+            "script": "test",
+            "total": 133,
+            "failed": 0,
+            "pending": 0,
+            "passed": 133,
+            "status": "passed",
+            "inventory": "4fdee1f266fb088b4e1bf127ed0dfe6171409f319c4de8d9a66aa1dae84118c4"
+          }
+        ],
+        "inventoryUnchanged": true
+      },
+      "failingBefore": 6,
+      "failingAfter": 0,
+      "failuresEliminated": 6,
+      "diff": {
+        "files": [
+          "backend/src/services/statsService.ts"
+        ],
+        "additions": 1,
+        "deletions": 4
+      },
+      "specialists": [
+        {
+          "role": "investigator",
+          "attempt": 1,
+          "startedAt": "2026-12-21T19:39:02.632Z",
+          "finishedAt": "2026-12-21T19:39:12.106Z",
+          "durationMs": 9474,
+          "status": "succeeded"
+        },
+        {
+          "role": "repair_engineer",
+          "attempt": 1,
+          "startedAt": "2026-12-21T19:39:12.908Z",
+          "finishedAt": "2026-12-21T19:39:18.059Z",
+          "durationMs": 5151,
+          "status": "succeeded"
+        },
+        {
+          "role": "reviewer",
+          "attempt": 1,
+          "startedAt": "2026-12-21T19:39:20.466Z",
+          "finishedAt": "2026-12-21T19:39:25.739Z",
+          "durationMs": 5273,
+          "status": "succeeded"
+        }
+      ],
+      "modelRequests": {
+        "reserved": 3,
+        "observed": 3
+      },
+      "checkpoints": {
+        "count": 9,
+        "resumes": 0,
+        "lastPhase": "finished",
+        "lastAt": "2026-12-21T19:39:33.531Z"
+      },
+      "publication": {
+        "state": "not_published"
+      },
+      "sonar": null
+    },
+    {
+      "repository": "varunchauhan12/stockroom",
+      "number": 6,
+      "title": "feat: add Clear filters action to the empty product list",
+      "url": "https://github.com/varunchauhan12/stockroom/pull/6",
+      "baseSha": "04228d9044e771b03c7bdcf4853c5d055b0f8b0f",
+      "headSha": "048348a43ad8f8dbad43beab8872932c82c098f4",
+      "runId": "run-e99b4b62-0c3d-41c4-a240-d4f61b970ec2",
+      "result": "healthy",
+      "outcome": "already_passing",
+      "reason": "Original tests already passed",
+      "attempts": 1,
+      "tests": {
+        "before": [
+          {
+            "script": "test",
+            "total": 135,
+            "failed": 0,
+            "pending": 0,
+            "passed": 135,
+            "status": "passed",
+            "inventory": "19cb55596256b6ce19ff505a837979e88e6a0e7cf8e2aaf6e31432634bba7bc7"
+          }
+        ],
+        "after": [],
+        "inventoryUnchanged": null
+      },
+      "failingBefore": 0,
+      "failingAfter": 0,
+      "failuresEliminated": 0,
+      "diff": null,
+      "specialists": [],
+      "modelRequests": {
+        "reserved": 0,
+        "observed": 0
+      },
+      "checkpoints": {
+        "count": 9,
+        "resumes": 0,
+        "lastPhase": "finished",
+        "lastAt": "2026-12-21T19:39:42.603Z"
+      },
+      "publication": {
+        "state": "not_published"
+      },
+      "sonar": null
+    }
+  ],
+  "notSelected": [],
+  "notReached": [],
+  "summary": "Tywin verified 5 repairs across 1 repository, eliminating 55 failing tests. 1 pull request already passed and needed no change. Nothing needs your attention.",
+  "limitations": [
+    "Repairs are validated by re-running each repository’s original test suite in a macOS sandbox, not by a SonarQube quality gate.",
+    "Patches are unapplied: nothing was published or merged.",
+    "No SonarQube analysis was configured for these repositories, so no candidate SonarQube verification was performed.",
+    "Only the first recorded failing tests are named; totals cover all tests."
+  ],
+  "nextActions": [
+    "Review 5 verified patches and approve the ones you accept with Approve & Commit."
+  ]
+}

@@ -33,7 +33,7 @@ describe('Morning Brief', () => {
     expect(screen.queryByText(/SonarQube not configured/)).toBeNull();
     await userEvent.selectOptions(screen.getByLabelText('Repository filter'), 'acme/stockroom');
     await waitFor(() => expect(calls.some((call) => call.path.endsWith('/brief') && call.search === '?repository=acme%2Fstockroom')).toBe(true));
-    expect(screen.getByRole('link', { name: /Markdown/ })).toHaveAttribute('href', `/api/shifts/${shiftId}/brief?repository=acme%2Fstockroom&format=md`);
+    expect(screen.getByRole('link', { name: /Download Markdown Report/ })).toHaveAttribute('href', `/api/shifts/${shiftId}/brief?repository=acme%2Fstockroom&format=md`);
   });
 
   it('lists unique repository choices in locale-aware order', async () => {

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "shiftId": "shift-4fe6f915-2985-487c-ae16-dcadb0d9415d",
+  "state": "ready",
+  "generatedAt": "2026-12-23T08:33:12.153Z",
+  "briefSha256": "1cc9fa4af83ea51aa210c0a88b638702b7be359d9321440ff671b26c290d1e4f",
+  "files": {
+    "executive": {
+      "name": "morning-brief.pdf",
+      "bytes": 42184,
+      "sha256": "97b6af86282d8e169afd4e95e7fbb9cd47e607360d3b275a5fd5cd7575b773a5",
+      "pages": 1
+    },
+    "engineering": {
+      "name": "engineering-report.pdf",
+      "bytes": 141550,
+      "sha256": "e628cfb7b6f6e830aa4305cd42f4d2d24e85b874af687ee1285fe4fffb07bbb4",
+      "pages": 14
+    }
+  }
+}

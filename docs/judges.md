@@ -119,7 +119,7 @@ Healthy revisions (Stockroom #6, Dispatch #4 and #5) end `already_passing` with 
 - each specialist's handoff;
 - baseline SonarQube evidence for the PR head, when configured. Tywin does not analyse the repaired candidate with SonarQube.
 
-**Time Machine** shows each committed Omega checkpoint, run boundaries, and recorded interruption and resume events. **Morning Brief** is the shift report: duration, repositories, verified repairs, healthy revisions, failures eliminated, remaining work, model usage and time accounting. It has Print, Markdown and JSON exports and shows Discord delivery status.
+**Time Machine** shows each committed Omega checkpoint, run boundaries, and recorded interruption and resume events. **Morning Brief** is the shift report: duration, repositories, verified repairs, healthy revisions, failures eliminated, remaining work, model usage and time accounting. Its **Report downloads** panel has the one-page Executive Brief PDF, the full Engineering Report PDF, and Markdown and JSON exports. Tywin renders the PDFs automatically when a shift ends; **Regenerate** re-renders them from the saved evidence without any model request or Discord message. The page also has Print and shows Discord delivery status.
 
 ## 7. Pull the plug
 

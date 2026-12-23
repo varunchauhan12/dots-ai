@@ -16,7 +16,7 @@ A real six-hour Night Shift on [Stockroom](https://github.com/varunchauhan12/sto
 | Model requests | 15 used of an 18-request ceiling |
 | GitHub | 75 read-only polls; nothing was pushed or merged |
 
-**[Morning Brief](runs/2026-12-22-stockroom-six-hour-night-shift/MORNING-BRIEF.md)** · **[Run log](runs/2026-12-22-stockroom-six-hour-night-shift/shifts/shift-4fe6f915-2985-487c-ae16-dcadb0d9415d/events.jsonl)** · **[Results and patches](runs/2026-12-22-stockroom-six-hour-night-shift/)**
+**[Morning Report](runs/2026-12-22-stockroom-six-hour-night-shift/)** ([Executive Brief PDF](runs/2026-12-22-stockroom-six-hour-night-shift/morning-brief.pdf) · [Engineering Report PDF](runs/2026-12-22-stockroom-six-hour-night-shift/engineering-report.pdf)) · **[Morning Brief](runs/2026-12-22-stockroom-six-hour-night-shift/MORNING-BRIEF.md)** · **[Run log](runs/2026-12-22-stockroom-six-hour-night-shift/shifts/shift-4fe6f915-2985-487c-ae16-dcadb0d9415d/events.jsonl)** · **[Results and patches](runs/2026-12-22-stockroom-six-hour-night-shift/)**
 
 **Pull-the-plug test:** a live worker was killed with `SIGKILL` right after the Investigator, then resumed in the same Omega run from its checkpoint, without calling the Investigator again, and validated the repair (14 failing tests → 0). [Timeline and receipts](runs/2026-12-23-stockroom-pr1-pull-the-plug-recovery/).
 
@@ -34,7 +34,7 @@ npm start
 1. **Repositories → Try Stockroom**, then **Try Dispatch**, or paste any compatible GitHub repository URL. No GitHub token is needed.
 2. Review the detected policy and click **Approve and register**. Tywin discovers each repository's open PRs.
 3. **Mission Control → Start shift**: tick the PRs Tywin may repair, keep the model budget small (3 requests per PR), and start.
-4. Watch **Activity**. When the PRs settle, open **Repairs** for the verified diffs. End the shift, or let its window run out, to get the **Morning Brief**.
+4. Watch **Activity**. When the PRs settle, open **Repairs** for the verified diffs. End the shift, or let its window run out, to get the **Morning Brief**. Its **Report downloads** panel has the Executive Brief and Engineering Report PDFs, plus Markdown and JSON.
 
 Ctrl-C stops Tywin; `npm start` brings everything back.
 
@@ -71,7 +71,7 @@ Tywin supports **Node.js projects using npm and Vitest**, on macOS. The [judge g
 | Dispatch demo (5 PRs) | [github.com/varunchauhan12/dispatch](https://github.com/varunchauhan12/dispatch) |
 | SonarQube Cloud | [varunchauhan12_tywin-ai](https://sonarcloud.io/project/overview?id=varunchauhan12_tywin-ai) |
 | Overnight run log | [events.jsonl](runs/2026-12-22-stockroom-six-hour-night-shift/shifts/shift-4fe6f915-2985-487c-ae16-dcadb0d9415d/events.jsonl) |
-| Morning Brief | [MORNING-BRIEF.md](runs/2026-12-22-stockroom-six-hour-night-shift/MORNING-BRIEF.md) |
+| Morning Report | [Overview](runs/2026-12-22-stockroom-six-hour-night-shift/) · [Executive Brief PDF](runs/2026-12-22-stockroom-six-hour-night-shift/morning-brief.pdf) · [Engineering Report PDF](runs/2026-12-22-stockroom-six-hour-night-shift/engineering-report.pdf) · [MORNING-BRIEF.md](runs/2026-12-22-stockroom-six-hour-night-shift/MORNING-BRIEF.md) |
 | Pull-the-plug recovery | [runs/2026-12-23-stockroom-pr1-pull-the-plug-recovery](runs/2026-12-23-stockroom-pr1-pull-the-plug-recovery/) |
 
 ## More
@@ -87,6 +87,6 @@ Tywin supports **Node.js projects using npm and Vitest**, on macOS. The [judge g
 - **Optional runtime SonarQube:** a connected repository can be given its own SonarQube project; Tywin then shows that project's baseline analysis of the PR head. The demo repositories don't use it, and nothing else depends on it.
 - **AI tools used to build Tywin:** [Kiro](https://kiro.dev) (Anthropic Claude models) and the [Tirion](docs/judges.md#1-prerequisites) CLI, working under the author's direction and review.
 - **AI at runtime:** repairs are proposed by AI models through the Tirion CLI, using the operator's own Tirion sign-in and provider, and orchestrated by Omega (`@future-agi/omega-core`). The recorded runs used the author's Tirion sign-in with its ChatGPT (OpenAI Codex) provider. Model output is untrusted: only exact-text edits in approved folders are accepted, and only a deterministic re-run of the original tests marks a repair validated.
-- **UI components:** from [Kokonut UI](https://kokonutui.com) and [Cult UI](https://www.cult-ui.com), MIT-licensed ([notices](web/THIRD_PARTY_NOTICES.md)).
+- **UI components:** from [Kokonut UI](https://kokonutui.com) and [Cult UI](https://www.cult-ui.com), MIT-licensed ([notices](web/THIRD_PARTY_NOTICES.md)). PDF reports use PDFKit (MIT) and the Geist typeface (OFL-1.1) ([notices](THIRD_PARTY_NOTICES.md)).
 
 [MIT License](LICENSE)

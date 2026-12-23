@@ -17,6 +17,7 @@ import type {
   MorningBrief,
   NotificationChannelStatus,
   PublicationView,
+  ReportView,
   Repository,
   ShiftConfig,
   ShiftNotificationView,
@@ -131,6 +132,11 @@ export function briefPath(shiftId: string, options: { repository?: string; forma
   return `/api/shifts/${id(shiftId)}/brief${text ? `?${text}` : ''}`;
 }
 
+/** Authenticated PDF download through the console proxy; the browser never sees a file path or token. */
+export function reportPath(shiftId: string, kind: 'executive' | 'engineering') {
+  return `/api/shifts/${id(shiftId)}/reports/${kind}`;
+}
+
 export const api = {
   repositories: () => json<Repository[]>('/api/repositories'),
   /** Operator-approved policy aliases with readiness checks. Read-only; the browser never supplies a path. */
@@ -161,6 +167,9 @@ export const api = {
   resumeShift: (shiftId: string) => post<ShiftView>(`/api/shifts/${id(shiftId)}/resume`),
   shiftRecovery: (shiftId: string) => json<ExecutionEvent[]>(`/api/shifts/${id(shiftId)}/recovery`),
   brief: (shiftId: string, repository?: string) => json<MorningBrief>(briefPath(shiftId, { repository })),
+  reports: (shiftId: string) => json<ReportView>(`/api/shifts/${id(shiftId)}/reports`),
+  /** Re-renders the PDFs from persisted evidence. Never re-sends a notification or edits the brief. */
+  generateReports: (shiftId: string) => post<ReportView>(`/api/shifts/${id(shiftId)}/reports`),
   shiftNotifications: (shiftId: string) => json<ShiftNotificationView>(`/api/shifts/${id(shiftId)}/notifications`),
 
   /** Configuration status only. Destinations are configured in the backend environment, never here. */

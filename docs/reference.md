@@ -164,6 +164,39 @@ For an approved live workflow demonstration, set the demo registration's `sonar`
 
 For an already published candidate, use its recorded `commitSha`, not the repair's original head, to locate GitHub's SonarQube Cloud check. Match the check's `head_sha`, expected GitHub App and conclusion, and follow its analysis to verify that same revision and quality gate. The optional merge policy performs the exact-head, App-pinned check lookup; publish-only mode does not certify the candidate. If no trusted CI runs for that branch, there is no published gate result to show.
 
+## Morning Report PDFs
+
+When a shift ends, Tywin writes `brief.json` and `brief.md`, delivers any configured notification, and then renders two PDFs into `.tywin/shifts/<shift-id>/`:
+
+| File | Content |
+| --- | --- |
+| `morning-brief.pdf` | The Executive Brief, always exactly one A4 page: summary, metric cards, time accounting, per-PR outcomes with failing tests before and after, repositories, reliability, limitations and next actions. A shift too large for one page lists the most important PRs first (unresolved, then repaired, then healthy) and refers to the engineering report for the rest. |
+| `engineering-report.pdf` | The executive page, then one section per processed PR (revision, tests before and after, the failing tests that were repaired, Investigator, Repair Engineer and Reviewer findings, the validated diff, specialist timings, model requests, checkpoints, recovery, publication, risks and actions), then PRs that were not selected, the execution timeline, agent handoffs, model-budget efficiency, monitoring continuity, limitations and an evidence index with SHA-256 values. |
+| `reports.json` | Generation status: `ready` or `failed` with an error code, the time, the SHA-256 of the `brief.json` the PDFs were built from, and each PDF's size, page count and SHA-256. |
+
+**Inputs.** `src/report-model.ts` reads only persisted evidence: `brief.json`, `state.json` and `events.jsonl` for the shift, and each run's `report.json`, `repair.diff`, `events.jsonl` and `checkpoints.jsonl`, plus the publication database (opened read-only). A missing optional file is shown as "not recorded". Text that came from a repository or a model has control characters removed, and absolute machine paths replaced with `<path>`. Rendering uses PDFKit and the Geist typeface, both installed by `npm ci` ([notices](../THIRD_PARTY_NOTICES.md)). No browser, LaTeX or Python is needed, and no model is called. The output is deterministic: the document dates come from the shift's end time, so the same evidence always gives the same bytes.
+
+**Failure isolation.** Rendering runs last, after the brief and the notification. A rendering failure is recorded in `reports.json` and never changes the shift, its jobs, the brief or the notification. Both PDFs are rendered in memory before either file is replaced, so a failed regeneration leaves the previous PDFs downloadable.
+
+**Retry and history.** The console's **Morning Brief → Report downloads** panel shows the status, with **Generate PDFs** or **Regenerate**. From a terminal:
+
+```sh
+npm run report -- <shift-id>                                  # into the shift directory of the current state root
+npm run report -- <shift-id> --state <root> --out <folder>    # leave the state untouched, write elsewhere
+```
+
+`TYWIN_STATE_ROOT` sets the state root when `--state` is omitted. `--evidence-base-url <https-url>` makes evidence citations clickable, `--evidence-layout export` cites files as laid out by `scripts/export-evidence.py`, and `--summary` adds `summary.json` (requires `--out`). Regeneration never edits evidence, replays model calls or sends a notification. Only finished shifts can be rendered.
+
+**API.** All three routes need the bearer token, like the rest of the local API. The console reaches them through its proxy.
+
+| Route | Result |
+| --- | --- |
+| `GET /api/shifts/:id/reports` | `ReportView` (`src/api-contract.ts`): `missing`, `ready`, `stale` (the brief changed after rendering) or `failed`, with page counts and sizes |
+| `POST /api/shifts/:id/reports` | Regenerates both PDFs and returns the new `ReportView`; `409 shift_not_ended` while the shift runs |
+| `GET /api/shifts/:id/reports/:kind` | `kind` is `executive` or `engineering`. Returns `application/pdf` as an attachment (`?inline=1` to view it). Only the two fixed file names are served; symlinked or hard-linked files are refused. |
+
+**Discord.** The notification is unchanged and carries no PDF. PDFs live on the operator's machine, behind the authenticated local API. Tywin never puts a localhost URL or an unauthenticated link in a message.
+
 ## Morning brief notifications
 
 When a shift ends and its brief is saved, Tywin can post a short summary to one Discord channel through an [incoming webhook](https://docs.discord.com/developers/resources/webhook#execute-webhook). Create the webhook in Discord (channel settings → Integrations → Webhooks), then set it only in the backend environment:

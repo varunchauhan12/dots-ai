@@ -37,6 +37,7 @@ export type {
   PublicationProblem,
   PublicationView,
   PublishHandoff,
+  ReportView,
   ShiftNotificationView,
 } from '../../../src/api-contract.ts';
 export type { AuthorizedPullRequest, ShiftJob, ShiftState } from '../../../src/shift-contract.ts';
