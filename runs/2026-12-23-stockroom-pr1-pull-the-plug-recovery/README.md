@@ -4,6 +4,8 @@ A genuine, supervised recovery test. A real Tywin worker was repairing [Stockroo
 
 > **This is not part of the six-hour Night Shift.** The [overnight run](../2026-12-22-stockroom-six-hour-night-shift/) ended at 01:51 UTC on 22 December 2026 with no interruption. This test was recorded about 18 hours later, at 20:07 UTC (01:37 IST on 23 December, hence the folder date). It used its own isolated workspace, a single queue job rather than a shift, and an economy limit of one request per specialist. It is the recovery shown in the submission video.
 
+![Pull-the-plug recovery on Stockroom PR #1: checkpoint saved after the Investigator, SIGKILL, resume with the Repair Engineer and Reviewer, 14 failing tests to 0](../../docs/images/tywin-crash-recovery.png)
+
 | | |
 | --- | --- |
 | Pull request | [varunchauhan12/stockroom#1](https://github.com/varunchauhan12/stockroom/pull/1), base `04228d9044e771b03c7bdcf4853c5d055b0f8b0f`, head `a2aa7e1c44708f2b0a4253decd523998e6a764ad` ([selection.json](receipts/selection.json)) |

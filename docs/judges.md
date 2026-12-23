@@ -14,6 +14,12 @@ Tywin is a local Night Shift agent for pull requests. You connect GitHub reposit
 
 **Two ways to evaluate.** To judge the recorded results without installing anything, follow the [quick evaluation](../README.md#quick-evaluation-nothing-to-install) in the README: the six-hour results, the Morning Report, the run log, the recovery evidence and the quality gate. This guide is the live evaluation. The README's [live walkthrough](../README.md#live-evaluation-your-mac-the-public-demo-repositories) is the shortest version of it: one regression PR and one healthy PR, at most 3 model requests.
 
+## How it fits together
+
+![Tywin system architecture in five layers: user and presentation, application and scheduler, durable workflow, validation and review, evidence and quality](images/tywin-system-architecture.png)
+
+The console talks to a local API. The API discovers PRs on GitHub, records each revision by its base and head commit in a SQLite queue, and lets the shift scheduler dispatch only the revisions you authorized. Each job runs as an Omega workflow whose steps delegate to Tirion specialists. Tests run in a macOS sandbox. Every step leaves timestamped evidence, from which the Morning Report is built. The [README](../README.md#how-tywin-works) describes each layer.
+
 ## 1. Prerequisites
 
 | Need | Check |
@@ -110,7 +116,11 @@ Not supported: Yarn, pnpm or Bun; Jest, Mocha, Playwright or Cypress; projects w
 
 With **no** revision selected, the button becomes **Start monitoring-only shift** and stays disabled until you tick the monitoring-only confirmation. Such a shift discovers and records revisions but repairs nothing. **Any current revision** mode authorizes every current and future same-repository revision and needs its own explicit confirmation. An empty selection never starts a repair shift.
 
-Healthy revisions (Stockroom #6, Dispatch #4 and #5) end `already_passing` with no model call. Watch progress in **Activity**: events recorded before you opened the page are labelled as recorded history, and only new events animate in.
+Healthy revisions (Stockroom #6, Dispatch #4 and #5) end `already_passing` with no model call. Every other authorized revision follows this workflow:
+
+![Specialist workflow: run the original tests, stop if they pass, otherwise Investigator, Repair Engineer and Reviewer, then a deterministic validation gate and the Morning Brief](images/tywin-agent-workflow.png)
+
+The edit-scope check against the policy's editable paths runs before the Reviewer sees the diff, and again during validation. Watch progress in **Activity**: events recorded before you opened the page are labelled as recorded history, and only new events animate in.
 
 ## 6. Review repairs
 
@@ -125,7 +135,9 @@ Healthy revisions (Stockroom #6, Dispatch #4 and #5) end `already_passing` with 
 
 ## 7. Pull the plug
 
-This proves recovery is real. It costs at most the model requests of the PRs you authorize.
+![Pull-the-plug recovery on Stockroom PR #1: checkpoint saved after the Investigator, SIGKILL, resume with the Repair Engineer and Reviewer, 14 failing tests to 0](images/tywin-crash-recovery.png)
+
+The diagram shows the [recorded demonstration](../runs/2026-12-23-stockroom-pr1-pull-the-plug-recovery/), a separate test from the six-hour shift. The steps below let you test recovery on your own machine. They cost at most the model requests of the PRs you authorize.
 
 1. Start a shift that authorizes two or three regression PRs (for example Stockroom #1–#3) with a budget of 3 per PR.
 2. Watch **Activity**. At any moment, kill the API, which owns the scheduler and the running job, without letting it clean up:
