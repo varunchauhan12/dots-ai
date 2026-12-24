@@ -10,7 +10,7 @@ import { writeRun } from './fixture-run.ts';
 import { writeShift } from './fixture-shift.ts';
 import { TOKEN } from './helpers.ts';
 
-/** Serves the real Tywin API over loopback HTTP with stubbed queue and scheduler effects. */
+/** Serves the real Dots API over loopback HTTP with stubbed queue and scheduler effects. */
 export async function startBackend() {
   const root = mkdtempSync(join(realpathSync(tmpdir()), 'tywin-web-'));
   writeHistory(writeRun(root));

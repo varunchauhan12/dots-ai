@@ -1,10 +1,10 @@
-# Tywin technical reference
+# Dots technical reference
 
-CLI, queue, scheduler, API, recovery, SonarQube and notification details. For installing and using Tywin, start with the [README](../README.md) and the [judge guide](judges.md).
+CLI, queue, scheduler, API, recovery, SonarQube and notification details. For installing and using Dots, start with the [README](../README.md) and the [judge guide](judges.md).
 
 ## Architecture
 
-Tywin coordinates three AI specialists and deterministic verification with Omega for explicitly authorized local Git repositories. The built-in frontend/backend mismatch demo remains available. Omega runs the graph and delegates each specialist to a separate headless Tirion session; Omega does not need its own model provider. Tirion still needs an authenticated provider and retains its configured security and spending controls.
+Dots coordinates three AI specialists and deterministic verification with Omega for explicitly authorized local Git repositories. The built-in frontend/backend mismatch demo remains available. Omega runs the graph and delegates each specialist to a separate headless Tirion session; Omega does not need its own model provider. Tirion still needs an authenticated provider and retains its configured security and spending controls.
 
 ## Run
 
@@ -45,22 +45,22 @@ Before the first CI scan, open the imported SonarQube Cloud project's **Administ
 Review an operator-owned policy before running it. `stockroom.policy.json` authorizes the sibling `tywin-demo-app` Git root, the `demo/api-contract-drift` revision, the three `src/` trees, and Stockroom's `test` script. To authorize another checkout, copy that file and change the fields:
 
 - `repository`: path to a local Git root; a relative path is relative to the policy file. `revision`: branch, tag or commit, pinned to a commit when the run starts. Uncommitted files are not copied.
-- `editable`: exact tracked paths or directory prefixes ending in `/`. Tywin accepts replacements in existing JS, TS and CSS files only. Tests, fixtures, conventional config files, and package manifests are not writable proposals.
-- `tests`: approved `test` or `test:<name>` npm scripts using Vitest. Tywin adds fixed JSON reporter arguments. `install`: whether to run offline `npm ci --ignore-scripts` from the pinned lockfile. `loopback`: permit local sockets for suites that need them.
-- Optional `model`: `attemptsPerRole` (default 2, maximum 3), `requestsPerAttempt` (default 2, maximum 5), and `timeoutSeconds` (default 90, maximum 120). Tywin retries only malformed structured output, not rejections, policy failures, or failed provider calls. The configured request ceiling is three roles × attempts per role × requests per attempt (12 by default); it is not a dollar budget. The policy and limits are pinned for the run.
+- `editable`: exact tracked paths or directory prefixes ending in `/`. Dots accepts replacements in existing JS, TS and CSS files only. Tests, fixtures, conventional config files, and package manifests are not writable proposals.
+- `tests`: approved `test` or `test:<name>` npm scripts using Vitest. Dots adds fixed JSON reporter arguments. `install`: whether to run offline `npm ci --ignore-scripts` from the pinned lockfile. `loopback`: permit local sockets for suites that need them.
+- Optional `model`: `attemptsPerRole` (default 2, maximum 3), `requestsPerAttempt` (default 2, maximum 5), and `timeoutSeconds` (default 90, maximum 120). Dots retries only malformed structured output, not rejections, policy failures, or failed provider calls. The configured request ceiling is three roles × attempts per role × requests per attempt (12 by default); it is not a dollar budget. The policy and limits are pinned for the run.
 
 ```sh
 npm run repair -- stockroom.policy.json
 npm run resume -- <run-id>
 ```
 
-External execution requires macOS Seatbelt (`sandbox-exec`) and fails closed where that confinement is unavailable. Use a normal terminal if your current shell is already sandboxed and cannot create a child sandbox. Offline preparation requires the lockfile's packages in the local npm cache. Tests run in fresh snapshots, not in the authorized Git checkout. Tirion receives bounded failure and source context and can only return structured exact-text replacements. Tywin checks that tracked files and the test inventory remain intact during validation. This is a guard against test tampering, not a substitute for reviewing a patch or for explicit trust in the approved test scripts and dependencies. Enabling loopback allows loopback TCP only, including access to localhost services.
+External execution requires macOS Seatbelt (`sandbox-exec`) and fails closed where that confinement is unavailable. Use a normal terminal if your current shell is already sandboxed and cannot create a child sandbox. Offline preparation requires the lockfile's packages in the local npm cache. Tests run in fresh snapshots, not in the authorized Git checkout. Tirion receives bounded failure and source context and can only return structured exact-text replacements. Dots checks that tracked files and the test inventory remain intact during validation. This is a guard against test tampering, not a substitute for reviewing a patch or for explicit trust in the approved test scripts and dependencies. Enabling loopback allows loopback TCP only, including access to localhost services.
 
 The external run directory contains `report.json`, private test diagnostics (`baseline-tests.json` and, if reached, `validation-tests.json`), and `repair.diff` when validation passes. The diff is for human review. The repair engine never changes the original checkout or publishes or merges a patch. A resumed run uses the same commit and policy even if its branch has moved. If the commit is no longer available locally, recovery cannot reconstruct the snapshot. Submodules, symlinked tracked entries, non-Vitest suites, and file creation/deletion proposals are not supported. Test artifacts can contain repository-controlled diagnostics; keep them private.
 
 ## GitHub PR queue
 
-Register each authorized GitHub.com repository with an operator-owned local repair policy. The Git root's `origin` must match `owner/repo`; Tywin also pins the numeric GitHub repository ID. The policy's `revision` validates the checkout at registration; queue jobs instead use the exact PR head SHA. Each registration stores its own test scripts, editable paths, install/loopback settings, model limits, and `testTimeoutSeconds` (default 90, range 1–600 per install or test command). Registrations are immutable in this phase except for enable/pause.
+Register each authorized GitHub.com repository with an operator-owned local repair policy. The Git root's `origin` must match `owner/repo`; Dots also pins the numeric GitHub repository ID. The policy's `revision` validates the checkout at registration; queue jobs instead use the exact PR head SHA. Each registration stores its own test scripts, editable paths, install/loopback settings, model limits, and `testTimeoutSeconds` (default 90, range 1–600 per install or test command). Registrations are immutable in this phase except for enable/pause.
 
 ```sh
 npm run queue -- register varunchauhan12/stockroom stockroom.policy.json
@@ -72,7 +72,7 @@ npm run queue -- enable varunchauhan12/stockroom
 npm run queue -- work <job-id> <full-head-sha>         # explicit approval for one trusted revision
 ```
 
-Discovery uses GitHub's [list pull requests REST endpoint](https://docs.github.com/en/rest/pulls/pulls#list-pull-requests). Public repositories need no credentials. For private access, supply an existing `GH_TOKEN` or `GITHUB_TOKEN` in the process environment (prefer a fine-grained token scoped to the registered repositories, with **Pull requests: read** and standard repository metadata access). Discovery never writes to GitHub. Tokens are not stored in policies, SQLite, reports, or passed to the test or specialist subprocesses. Tywin does not use the GitHub CLI keychain or fetch commits; for missing heads, fetch into the authorized local clone separately with your normal read-only Git credentials. Do not check out or run PR code to prepare the job.
+Discovery uses GitHub's [list pull requests REST endpoint](https://docs.github.com/en/rest/pulls/pulls#list-pull-requests). Public repositories need no credentials. For private access, supply an existing `GH_TOKEN` or `GITHUB_TOKEN` in the process environment (prefer a fine-grained token scoped to the registered repositories, with **Pull requests: read** and standard repository metadata access). Discovery never writes to GitHub. Tokens are not stored in policies, SQLite, reports, or passed to the test or specialist subprocesses. Dots does not use the GitHub CLI keychain or fetch commits; for missing heads, fetch into the authorized local clone separately with your normal read-only Git credentials. Do not check out or run PR code to prepare the job.
 
 `discover` does not run any PRs. Before `work`, inspect the job and trust the exact revision and its test scripts yourself. Only same-repository heads can run; fork or deleted-source heads require human review. `work` rechecks the open PR and both SHAs before execution and refreshes again before finalizing. It runs the head commit, not a synthetic merge with base. A pause prevents new work; it does not cancel an active run. The existing macOS Seatbelt confinement, approved npm/Vitest commands, and offline cache prerequisites still apply.
 
@@ -121,7 +121,7 @@ The scheduler follows Omega's [nightly scheduling recipe](https://docs.futureagi
 
 ## Local API
 
-Run `npm run api` from the same Tywin checkout as the CLI. The server listens on **`127.0.0.1:4317`** only; set `TYWIN_API_PORT` to change the port. Set `TYWIN_API_TOKEN` in the server's environment to a dedicated random token (for example, `openssl rand -hex 32`). Do not reuse a GitHub, Sonar, or provider token. All endpoints, including downloads and streams, require `Authorization: Bearer <token>`. Use a same-origin client or local development proxy; the API does not enable CORS. Do not expose this single-operator API publicly or bundle its token in frontend assets.
+Run `npm run api` from the same Dots checkout as the CLI. The server listens on **`127.0.0.1:4317`** only; set `TYWIN_API_PORT` to change the port. Set `TYWIN_API_TOKEN` in the server's environment to a dedicated random token (for example, `openssl rand -hex 32`). Do not reuse a GitHub, Sonar, or provider token. All endpoints, including downloads and streams, require `Authorization: Bearer <token>`. Use a same-origin client or local development proxy; the API does not enable CORS. Do not expose this single-operator API publicly or bundle its token in frontend assets.
 
 For HTTP registration, set `TYWIN_API_POLICIES` to an operator-owned JSON file mapping aliases to existing queue policy files, for example `{"stockroom":"./stockroom.policy.json"}`. Paths resolve relative to that registry file. The API request selects an alias, not a filesystem path. The queue still verifies the registered checkout, GitHub origin and repository identity. Without a registry file, existing repositories remain usable but new HTTP registrations are unavailable.
 
@@ -142,9 +142,9 @@ npm run queue -- sonar varunchauhan12/stockroom --off
 
 Omitting the branch selects the project's default branch. Existing jobs are not rerun on configuration changes; initialized runs retain their original policy. Public projects need no credential. For private projects set `TYWIN_SONAR_TOKEN` only in the backend environment to a token with read/Browse access. Do not put it in policy files, browser configuration, or `VITE_*` variables. Runtime access is independent of CI's `SONAR_TOKEN`.
 
-Tywin reads [analysis history](https://sonarcloud.io/web_api/api/project_analyses/search), pins [gate status](https://sonarcloud.io/web_api/api/qualitygates/project_status) to the analysis ID, and reads up to 30 [unresolved findings](https://sonarcloud.io/web_api/api/issues/search) for an exact SHA match. Because issues are branch-scoped, it checks the latest analysis ID again after reading them and withholds findings if the analysis changed. `current` means exact SHA match; `stale` means a different SHA; `unknown` means no usable SHA; `unavailable` means history couldn't be read or was empty. Missing gate or finding data is not a pass. This integration does not retrieve PR-specific or older analyses, or Security Hotspots. Transient reads get at most one retry and each lookup has a total eight-second timeout.
+Dots reads [analysis history](https://sonarcloud.io/web_api/api/project_analyses/search), pins [gate status](https://sonarcloud.io/web_api/api/qualitygates/project_status) to the analysis ID, and reads up to 30 [unresolved findings](https://sonarcloud.io/web_api/api/issues/search) for an exact SHA match. Because issues are branch-scoped, it checks the latest analysis ID again after reading them and withholds findings if the analysis changed. `current` means exact SHA match; `stale` means a different SHA; `unknown` means no usable SHA; `unavailable` means history couldn't be read or was empty. Missing gate or finding data is not a pass. This integration does not retrieve PR-specific or older analyses, or Security Hotspots. Transient reads get at most one retry and each lookup has a total eight-second timeout.
 
-Only matching baseline evidence reaches specialists. Sonar data alone doesn't launch repairs or trigger model calls. A repaired candidate can be test-verified but not quality-gate-verified: the official [Cloud scanner](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/scanners) publishes analysis and requires Execute Analysis permission. Candidate scans would need a separately authorized destination, an immutable candidate revision, and trusted scanner configuration with isolated credentials. Tywin uploads nothing and does not change CI or gate settings.
+Only matching baseline evidence reaches specialists. Sonar data alone doesn't launch repairs or trigger model calls. A repaired candidate can be test-verified but not quality-gate-verified: the official [Cloud scanner](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/scanners) publishes analysis and requires Execute Analysis permission. Candidate scans would need a separately authorized destination, an immutable candidate revision, and trusted scanner configuration with isolated credentials. Dots uploads nothing and does not change CI or gate settings.
 
 ### Reproduce the revision binding
 
@@ -158,7 +158,7 @@ curl -fsSG https://sonarcloud.io/api/qualitygates/project_status \
   --data-urlencode "analysisId=$ANALYSIS_ID" | jq '.projectStatus | {status,conditions}'
 ```
 
-For a private demo project, use an authorized read-only client or provide `TYWIN_SONAR_TOKEN` to the Tywin backend only. If the history is unavailable or points to a different commit, do not substitute the main-branch scan or claim current findings.
+For a private demo project, use an authorized read-only client or provide `TYWIN_SONAR_TOKEN` to the Dots backend only. If the history is unavailable or points to a different commit, do not substitute the main-branch scan or claim current findings.
 
 For an approved live workflow demonstration, set the demo registration's `sonar` project/branch before creating a run. In the isolated queue directory, run `node "$TYWIN_CHECKOUT/src/queue-cli.ts" status`, verify the reviewed job and both full PR SHAs, then use `node "$TYWIN_CHECKOUT/src/queue-cli.ts" work "$JOB_ID" "$PR_HEAD"` **only after live authorization**. Inspect `.tywin/<run-id>/sonar-baseline.json`, the private Investigator and Repair Engineer handoffs, and the `sonar` section of `report.json`. A regression job can invoke specialists; a healthy baseline can demonstrate retrieval without calling them. The report's baseline must name the original PR head; a successfully tested but unscanned candidate is still `not_analyzed`.
 
@@ -166,7 +166,7 @@ For an already published candidate, use its recorded `commitSha`, not the repair
 
 ## Morning Report PDFs
 
-When a shift ends, Tywin writes `brief.json` and `brief.md`, delivers any configured notification, and then renders two PDFs into `.tywin/shifts/<shift-id>/`:
+When a shift ends, Dots writes `brief.json` and `brief.md`, delivers any configured notification, and then renders two PDFs into `.tywin/shifts/<shift-id>/`:
 
 | File | Content |
 | --- | --- |
@@ -185,7 +185,7 @@ npm run report -- <shift-id>                                         # into the 
 TYWIN_STATE_ROOT=<root> npm run report -- <shift-id> --package <export>  # into runs/<export>/, leaving the state untouched
 ```
 
-The state root is `TYWIN_STATE_ROOT`, or the current folder, as for Tywin's other CLIs. `--package` names an existing export folder under `runs/` (created by `scripts/export-evidence.py`); nothing else can be written. `--evidence-base-url <https-url>` makes evidence citations clickable, `--evidence-layout export` cites files as laid out by the export, and `--summary` adds `summary.json` (requires `--package`). Regeneration never edits evidence, replays model calls or sends a notification. Only finished shifts can be rendered.
+The state root is `TYWIN_STATE_ROOT`, or the current folder, as for Dots' other CLIs. `--package` names an existing export folder under `runs/` (created by `scripts/export-evidence.py`); nothing else can be written. `--evidence-base-url <https-url>` makes evidence citations clickable, `--evidence-layout export` cites files as laid out by the export, and `--summary` adds `summary.json` (requires `--package`). Regeneration never edits evidence, replays model calls or sends a notification. Only finished shifts can be rendered.
 
 **API.** All three routes need the bearer token, like the rest of the local API. The console reaches them through its proxy.
 
@@ -195,11 +195,11 @@ The state root is `TYWIN_STATE_ROOT`, or the current folder, as for Tywin's othe
 | `POST /api/shifts/:id/reports` | Regenerates both PDFs and returns the new `ReportView`; `409 shift_not_ended` while the shift runs |
 | `GET /api/shifts/:id/reports/:kind` | `kind` is `executive` or `engineering`. Returns `application/pdf` as an attachment (`?inline=1` to view it). Only the two fixed file names are served; symlinked or hard-linked files are refused. |
 
-**Discord.** The notification is unchanged and carries no PDF. PDFs live on the operator's machine, behind the authenticated local API. Tywin never puts a localhost URL or an unauthenticated link in a message.
+**Discord.** The notification is unchanged and carries no PDF. PDFs live on the operator's machine, behind the authenticated local API. Dots never puts a localhost URL or an unauthenticated link in a message.
 
 ## Morning brief notifications
 
-When a shift ends and its brief is saved, Tywin can post a short summary to one Discord channel through an [incoming webhook](https://docs.discord.com/developers/resources/webhook#execute-webhook). Create the webhook in Discord (channel settings → Integrations → Webhooks), then set it only in the backend environment:
+When a shift ends and its brief is saved, Dots can post a short summary to one Discord channel through an [incoming webhook](https://docs.discord.com/developers/resources/webhook#execute-webhook). Create the webhook in Discord (channel settings → Integrations → Webhooks), then set it only in the backend environment:
 
 ```sh
 export TYWIN_DISCORD_WEBHOOK_URL='https://discord.com/api/webhooks/<id>/<token>'   # backend only
@@ -240,12 +240,12 @@ Omega passes node outputs across the graph and journals each non-repeatable AI n
 ## Built-in sample workflow
 
 1. **Detect:** Vitest sends the frontend's request to an in-process backend handler. Only the known 404 assertion invokes repair; a healthy contract skips Tirion, and a test runner error stops the run.
-2. **Repair:** Omega's `CommandSubagentRunner` starts the real Tirion CLI once, with tools and subagents disabled, authorization requests set to fail, and a timeout. Tirion proposes a route as structured JSON. Tywin does not execute model-generated code or shell commands. Parent environment variables are not inherited wholesale. A provider that relies on an environment-only key may not be available to this worker; use your normal authenticated Tirion setup, not a key in the repo.
-3. **Validate:** Tywin runs the same trusted contract against a staged copy with the proposed route. Only a passing run can replace `sample/users-path.ts`; the test, backend, frontend, and other repository files are not repair targets. An invalid proposal or failed test leaves the sample unchanged.
+2. **Repair:** Omega's `CommandSubagentRunner` starts the real Tirion CLI once, with tools and subagents disabled, authorization requests set to fail, and a timeout. Tirion proposes a route as structured JSON. Dots does not execute model-generated code or shell commands. Parent environment variables are not inherited wholesale. A provider that relies on an environment-only key may not be available to this worker; use your normal authenticated Tirion setup, not a key in the repo.
+3. **Validate:** Dots runs the same trusted contract against a staged copy with the proposed route. Only a passing run can replace `sample/users-path.ts`; the test, backend, frontend, and other repository files are not repair targets. An invalid proposal or failed test leaves the sample unchanged.
 
 ## Crash recovery
 
-`npm run demo` prints the Tywin run ID immediately and returns nonzero on failure. After an interruption, reuse that ID from the **same checkout**:
+`npm run demo` prints the Dots run ID immediately and returns nonzero on failure. After an interruption, reuse that ID from the **same checkout**:
 
 ```sh
 npm run resume -- <run-id>             # The run-... ID printed at startup
@@ -253,18 +253,18 @@ npm run test:contract                 # Confirm the final sample passes after a 
 npm test -- test/recovery.test.ts     # Reproduce SIGKILL and resume in disposable checkout fixtures
 ```
 
-Each ignored `.tywin/run-*/` directory holds `run.json` (Tywin's run ID and the original Omega execution ID), `checkpoint.json` (latest Omega checkpoint, atomically replaced), `checkpoints.jsonl` (history), `tool-journal.sqlite` (Omega's durable tool journal), and `events.jsonl` (timestamped execution events). Omega assigns a fresh execution ID to a resumed attempt, but Tywin keeps the same logical run, original Omega ID, and journal. Logs do not include prompts or raw CLI output. The journal and checkpoints can contain the structured route proposal. Phase 1 directories do not contain the journal and cannot be resumed by Phase 2.
+Each ignored `.tywin/run-*/` directory holds `run.json` (Dots' run ID and the original Omega execution ID), `checkpoint.json` (latest Omega checkpoint, atomically replaced), `checkpoints.jsonl` (history), `tool-journal.sqlite` (Omega's durable tool journal), and `events.jsonl` (timestamped execution events). Omega assigns a fresh execution ID to a resumed attempt, but Dots keeps the same logical run, original Omega ID, and journal. Logs do not include prompts or raw CLI output. The journal and checkpoints can contain the structured route proposal. Phase 1 directories do not contain the journal and cannot be resumed by Phase 2.
 
 - A finished run returns its saved result. A recorded failure stays failed; there is no automatic retry. If Tirion was in flight and there is no recorded result, Omega refuses to invoke it again under that run. Inspect the failure before starting a new run.
 - If Tirion finished and its result reached the journal but not the checkpoint, recovery reuses the result without calling Tirion again. If the process died just after replacing the route, recovery recognizes the already-promoted file using the validated promotion record and does not replace it again.
-- Only one Tywin process can run or resume in a checkout at a time. Recovery covers process termination on a local filesystem, not machine power loss. Do not edit the trusted sample or the run artifacts during a run; Tywin checks that the sample still matches the recorded baseline before publishing.
+- Only one Dots process can run or resume in a checkout at a time. Recovery covers process termination on a local filesystem, not machine power loss. Do not edit the trusted sample or the run artifacts during a run; Dots checks that the sample still matches the recorded baseline before publishing.
 
 The implementation uses the [Omega durable tool journal](https://docs.futureagi.com/docs/omega/orchestration/durable-runs-options/#tool-nodes-in-a-graph-workflow) with the [checkpoint and resume pattern](https://docs.futureagi.com/docs/omega/concepts/durability/).
 
 ## Omega cookbook references
 
 - [39 — Checkpointed workflow](https://docs.futureagi.com/docs/omega/cookbook/39-crash-safe-workflow/): save checkpoints from the workflow event callback before moving on.
-- [41 — Nightly scheduled agent](https://docs.futureagi.com/docs/omega/cookbook/41-nightly-scheduled-agent/): advance durable scheduling state only after a successful run. Tywin runs on demand in this phase; it does not schedule or queue maintenance.
+- [41 — Nightly scheduled agent](https://docs.futureagi.com/docs/omega/cookbook/41-nightly-scheduled-agent/): advance durable scheduling state only after a successful run. Dots runs on demand in this phase; it does not schedule or queue maintenance.
 - [52 — Supervise CLI subagents](https://docs.futureagi.com/docs/omega/cookbook/52-supervise-cli-subagents/): run an external CLI under a bounded profile with a restricted inherited environment, without an Omega model call.
 
 [MIT License](../LICENSE)

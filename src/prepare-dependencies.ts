@@ -49,7 +49,7 @@ if (process.argv[1] === import.meta.filename) {
     const managed = resolve(process.env.TYWIN_MANAGED_REPOSITORIES || join(root, 'tywin-repositories'));
     try { prepareDependencies(name, managed); }
     catch (error) {
-      console.error(`Tywin: ${error instanceof Error ? error.message : 'dependency_preparation_failed'}`);
+      console.error(`Dots: ${error instanceof Error ? error.message : 'dependency_preparation_failed'}`);
       process.exitCode = 1;
     }
   }

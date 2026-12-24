@@ -11,7 +11,7 @@ type Tone = Parameters<typeof Badge>[0]['tone'];
 
 const STATUS: Record<DeliveryRecord['status'], { label: string; tone: Tone; detail: string }> = {
   delivered: { label: 'Delivered', tone: 'ok', detail: 'The destination confirmed the message.' },
-  ambiguous: { label: 'Ambiguous', tone: 'gold', detail: 'The request may or may not have posted the brief. Tywin does not resend it automatically, so check the destination.' },
+  ambiguous: { label: 'Ambiguous', tone: 'gold', detail: 'The request may or may not have posted the brief. Dots does not resend it automatically, so check the destination.' },
   rejected: { label: 'Rejected', tone: 'bad', detail: 'The destination refused the request. It is not retried; check the webhook configuration.' },
   failed: { label: 'Not delivered', tone: 'bad', detail: 'Every attempt was refused before delivery (rate limit or no connection).' },
   sending: { label: 'Sending', tone: 'info', detail: 'A request is in flight.' },
@@ -71,7 +71,7 @@ function Delivery({ delivery, maxAttempts }: { delivery: DeliveryRecord; maxAtte
 export function DeliveryStatus({ view, maxAttempts }: { view: ShiftNotificationView; maxAttempts?: number }) {
   if (!view.eligible) {
     return <EmptyState icon={<BellOff className="size-5" />} title="Not eligible for notification">
-      This shift started before brief notifications existed. Tywin does not notify for historical shifts.
+      This shift started before brief notifications existed. Dots does not notify for historical shifts.
     </EmptyState>;
   }
   if (view.deliveries.length === 0) {

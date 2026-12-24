@@ -28,7 +28,7 @@ const messages: Record<PublicationCode, string> = {
   publication_not_confirmed: 'A confirmed publication is required before a separate merge approval.',
   github_unavailable: 'GitHub did not provide enough read-only evidence to proceed.',
   github_write_rejected: 'GitHub rejected the mutation; inspect the operation before acting manually.',
-  github_write_uncertain: 'GitHub did not confirm the result. Reconcile it on GitHub; Tywin will not resend the mutation.',
+  github_write_uncertain: 'GitHub did not confirm the result. Reconcile it on GitHub; Dots will not resend the mutation.',
 };
 
 export const publicationProblem = (error: PublicationCode): PublicationProblem => ({ error, message: messages[error] });

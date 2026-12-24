@@ -159,7 +159,7 @@ export function MorningBrief() {
   const discovered = data?.repositories.reduce((sum, group) => sum + group.discovered.length, 0) ?? 0;
   const wall = data?.endedAt ? Date.parse(data.endedAt) - Date.parse(data.startedAt) : null;
   const lead = data ? [
-    `Tywin ${data.endedAt ? 'ran' : 'has been running'} for ${wall !== null ? duration(wall) : duration(data.timing.executionMs + data.timing.idleMs)} across ${plural(data.repositories.length, 'repository', 'repositories')}`,
+    `Dots ${data.endedAt ? 'ran' : 'has been running'} for ${wall !== null ? duration(wall) : duration(data.timing.executionMs + data.timing.idleMs)} across ${plural(data.repositories.length, 'repository', 'repositories')}`,
     ` and processed ${plural(processed.length, 'pull request revision')}.`,
     repairs ? ` It verified ${plural(repairs, 'repair')}, eliminating ${plural(eliminated, 'failing test')}.` : ' It produced no verified repair.',
     healthy ? ` ${plural(healthy, 'revision')} already passed.` : '',

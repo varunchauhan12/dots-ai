@@ -1,5 +1,5 @@
 /**
- * Types for the Tywin local API, imported (type-only) from the backend contracts so the
+ * Types for the Dots local API, imported (type-only) from the backend contracts so the
  * console cannot drift from them. See docs/local-api.md. Nothing here is a runtime import.
  */
 export type {

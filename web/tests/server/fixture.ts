@@ -1,5 +1,5 @@
 /**
- * Writes real Tywin artifacts (formats from src/recovery.ts, src/shift-state.ts and
+ * Writes real Dots artifacts (formats from src/recovery.ts, src/shift-state.ts and
  * src/shift-brief.ts) into a temporary root, and serves the real createApi() over HTTP.
  * Test data only: the live console never fabricates any of this.
  */

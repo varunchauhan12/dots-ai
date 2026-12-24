@@ -239,14 +239,14 @@ export function buildReportModel(root: string, shiftId: string): ReportModel {
   const sentences: string[] = [];
   if (!totals.processed) {
     sentences.push(authorization === 'monitoring' || totals.notSelected >= totals.discovered
-      ? `Monitoring only: Tywin watched ${plural(totals.discovered, 'pull request')} across ${repoNames} and was not asked to repair any.`
-      : `Tywin watched ${plural(totals.discovered, 'pull request')} across ${repoNames}. No authorized pull request needed new work.`);
+      ? `Monitoring only: Dots watched ${plural(totals.discovered, 'pull request')} across ${repoNames} and was not asked to repair any.`
+      : `Dots watched ${plural(totals.discovered, 'pull request')} across ${repoNames}. No authorized pull request needed new work.`);
   } else if (totals.repaired) {
-    sentences.push(`Tywin verified ${plural(totals.repaired, 'repair')} across ${repoNames}, eliminating ${plural(totals.failuresEliminated, 'failing test')}.`);
+    sentences.push(`Dots verified ${plural(totals.repaired, 'repair')} across ${repoNames}, eliminating ${plural(totals.failuresEliminated, 'failing test')}.`);
   } else if (totals.healthy === totals.processed) {
-    sentences.push(`Tywin checked ${plural(totals.processed, 'pull request')} across ${repoNames}; all already passed, so no repair was needed.`);
+    sentences.push(`Dots checked ${plural(totals.processed, 'pull request')} across ${repoNames}; all already passed, so no repair was needed.`);
   } else {
-    sentences.push(`Tywin worked on ${plural(totals.processed, 'pull request')} across ${repoNames} and verified no repair.`);
+    sentences.push(`Dots worked on ${plural(totals.processed, 'pull request')} across ${repoNames} and verified no repair.`);
   }
   if (totals.healthy && totals.healthy !== totals.processed) sentences.push(`${plural(totals.healthy, 'pull request')} already passed and needed no change.`);
   if (interruptions || resumes) sentences.push(`It recovered from ${plural(Math.max(interruptions, 1), 'interruption')} using saved checkpoints.`);

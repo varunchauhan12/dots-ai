@@ -112,7 +112,7 @@ export function publicationGitHub(credentials: { read: string; publish: string; 
       const data = await write('/graphql', credentials.publish, 'POST', { query: publishQuery, variables: { input: {
         // CommittableBranch takes the branch name, not a qualified ref; GitHub rejects `refName` before running the mutation.
         branch: { repositoryNameWithOwner: target.repository, branchName: revision.headRef },
-        expectedHeadOid: revision.headSha, message: { headline: `Tywin: approved repair for PR #${target.number}`, body: `Tywin operation: ${operation}` },
+        expectedHeadOid: revision.headSha, message: { headline: `Dots: approved repair for PR #${target.number}`, body: `Dots operation: ${operation}` },
         clientMutationId: operation, fileChanges: { additions: changes },
       } } });
       const commit = data?.data?.createCommitOnBranch?.commit;

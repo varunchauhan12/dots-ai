@@ -1,10 +1,10 @@
 # Record a genuine Omega checkpoint recovery
 
-This is one supervised **queue job**, not a second Night Shift. Run it from your Tywin checkout with the existing reviewed Stockroom PR #1. The six-hour run, its database and its dashboard snapshot are not involved. The recorder is an operator-only entrypoint; the scheduler, API and autonomous repair path do not load it. The worker uses the production repair engine, confinement and validation, not test doubles. GitHub is read-only. **Preparation is safe before approval; do not run `start` or `resume` without explicit approval.**
+This is one supervised **queue job**, not a second Night Shift. Run it from your Dots checkout with the existing reviewed Stockroom PR #1. The six-hour run, its database and its dashboard snapshot are not involved. The recorder is an operator-only entrypoint; the scheduler, API and autonomous repair path do not load it. The worker uses the production repair engine, confinement and validation, not test doubles. GitHub is read-only. **Preparation is safe before approval; do not run `start` or `resume` without explicit approval.**
 
 ## 1. Use the isolated state
 
-In each terminal, set the paths (set `APP` to your Tywin checkout):
+In each terminal, set the paths (set `APP` to your Dots checkout):
 
 ```sh
 APP=~/projects/tywin-ai
@@ -50,7 +50,7 @@ In the recording, keep the **stack's state-root line** visible briefly. It must 
 - Time Machine: `http://127.0.0.1:4418/time-machine?job=<JOB>` (checkpoint timeline and run recovery log; select the checkpoint with `investigate` completed and `repair` next).
 - Repair Review: `http://127.0.0.1:4418/repairs/<JOB>` (baseline and validation tests, specialist roles and verified diff once available).
 
-The job URL may initially report no run. Refresh after the queue claims the job. The API and console remain up when the separate worker dies. Time Machine may count execution segments differently from the stable Tywin run ID; use `run.resuming` and its exact saved checkpoint as the proof rather than counting UI labels. This queue demonstration has no shift ID. The genuine `SIGKILL` receipt comes from the process supervisor, not from a manufactured scheduler event.
+The job URL may initially report no run. Refresh after the queue claims the job. The API and console remain up when the separate worker dies. Time Machine may count execution segments differently from the stable Dots run ID; use `run.resuming` and its exact saved checkpoint as the proof rather than counting UI labels. This queue demonstration has no shift ID. The genuine `SIGKILL` receipt comes from the process supervisor, not from a manufactured scheduler event.
 
 ## 3. Start, interrupt, then resume — after explicit approval
 
@@ -62,7 +62,7 @@ unset GH_TOKEN GITHUB_TOKEN
 node src/recovery-demo.ts start
 ```
 
-1. **Before interruption:** Record Agent Activity showing the baseline and Investigator starting, then Investigator finishing. The parent prints the actual child PID, job ID and Tywin run ID. The hook holds the worker only after the investigator handoff, the Omega checkpoint and its workflow event have been saved. No Repair Engineer model has started at this point.
+1. **Before interruption:** Record Agent Activity showing the baseline and Investigator starting, then Investigator finishing. The parent prints the actual child PID, job ID and Dots run ID. The hook holds the worker only after the investigator handoff, the Omega checkpoint and its workflow event have been saved. No Repair Engineer model has started at this point.
 2. **At the boundary:** Record the `boundary.json` values printed by the supervisor and select that checkpoint in Time Machine. Confirm `investigate` is completed and `repair` is next. The hold is intentional so recording does not depend on winning a race. The crash is not simulated: **press Enter in the recorder terminal** to send `SIGKILL` to that actual worker process. Do not use Ctrl-C, stop the stack, or kill Tirion. The parent waits for the OS-reported exit and prints and saves `termination.json`.
 3. **Before resume:** Show the worker exited by `SIGKILL`, the persisted checkpoint is still present, and the queue job retains the same run ID. The dashboard may surface `interrupted` when the API next reconciles the dead worker claim. No queue, manifest or journal is copied back into the demo.
 

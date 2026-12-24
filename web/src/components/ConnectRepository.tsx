@@ -50,7 +50,7 @@ const PROJECT_CODES = new Set(['package_json_missing', 'package_json_invalid', '
   'unsupported_lockfile_version', 'unsupported_dependency_source', 'test_script_missing', 'unsupported_test_runner', 'vitest_not_locked', 'no_editable_sources',
   'unsupported_git_entry', 'unsupported_tree_size', 'unsafe_tracked_path']);
 const CATEGORY_TITLE: Record<FailureCategory, string> = {
-  input: 'Repository address not accepted', connection: 'Could not reach GitHub or the Tywin API', access: 'GitHub access problem',
+  input: 'Repository address not accepted', connection: 'Could not reach GitHub or the Dots API', access: 'GitHub access problem',
   project: 'Unsupported project structure', registered: 'Already connected', other: 'Onboarding failed',
 };
 
@@ -62,17 +62,17 @@ export function classifyOnboardingError(code: string): { category: FailureCatego
     : code === 'repository_already_registered' ? 'registered'
     : PROJECT_CODES.has(code) ? 'project' : 'other';
   const resolution: Record<string, string> = {
-    repository_not_found_or_private: 'Check the spelling. For a private repository, restart Tywin with a read-only GH_TOKEN that can read it (see the judge guide).',
-    repository_not_accessible: 'Grant the API token read access to this repository (Contents and Metadata: read-only), then restart Tywin.',
-    github_http_401: 'The API token is invalid or expired. Create a new read-only token and restart Tywin with it.',
-    github_http_403: 'GitHub refused or rate-limited the request. Wait for the hourly limit to reset or restart Tywin with a read-only GH_TOKEN.',
-    github_http_429: 'Wait for GitHub\'s rate limit to reset, or restart Tywin with a read-only GH_TOKEN.',
+    repository_not_found_or_private: 'Check the spelling. For a private repository, restart Dots with a read-only GH_TOKEN that can read it (see the judge guide).',
+    repository_not_accessible: 'Grant the API token read access to this repository (Contents and Metadata: read-only), then restart Dots.',
+    github_http_401: 'The API token is invalid or expired. Create a new read-only token and restart Dots with it.',
+    github_http_403: 'GitHub refused or rate-limited the request. Wait for the hourly limit to reset or restart Dots with a read-only GH_TOKEN.',
+    github_http_429: 'Wait for GitHub\'s rate limit to reset, or restart Dots with a read-only GH_TOKEN.',
     repository_clone_failed: 'Check the internet connection and that git can reach github.com, then inspect again. A partial download is not kept.',
     repository_fetch_failed: 'Check the internet connection, then inspect again.',
     managed_checkout_conflict: 'Another checkout uses this name in the managed directory. Move it away, then inspect again.',
-    backend_unreachable: 'Restart Tywin with `npm run stack` and reload this page.',
+    backend_unreachable: 'Restart Dots with `npm run stack` and reload this page.',
     backend_timeout: 'The download took too long. Inspect again; a completed download is reused.',
-    network_error: 'Restart Tywin with `npm run stack` and reload this page.',
+    network_error: 'Restart Dots with `npm run stack` and reload this page.',
     repository_already_registered: 'Open its entry below, or go to Mission Control to start a shift.',
     package_json_not_at_root: 'Choose a repository whose root has package.json, package-lock.json and the Vitest test script.',
     unsupported_package_manager: 'Commit an npm package-lock.json (`npm install --package-lock-only`) in the repository, or choose an npm project.',
@@ -83,8 +83,8 @@ export function classifyOnboardingError(code: string): { category: FailureCatego
     vitest_not_locked: 'Add vitest as a dev dependency and commit the updated package-lock.json.',
   };
   return { category, title: CATEGORY_TITLE[category], resolution: resolution[code]
-    ?? (category === 'project' ? 'Tywin cannot run this project yet. See Supported projects above, or use a compatible repository.'
-      : category === 'input' ? 'Use https://github.com/owner/repository or owner/repository.' : 'Try again. If it keeps failing, check the API log in the terminal running Tywin.') };
+    ?? (category === 'project' ? 'Dots cannot run this project yet. See Supported projects above, or use a compatible repository.'
+      : category === 'input' ? 'Use https://github.com/owner/repository or owner/repository.' : 'Try again. If it keeps failing, check the API log in the terminal running Dots.') };
 }
 
 function FailurePanel({ code, existing }: { code: string; existing?: Repository }) {
@@ -119,7 +119,7 @@ const GITHUB_MARK = 'M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.
 
 /**
  * Kokonut UI AI Connect, adapted: the same app-to-app tiles, connector and scope list, but for a read-only
- * repository inspection. Tywin uses the server's own GitHub token; this is not an OAuth grant.
+ * repository inspection. Dots uses the server's own GitHub token; this is not an OAuth grant.
  */
 function ConnectionCard({ busy }: { busy: boolean }) {
   const scopes = [
@@ -290,7 +290,7 @@ function Review({ proposal, limits, onApproved, onCancel }: {
             <Button variant="primary" icon={<Check className="size-3.5" />} busy={busy} onClick={() => { void approve(); }}>Approve and register</Button>
           </>}>
           <div className="space-y-3 text-[13px] leading-relaxed text-ink-2">
-            <p>Tywin will save this policy in its private state, register <Mono className="text-ink">{proposal.repository}</Mono> and read its open pull requests from GitHub.</p>
+            <p>Dots will save this policy in its private state, register <Mono className="text-ink">{proposal.repository}</Mono> and read its open pull requests from GitHub.</p>
             <KeyValue items={[
               ['Editable', <Mono>{choice.editable.join(', ')}</Mono>],
               ['Tests', <Mono>{choice.tests.join(', ')}</Mono>],
@@ -335,7 +335,7 @@ export function ConnectRepository({ onRegistered, repositories }: { onRegistered
 
   return (
     <Panel>
-      <PanelHeader title="Connect a GitHub repository" info="Tywin clones the repository into its managed directory, reads its committed configuration and suggests a policy for you to approve. No repository code runs." />
+      <PanelHeader title="Connect a GitHub repository" info="Dots clones the repository into its managed directory, reads its committed configuration and suggests a policy for you to approve. No repository code runs." />
       <div className="space-y-3.5 px-4 pb-4">
         {status.error && !status.data ? <ErrorState error={status.error} onRetry={status.reload} compact />
           : !status.data ? <LoadingBlock rows={2} />

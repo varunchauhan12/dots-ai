@@ -46,7 +46,7 @@ describe('Discord Morning Brief', () => {
     const { payload, embed, field, text } = render(summary());
     expect(payload.allowed_mentions).toEqual({ parse: [] });
     expect(embed).toMatchObject({ title: 'Your Morning Brief', color: 0xd5bc86, timestamp: '2026-12-22T01:51:04.704Z' });
-    expect(embed.description).toBe('Tywin verified **5 repairs** across 1 repository, eliminating 55 failing tests. 1 PR already passed and needed no change. Nothing needs your attention.');
+    expect(embed.description).toBe('Dots verified **5 repairs** across 1 repository, eliminating 55 failing tests. 1 PR already passed and needed no change. Nothing needs your attention.');
     expect(embed.fields.slice(0, 6)).toEqual([
       { name: 'Verified repairs', value: '**5**', inline: true }, { name: 'Tests fixed', value: '**55**', inline: true },
       { name: 'Healthy PRs', value: '**1**', inline: true }, { name: 'Duration', value: '**6h 15m**', inline: true },
@@ -62,7 +62,7 @@ describe('Discord Morning Brief', () => {
     expect(field('Needs attention')).toBeUndefined();
     // Identifiers and codes stay in the footer, not in the report body.
     expect(embed.description + embed.fields.map((item) => item.value).join('')).not.toMatch(/shift-|duration_elapsed|repair_validated/);
-    expect(embed.footer.text).toBe('Tywin AI · shift-4fe6f915-2985-487c-ae16-dcadb0d9415d · window complete · counts only, no code, diffs, test output or PR titles');
+    expect(embed.footer.text).toBe('Dots AI · shift-4fe6f915-2985-487c-ae16-dcadb0d9415d · window complete · counts only, no code, diffs, test output or PR titles');
     expect(text).not.toMatch(/@everyone|@here/);
     expectWithinLimits(embed);
   });
@@ -78,7 +78,7 @@ describe('Discord Morning Brief', () => {
       unresolved: [{ label: 'acme/web_app', pr: 2, outcome: 'shift_stop_requested' }],
       tests: { before: tests(203, 11, 3), after: tests(70, 0, 1) }, model: { observed: 4, charged: 4, ceiling: 12, attemptsWithoutCount: 0 },
     }));
-    expect(embed.description).toBe('Tywin verified **1 repair** across 2 repositories, eliminating 7 failing tests. 1 PR already passed and needed no change. 1 PR needs your attention. 8 PRs were not selected for repair.');
+    expect(embed.description).toBe('Dots verified **1 repair** across 2 repositories, eliminating 7 failing tests. 1 PR already passed and needed no change. 1 PR needs your attention. 8 PRs were not selected for repair.');
     expect(field('Not selected')).toBe('**8**');
     expect(field('Duration')).toBe('**45m 12s**');
     // Repository names are Markdown-escaped so they can never format the message.
@@ -97,7 +97,7 @@ describe('Discord Morning Brief', () => {
       totals: { discovered: 11, processed: 0, healthy: 0, verifiedRepairs: 0, unresolved: 0, skipped: 11, failuresEliminated: 0 },
       tests: { before: none, after: none }, model: { observed: 0, charged: 0, ceiling: 0, attemptsWithoutCount: 0 },
     }));
-    expect(embed.description).toBe('Monitoring only: Tywin watched 11 PRs across 2 repositories for 26s and was not asked to repair any. 11 PRs were not selected for repair.');
+    expect(embed.description).toBe('Monitoring only: Dots watched 11 PRs across 2 repositories for 26s and was not asked to repair any. 11 PRs were not selected for repair.');
     expect(field('Duration')).toBe('**26s**');
     expect(field('Tests before → after')).toBeUndefined();
     expect(field('Model requests')).toBe('**0 of 0**');
@@ -114,7 +114,7 @@ describe('Discord Morning Brief', () => {
       totals: { discovered: 11, processed: 0, healthy: 0, verifiedRepairs: 0, unresolved: 0, skipped: 9, failuresEliminated: 0 },
       tests: { before: none, after: none }, model: { observed: 0, charged: 0, ceiling: 0, attemptsWithoutCount: 0 },
     }));
-    expect(embed.description).toBe('Tywin watched 11 PRs across 2 repositories for 3s. No authorized PR needed new work. 9 PRs were not selected for repair.');
+    expect(embed.description).toBe('Dots watched 11 PRs across 2 repositories for 3s. No authorized PR needed new work. 9 PRs were not selected for repair.');
     expect(embed.description).not.toContain('Monitoring only');
     expect(field('Next')).toBe('• No action needed.');
   });
@@ -126,7 +126,7 @@ describe('Discord Morning Brief', () => {
       unresolved: [{ label: 'repository-1', pr: 3, outcome: 'review_rejected' }, { label: 'repository-1', pr: 5, outcome: 'some_new_code<@123>' }],
       tests: { before: tests(120, 13, 2), after: none }, model: { observed: 6, charged: 6, ceiling: 6, attemptsWithoutCount: 1 },
     }));
-    expect(embed.description).toBe('Tywin worked on 2 PRs across 1 repository and verified no repair. 2 PRs need your attention.');
+    expect(embed.description).toBe('Dots worked on 2 PRs across 1 repository and verified no repair. 2 PRs need your attention.');
     expect(field('Needs attention')).toBe('**repository-1** #3 · Reviewer rejected the patch\n**repository-1** #5 · some new code');
     expect(field('Tests before → after')).toBe('Before  `█████████░`  120/133 passing · 13 failing\nAfter   not recorded');
     expect(field('Model budget')).toBe('`██████████` 100% used · 6 of 6 charged\n1 attempt without a count');
@@ -143,7 +143,7 @@ describe('Discord Morning Brief', () => {
       totals: { discovered: 11, processed: 2, healthy: 2, verifiedRepairs: 0, unresolved: 0, skipped: 9, failuresEliminated: 0 },
       tests: { before: tests(213, 0, 2), after: { ...none, jobs: 2, notRecorded: 2 } }, model: { observed: 0, charged: 0, ceiling: 0, attemptsWithoutCount: 0 },
     }));
-    expect(embed.description).toBe('Tywin checked 2 PRs across 2 repositories. All of them already passed, so no repair was needed. Nothing needs your attention. 9 PRs were not selected for repair.');
+    expect(embed.description).toBe('Dots checked 2 PRs across 2 repositories. All of them already passed, so no repair was needed. Nothing needs your attention. 9 PRs were not selected for repair.');
     expect(field('Tests before → after')).toBe('Before  `██████████`  213/213 passing\nAfter   no patch needed');
     expect(field('Duration')).toBe('**19s**');
     expect(embed.footer.text).toContain(' · stopped by operator · ');

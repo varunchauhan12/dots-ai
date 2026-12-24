@@ -6,7 +6,7 @@ import type { ExecutionEvent, Job, ShiftView } from '../api/types.ts';
 import type { AgentStep, AgentStepStatus } from '../components/vendor/ai-loading.tsx';
 import { clean, describe } from './events.ts';
 
-/** Node order of the Tywin repair workflow (src/external.ts, workflow v2). */
+/** Node order of the Dots repair workflow (src/external.ts, workflow v2). */
 export const STAGES = [
   { node: 'detect', label: 'Baseline tests' },
   { node: 'investigate', label: 'Investigator' },

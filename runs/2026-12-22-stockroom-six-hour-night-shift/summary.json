@@ -561,7 +561,7 @@
   ],
   "notSelected": [],
   "notReached": [],
-  "summary": "Tywin verified 5 repairs across 1 repository, eliminating 55 failing tests. 1 pull request already passed and needed no change. Nothing needs your attention.",
+  "summary": "Dots verified 5 repairs across 1 repository, eliminating 55 failing tests. 1 pull request already passed and needed no change. Nothing needs your attention.",
   "limitations": [
     "Repairs are validated by re-running each repository’s original test suite in a macOS sandbox, not by a SonarQube quality gate.",
     "Patches are unapplied: nothing was published or merged.",

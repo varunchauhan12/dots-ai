@@ -200,9 +200,9 @@ describe('Try Stockroom and error guidance', () => {
   });
 
   it.each([
-    ['repository_clone_failed', 502, 'Could not reach GitHub or the Tywin API', /internet connection/],
+    ['repository_clone_failed', 502, 'Could not reach GitHub or the Dots API', /internet connection/],
     ['github_http_401', 502, 'GitHub access problem', /invalid or expired/],
-    ['repository_not_found_or_private', 404, 'GitHub access problem', /private repository, restart Tywin with a read-only GH_TOKEN/],
+    ['repository_not_found_or_private', 404, 'GitHub access problem', /private repository, restart Dots with a read-only GH_TOKEN/],
     ['unsupported_repository_host', 400, 'Repository address not accepted', /owner\/repository/],
   ])('categorizes %s with a resolution', async (code, statusCode, title, resolution) => {
     installApi({ 'GET /api/onboarding': () => json(status), 'POST /api/onboarding/inspect': () => json({ error: code }, statusCode) });

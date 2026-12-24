@@ -101,7 +101,7 @@ export function AgentActivity() {
     <div>
       <PageHeader title="Agent Activity"
         description={<span className="inline-flex items-center gap-1.5">Persisted scheduler, workflow, checkpoint and specialist events
-          <InfoTip>A live, read-only stream. Lines are formatted from structured records; Tywin does not expose shell output or command execution. Events that were already recorded when you opened this page are marked as history and never replayed as typing.</InfoTip></span>}
+          <InfoTip>A live, read-only stream. Lines are formatted from structured records; Dots does not expose shell output or command execution. Events that were already recorded when you opened this page are marked as history and never replayed as typing.</InfoTip></span>}
         actions={<StreamStatus state={stream.state} cursor={stream.cursor} reconnects={stream.reconnects} replays={stream.replays} />} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">

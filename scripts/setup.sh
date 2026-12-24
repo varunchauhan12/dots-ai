@@ -10,11 +10,11 @@ ok() { printf '  \033[32m✓\033[0m %s\n' "$1"; }
 warn() { printf '  \033[33m!\033[0m %s\n' "$1"; }
 fail() { printf '  \033[31m✗\033[0m %s\n\nSetup stopped. Fix the item above, then run: npm run setup\n' "$1" >&2; exit 1; }
 
-echo "Tywin setup"
+echo "Dots setup"
 echo
 
 # 1. Required.
-[[ "$(uname -s)" == Darwin ]] || fail "macOS is required (Tywin confines runs with the macOS Seatbelt sandbox)."
+[[ "$(uname -s)" == Darwin ]] || fail "macOS is required (Dots confines runs with the macOS Seatbelt sandbox)."
 /usr/bin/sandbox-exec -p '(version 1) (allow default)' /usr/bin/true 2>/dev/null \
   || fail "The macOS sandbox is unavailable here. Run setup from a normal Terminal window, not inside another sandboxed tool."
 ok "macOS $(sw_vers -productVersion), sandbox available"
@@ -41,7 +41,7 @@ fi
 # 3. Install and build.
 echo
 echo "Installing dependencies…"
-(cd "$repo" && npm ci --no-audit --no-fund --loglevel=error) || fail "npm ci failed in the Tywin folder."
+(cd "$repo" && npm ci --no-audit --no-fund --loglevel=error) || fail "npm ci failed in the Dots folder."
 (cd "$repo" && npm ci --prefix web --no-audit --no-fund --loglevel=error) || fail "npm ci failed in web/."
 ok "Dependencies installed"
 (cd "$repo" && npm run --silent build --prefix web >/dev/null) || fail "The console build failed."
@@ -55,7 +55,7 @@ trap 'rm -rf "$work"' EXIT
 for name in stockroom dispatch; do
   source="$work/$name-src"; target="$work/$name"
   if ! git clone --quiet --depth 1 "https://github.com/varunchauhan12/$name.git" "$source" 2>/dev/null; then
-    warn "Could not download $name. Tywin will show a one-line command to cache it after you connect it."
+    warn "Could not download $name. Dots will show a one-line command to cache it after you connect it."
     continue
   fi
   mkdir -p "$target"
@@ -65,12 +65,12 @@ for name in stockroom dispatch; do
   if (cd "$target" && npm_config_registry=https://registry.npmjs.org/ npm ci --ignore-scripts --no-audit --no-fund --loglevel=error >/dev/null 2>&1); then
     ok "$name packages cached"
   else
-    warn "Could not cache $name packages. Tywin will show a one-line command to cache them after you connect it."
+    warn "Could not cache $name packages. Dots will show a one-line command to cache them after you connect it."
   fi
 done
 
 echo
-echo "Setup complete. Start Tywin with:"
+echo "Setup complete. Start Dots with:"
 echo
 echo "  npm start"
 echo

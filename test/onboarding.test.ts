@@ -195,7 +195,7 @@ describe('onboarding', () => {
     expect(policyIdFor('acme/stockroom')).toBe('gh-acme-stockroom');
   });
 
-  test('refuses a managed directory inside the Tywin state directory', () => {
+  test('refuses a managed directory inside the Dots state directory', () => {
     const root = temp('tywin-onboard-bad-');
     const queue = { status: vi.fn(), register: vi.fn(), discover: vi.fn() };
     expect(() => createOnboarding({ root, managed: join(root, '.tywin', 'repos'), github: {} as never, queue: queue as never }))

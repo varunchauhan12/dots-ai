@@ -87,7 +87,7 @@ export function RepairReview() {
           </Panel>
           {report?.sonar && (
             <Panel>
-              <PanelHeader title="SonarQube evidence" info="Optional baseline analysis of the pull request head, from the repository's own SonarQube project. Tywin does not re-scan the repaired candidate, so this is not part of local validation." />
+              <PanelHeader title="SonarQube evidence" info="Optional baseline analysis of the pull request head, from the repository's own SonarQube project. Dots does not re-scan the repaired candidate, so this is not part of local validation." />
               <SonarEvidencePanel verification={report.sonar} />
             </Panel>
           )}
@@ -156,9 +156,9 @@ function VerificationBoundary({ detail }: { detail: JobDetail }) {
   const separate: Step[] = [
     // Shown only when the repository has an optional SonarQube project; otherwise there is nothing to report.
     ...(report?.sonar ? [{ label: 'Candidate SonarQube', value: report.sonar.candidate === 'not_analyzed' ? 'Not re-scanned' : 'Not applicable', tone: 'muted' as const,
-      hint: 'Tywin does not re-scan the repaired candidate with SonarQube. The baseline analysis of the PR head is shown below.' }] : []),
+      hint: 'Dots does not re-scan the repaired candidate with SonarQube. The baseline analysis of the PR head is shown below.' }] : []),
     { label: 'Publication', value: 'Approve & Commit', tone: 'muted', hint: 'Approve & Commit prepares a reviewed handoff here; the GitHub write runs only after you confirm it in your own terminal.' },
-    { label: 'Merge', value: 'Manual on GitHub', tone: 'muted', hint: 'Tywin does not merge. Review and merge the pull request yourself on GitHub after its checks pass.' },
+    { label: 'Merge', value: 'Manual on GitHub', tone: 'muted', hint: 'Dots does not merge. Review and merge the pull request yourself on GitHub after its checks pass.' },
   ];
   const color = { ok: 'text-ok', bad: 'text-bad', muted: 'text-ink-3', gold: 'text-gold' } as const;
   const cell = (step: Step) => (

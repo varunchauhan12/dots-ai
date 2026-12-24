@@ -1,9 +1,9 @@
 # Third-party notices
 
-The Tywin console vendors UI components from the projects below. Each vendored file in
+The Dots console vendors UI components from the projects below. Each vendored file in
 `src/components/vendor/` starts with a header naming its source registry item. The files were
-adapted for Tywin: import paths, `"use client"` removed, colours mapped to the Tywin palette,
-and Tywin-specific props (for example, parameterized labels in the agent suggest card stack and
+adapted for Dots: import paths, `"use client"` removed, colours mapped to the Dots palette,
+and Dots-specific props (for example, parameterized labels in the agent suggest card stack and
 the `render`/`actions` props of the code block). Demo content is used only when a component is
 rendered without data, which the console never does.
 
@@ -20,7 +20,7 @@ rendered without data, which the console never does.
 
 Kokonut UI's AI Connect and AI Schedule were evaluated and are not vendored: AI Connect models
 an OAuth grant and AI Schedule a calendar booking with external avatars, neither of which matches
-what Tywin does. Their visual ideas are reimplemented in Tywin code (`ConnectRepository.tsx`,
+what Dots does. Their visual ideas are reimplemented in Dots code (`ConnectRepository.tsx`,
 `StartShiftDialog.tsx`).
 
 ## Kokonut UI

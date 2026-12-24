@@ -13,7 +13,7 @@ type Tone = Parameters<typeof Badge>[0]['tone'];
 
 const OPERATION_TONE: Record<PublicationOperation['state'], Tone> = { submitted: 'info', succeeded: 'ok', rejected: 'bad', uncertain: 'gold' };
 const OPERATION_DETAIL: Record<PublicationOperation['state'], string> = {
-  submitted: 'Publication is in progress or was interrupted before the result could be recorded. Refresh status; reconcile on GitHub if it stays here. Tywin will not resend it.',
+  submitted: 'Publication is in progress or was interrupted before the result could be recorded. Refresh status; reconcile on GitHub if it stays here. Dots will not resend it.',
   succeeded: 'GitHub confirmed the write.',
   rejected: 'GitHub refused the write. Check the write credential, repository permissions and branch rules before taking any further action.',
   uncertain: 'The write may or may not have reached GitHub. Check the pull request on GitHub and do not resubmit.',
@@ -152,12 +152,12 @@ export function PublicationPanel({ job, patch }: { job: Job; patch: string | und
   if (!repaired) return <EmptyState title="Nothing to publish">Only a verified repair of the current revision can be published. This job is {humanize(job.status)}.</EmptyState>;
   if (!view.data && code === 'not_found') {
     return <EmptyState icon={<ShieldAlert className="size-5" />} title="Not available in this API server">
-      This Tywin API does not serve publication or merge state. Nothing has been published or merged from this console.
+      This Dots API does not serve publication or merge state. Nothing has been published or merged from this console.
     </EmptyState>;
   }
   if (!view.data && code === 'publication_disabled') {
     return <EmptyState icon={<GitPullRequestArrow className="size-5" />} title="Publication is not configured">
-      Optional. This verified repair stays local and unapplied, and everything else in Tywin works without it. To commit repairs to a repository
+      Optional. This verified repair stays local and unapplied, and everything else in Dots works without it. To commit repairs to a repository
       you can write to, set up <Mono>TYWIN_PUBLICATION_CONFIG</Mono> as described in <Mono>docs/operator-publication.md</Mono>. Never enter credentials in the browser.
     </EmptyState>;
   }
@@ -181,7 +181,7 @@ export function PublicationPanel({ job, patch }: { job: Job; patch: string | und
       {view.error ? <ErrorState error={view.error} onRetry={view.reload} compact /> : null}
       {downloaded === key && handoff && <div role="status" className="space-y-2 px-5 pt-3 text-xs text-ink-3">
         <p>Awaiting local authorization. No commit has been sent by the browser.</p>
-        <p>From the Tywin checkout, run <Mono>npm run approve-commit -- &quot;/path/to/downloaded-approval.json&quot;</Mono> in your terminal. After it finishes, refresh publication status here.</p>
+        <p>From the Dots checkout, run <Mono>npm run approve-commit -- &quot;/path/to/downloaded-approval.json&quot;</Mono> in your terminal. After it finishes, refresh publication status here.</p>
       </div>}
       {review && <CommitDialog {...review} ready={handoff !== null && patch === review.patch && JSON.stringify(handoff) === JSON.stringify(review.handoff)}
         onClose={() => setReview(null)} onDownload={() => { setDownloaded(key); setReview(null); }} />}

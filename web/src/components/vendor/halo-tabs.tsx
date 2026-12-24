@@ -1,13 +1,13 @@
 // Vendored from Cult UI (https://www.cult-ui.com, MIT, nolly-studio/cult-ui) — registry item "halo-tabs".
-// Adapted for Tywin: import paths, theme colours and Tywin-specific props. See web/THIRD_PARTY_NOTICES.md.
-// Tywin: the magenta / violet / cyan halo is replaced by a restrained gold halo from the Tywin palette.
+// Adapted for Dots: import paths, theme colours and Dots-specific props. See web/THIRD_PARTY_NOTICES.md.
+// Dots: the magenta / violet / cyan halo is replaced by a restrained gold halo from the Dots palette.
 
 import type { ComponentProps } from "react"
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
 
 import { cn } from "../../lib/utils.ts"
 
-/** Ambient glow under the active pill, in the Tywin accent. */
+/** Ambient glow under the active pill, in the Dots accent. */
 const TAB_GRADIENT_GLOW =
   "linear-gradient(90deg, transparent 0%, rgba(213,188,134,0.18) 25%, rgba(213,188,134,0.32) 50%, rgba(213,188,134,0.18) 75%, transparent 100%)"
 

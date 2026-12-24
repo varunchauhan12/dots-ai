@@ -1,7 +1,7 @@
 /**
  * npm run report -- <shift-id> [--package <export>] [--evidence-base-url <url>] [--evidence-layout export] [--summary]
  *
- * The state root is TYWIN_STATE_ROOT, or the current folder, as for Tywin's other CLIs.
+ * The state root is TYWIN_STATE_ROOT, or the current folder, as for Dots' other CLIs.
  * --package <export>        write into the existing evidence export runs/<export>/ instead of the shift directory
  * --evidence-layout export  link evidence as laid out by scripts/export-evidence.py (run-<id>/result.json, ...)
  * --summary                 also write summary.json (every number in the PDFs) next to them
@@ -68,12 +68,12 @@ export async function reportCli(args: string[], io: { log(line: string): void; e
       writeFileSync(join(outDir!, 'summary.json'), `${JSON.stringify(reportSummary(buildReportModel(root, state.id)), null, 2)}\n`);
       io.log('summary.json');
     }
-    io.error(`Tywin report: ready (${outDir ?? `.tywin/shifts/${state.id}`})`);
+    io.error(`Dots report: ready (${outDir ?? `.tywin/shifts/${state.id}`})`);
     return 0;
   } catch (error) {
     const code = error instanceof Error ? error.message : 'report_failed';
     if (code === 'usage' || (error as NodeJS.ErrnoException).code?.startsWith('ERR_PARSE_ARGS')) { io.error(usage); return 2; }
-    io.error(`Tywin report: ${/^[a-z_]+$/.test(code) ? code : 'report_failed'}`);
+    io.error(`Dots report: ${/^[a-z_]+$/.test(code) ? code : 'report_failed'}`);
     return 1;
   }
 }

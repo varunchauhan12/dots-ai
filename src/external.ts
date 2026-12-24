@@ -109,7 +109,7 @@ async function execute(store: ReturnType<typeof openRun>, target: RunTarget, opt
       return await fn(scratch);
     }
     catch (error) {
-      // Persist only Tywin error codes; arbitrary process diagnostics stay in private test artifacts.
+      // Persist only Dots error codes; arbitrary process diagnostics stay in private test artifacts.
       if (error instanceof Error && /^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/.test(error.message)) outcome = error.message;
       throw new Error(outcome);
     } finally { rmSync(scratch, { recursive: true, force: true }); }

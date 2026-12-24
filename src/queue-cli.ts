@@ -32,7 +32,7 @@ if (process.argv[1] === import.meta.filename) {
       process.exitCode = result.exitCode;
     } finally { queue.close(); }
   } catch (error) {
-    console.error(`Tywin queue: ${errorCode(error)}`);
+    console.error(`Dots queue: ${errorCode(error)}`);
     process.exitCode = 1;
   }
 }

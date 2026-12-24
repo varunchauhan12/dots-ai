@@ -3,9 +3,9 @@
  *
  *   TYWIN_PUBLICATION_CONFIG=~/.config/tywin/publication.json npm run reconcile-publication -- <job-id>
  *
- * Tywin never resends an uncertain write. This command reads GitHub with the read credential only. It proceeds only
+ * Dots never resends an uncertain write. This command reads GitHub with the read credential only. It proceeds only
  * when both the PR head and its branch still point at the exact approved head commit: createCommitOnBranch moves
- * that branch atomically, so an unmoved branch proves no Tywin commit was created. After a typed confirmation, the
+ * that branch atomically, so an unmoved branch proves no Dots commit was created. After a typed confirmation, the
  * operation is marked reconciled (its audit trail is kept), which allows one new, separately approved attempt.
  */
 import { resolve } from 'node:path';
@@ -39,7 +39,7 @@ export async function reconcilePublication(root: string, job: Job, readToken: st
       throw new Error('GitHub has moved past the approved head. The write may have been applied; inspect the PR on GitHub. Nothing was changed.');
     }
     const phrase = `RECONCILE ${name}#${job.number}`;
-    if (await confirm(`GitHub shows no Tywin commit. Type ${phrase} to mark this attempt as not applied (anything else cancels): `) !== phrase) {
+    if (await confirm(`GitHub shows no Dots commit. Type ${phrase} to mark this attempt as not applied (anything else cancels): `) !== phrase) {
       print('Cancelled. Nothing was changed.');
       return false;
     }

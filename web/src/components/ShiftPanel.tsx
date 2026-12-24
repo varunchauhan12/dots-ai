@@ -96,7 +96,7 @@ export function ShiftPanel({ view, recovery, repositories, onChanged }: {
             <Button variant="danger" icon={<Square className="size-3.5" />} busy={busy === 'stop'} onClick={() => act('stop')}>Request stop</Button>
           </>}>
           <p className="text-[13px] leading-relaxed text-ink-2">
-            Tywin records a cooperative stop. The scheduler finishes its current step and then ends the shift; a command already
+            Dots records a cooperative stop. The scheduler finishes its current step and then ends the shift; a command already
             in flight is not killed. An unfinished shift can be resumed later under its original deadline and budgets.
           </p>
           {failure && <p className="mt-3 text-xs text-bad" role="alert">{failure}</p>}

@@ -270,7 +270,7 @@ test('lists only registry policies with readiness codes and accepts no policy in
   const listed = await (await get('/api/policies')).json() as { policyId: string; ready: boolean; checks: { check: string; code: string | null }[] }[];
   expect(listed.map(({ policyId, ready, checks }) => [policyId, ready, checks.filter((c) => c.code).map((c) => `${c.check}:${c.code}`)])).toEqual([
     ['bad', false, ['policy:invalid_external_policy']],
-    // The checkout must sit outside the Tywin state directory and be a Git root; this temp root is neither.
+    // The checkout must sit outside the Dots state directory and be a Git root; this temp root is neither.
     ['escape', false, [expect.stringMatching(/^checkout:/)]],
     ['missing', false, ['policy:policy_file_missing']]]);
   expect(JSON.stringify(listed)).not.toContain('none.json');

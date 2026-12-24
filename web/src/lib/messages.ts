@@ -3,9 +3,9 @@ import { ApiError } from '../api/client.ts';
 
 const MESSAGES: Record<string, string> = {
   network_error: 'The console server is not responding. Check that `npm run dev` or `npm start` is still running in web/.',
-  backend_unreachable: 'The Tywin API is not reachable on its loopback port. Start it with `npm run api` in the repository root.',
-  backend_timeout: 'The Tywin API did not answer in time.',
-  unauthorized: 'The Tywin API rejected the console token. Start the API and the console with the same TYWIN_API_TOKEN.',
+  backend_unreachable: 'The Dots API is not reachable on its loopback port. Start it with `npm run api` in the repository root.',
+  backend_timeout: 'The Dots API did not answer in time.',
+  unauthorized: 'The Dots API rejected the console token. Start the API and the console with the same TYWIN_API_TOKEN.',
   host_not_allowed: 'This console only answers on 127.0.0.1 and localhost.',
   origin_not_allowed: 'The request came from a different origin and was refused.',
   cross_site_request: 'The request was cross-site and was refused.',
@@ -42,16 +42,16 @@ const MESSAGES: Record<string, string> = {
   onboarding_revision_changed: 'The default branch moved since inspection. Inspect again and review the new revision.',
   invalid_onboarding_approval: 'The approval does not match the inspected project. Choose detected source folders and supported test scripts within the limits.',
   revision_unavailable: "The repository's default branch revision is not available.",
-  package_json_missing: 'No package.json is committed on the default branch. Tywin supports Node.js/npm projects only.',
+  package_json_missing: 'No package.json is committed on the default branch. Dots supports Node.js/npm projects only.',
   package_json_invalid: 'package.json on the default branch is not valid JSON.',
-  unsupported_package_manager: 'This project uses Yarn, pnpm or Bun. Tywin currently supports npm projects with package-lock.json only.',
+  unsupported_package_manager: 'This project uses Yarn, pnpm or Bun. Dots currently supports npm projects with package-lock.json only.',
   unsupported_lockfile_version: 'package-lock.json must be lockfile version 2 or 3 (npm 7 or later).',
   unsupported_dependency_source: 'Some locked dependencies come from Git, a file path or a private registry. Offline runs support public npm registry packages only.',
   unsupported_test_runner: 'No test script runs Vitest once (for example `vitest run` or `vitest`). Jest, Mocha, Playwright, watch mode and scripts with shell operators are not supported.',
   no_editable_sources: 'No editable JavaScript or TypeScript source file was found outside test, config, script and build folders.',
   unsupported_git_entry: 'The repository contains symlinks or submodules, which runs do not support.',
   unsupported_tree_size: 'The repository has more than 2,000 tracked files or more than 24 MB of content, which runs do not support.',
-  package_json_not_at_root: 'package.json is only in a subfolder. Tywin runs npm at the repository root, so the root needs package.json, package-lock.json and the test script.',
+  package_json_not_at_root: 'package.json is only in a subfolder. Dots runs npm at the repository root, so the root needs package.json, package-lock.json and the test script.',
   unsafe_tracked_path: 'The repository tracks a file runs refuse to copy (.env, .npmrc, node_modules/ or .git).',
   vitest_not_locked: 'The test script uses Vitest, but vitest is not in package-lock.json, so an offline install cannot provide it.',
   policy_file_missing: 'The policy file behind this alias does not exist on the server.',
@@ -76,7 +76,7 @@ const MESSAGES: Record<string, string> = {
   too_many_event_streams: 'The API is at its limit of 16 live event streams. Close other console tabs.',
   event_cursor_expired: 'The event log was truncated; replaying from the start.',
   body_too_large: 'The request is larger than 32 KiB.',
-  internal_error: 'The Tywin API reported an internal error.',
+  internal_error: 'The Dots API reported an internal error.',
 };
 
 export function explain(error: unknown): string {

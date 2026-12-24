@@ -105,7 +105,7 @@ test('a normal shift gets a one-page executive brief and a full engineering repo
 
   const model = buildReportModel(root, shiftId);
   expect(model.totals).toMatchObject({ processed: 3, repaired: 2, healthy: 1, unresolved: 0, failuresEliminated: 17, notSelected: 0 });
-  expect(model.summary).toBe('Tywin verified 2 repairs across 1 repository, eliminating 17 failing tests. 1 pull request already passed and needed no change. Nothing needs your attention.');
+  expect(model.summary).toBe('Dots verified 2 repairs across 1 repository, eliminating 17 failing tests. 1 pull request already passed and needed no change. Nothing needs your attention.');
   const repaired = model.prs.find((pr) => pr.number === 1)!;
   expect(repaired).toMatchObject({ result: 'repaired', failingBeforeTotal: 14, failingAfterTotal: 0, modelRequests: { reserved: 3, observed: 3 },
     investigator: { rootCause: 'Off by one in src/a.ts.' }, reviewer: { verdict: 'approve' }, diffStats: { files: ['src/a.ts'], additions: 1, deletions: 1 },
@@ -126,7 +126,7 @@ test('rendering is deterministic for the same evidence', async () => {
 test('healthy-only and monitoring-only shifts say so and still fit one page', async () => {
   const healthy = await shift([{ number: 4, result: 'healthy' }, { number: 5, result: 'healthy' }]);
   const model = buildReportModel(healthy.root, healthy.shiftId);
-  expect(model.summary).toBe('Tywin checked 2 pull requests across 1 repository; all already passed, so no repair was needed. Nothing needs your attention.');
+  expect(model.summary).toBe('Dots checked 2 pull requests across 1 repository; all already passed, so no repair was needed. Nothing needs your attention.');
   expect(model.prs.every((pr) => pr.specialists.length === 0 && pr.modelRequests.reserved === 0)).toBe(true);
   expect(pages(await renderExecutivePdf(model))).toBe(1);
 
@@ -134,7 +134,7 @@ test('healthy-only and monitoring-only shifts say so and still fit one page', as
   const watched = buildReportModel(monitoring.root, monitoring.shiftId);
   expect(watched.shift.authorization).toBe('monitoring');
   expect(watched.totals).toMatchObject({ processed: 0, notSelected: 2, unresolved: 0 });
-  expect(watched.summary).toMatch(/^Monitoring only: Tywin watched 2 pull requests across 1 repository and was not asked to repair any\./);
+  expect(watched.summary).toMatch(/^Monitoring only: Dots watched 2 pull requests across 1 repository and was not asked to repair any\./);
   expect(watched.nextActions).toContain('Authorize the pull requests you want repaired in the next shift.');
   expect((await writeReports(monitoring.root, monitoring.shiftId)).state).toBe('ready');
 });
@@ -166,7 +166,7 @@ test('multi-repository shifts report per-repository outcomes', async () => {
   expect(model.repositories).toEqual([
     { name: 'acme/api', discovered: 1, processed: 1, repaired: 1, healthy: 0, unresolved: 0, notSelected: 0 },
     { name: 'acme/web', discovered: 2, processed: 2, repaired: 0, healthy: 1, unresolved: 1, notSelected: 0 }]);
-  expect(model.summary).toMatch(/^Tywin verified 1 repair across 2 repositories/);
+  expect(model.summary).toMatch(/^Dots verified 1 repair across 2 repositories/);
   expect((await writeReports(root, shiftId)).files.executive?.pages).toBe(1);
 });
 
@@ -338,7 +338,7 @@ test('the report CLI regenerates historical shifts into a separate folder and re
   const run = (args: string[]) => reportCli(args, io, env, root);
   for (const name of ['out', 'package']) mkdirSync(join(root, 'runs', name), { recursive: true });
   expect(await run([shiftId, '--package', 'out', '--evidence-base-url', 'https://github.com/acme/x/blob/main/runs/y'])).toBe(0);
-  expect(lines.join('\n')).toMatch(/morning-brief\.pdf {2}1 page .*\n.*engineering-report\.pdf .*\nTywin report: ready/);
+  expect(lines.join('\n')).toMatch(/morning-brief\.pdf {2}1 page .*\n.*engineering-report\.pdf .*\nDots report: ready/);
   expect(existsSync(join(root, 'runs', 'out', REPORT_FILES.executive))).toBe(true);
   expect(existsSync(join(dir, REPORT_STATUS_FILE))).toBe(false);
   expect(await run([shiftId, '--package', 'package', '--evidence-layout', 'export', '--summary', '--evidence-base-url', 'https://example.org/p'])).toBe(0);
@@ -348,7 +348,7 @@ test('the report CLI regenerates historical shifts into a separate folder and re
   expect(pdf).toMatch(/\/URI \(https:\/\/example\.org\/p\/run-[0-9a-f-]+\/result\.json\)/);
   expect(pdf).not.toContain('checkpoints.jsonl)');
   expect(await run([shiftId, '--package', 'package', '--evidence-layout', 'other'])).toBe(1);
-  // Without TYWIN_STATE_ROOT the current folder is the state root, as for Tywin's other CLIs.
+  // Without TYWIN_STATE_ROOT the current folder is the state root, as for Dots' other CLIs.
   expect(await reportCli([shiftId], io, {}, root)).toBe(0);
   expect(readReportStatus(dir)?.state).toBe('ready');
 
@@ -363,15 +363,15 @@ test('the report CLI regenerates historical shifts into a separate folder and re
   for (const name of ['..', '../elsewhere', '/tmp/x', '.', 'missing', 'out/..', '']) expect(await run([shiftId, '--package', name])).toBe(1);
   expect(await reportCli([shiftId, '--package', 'out'], io, env, join(root, 'runs'))).toBe(1);
   expect(await run([shiftId, '--summary'])).toBe(1);
-  expect(lines).toEqual(['Tywin report: invalid_evidence_base_url', 'Tywin report: shift_not_found', 'Tywin report: invalid_shift_id',
-    ...Array<string>(8).fill('Tywin report: package_not_found'), 'Tywin report: summary_requires_package']);
+  expect(lines).toEqual(['Dots report: invalid_evidence_base_url', 'Dots report: shift_not_found', 'Dots report: invalid_shift_id',
+    ...Array<string>(8).fill('Dots report: package_not_found'), 'Dots report: summary_requires_package']);
   lines.length = 0;
   rmSync(join(dir, 'brief.json'));
   expect(await run([shiftId])).toBe(1);
-  expect(lines).toEqual([expect.stringMatching(/^morning-brief/), expect.stringMatching(/^engineering-report/), 'Tywin report: report_evidence_missing']);
+  expect(lines).toEqual([expect.stringMatching(/^morning-brief/), expect.stringMatching(/^engineering-report/), 'Dots report: report_evidence_missing']);
   const state = JSON.parse(readFileSync(join(dir, 'state.json'), 'utf8'));
   delete state.endedAt;
   writeFileSync(join(dir, 'state.json'), JSON.stringify(state));
   expect(await run([shiftId])).toBe(1);
-  expect(lines.at(-1)).toBe('Tywin report: shift_not_ended');
+  expect(lines.at(-1)).toBe('Dots report: shift_not_ended');
 });

@@ -1,5 +1,5 @@
 /**
- * Starts the complete local application: the Tywin API (unchanged, `node src/api-server.ts`
+ * Starts the complete local application: the Dots API (unchanged, `node src/api-server.ts`
  * from the repository root) and the console server, sharing TYWIN_API_TOKEN.
  *
  *   node server/stack.ts         API + console serving web/dist
@@ -68,13 +68,13 @@ async function main() {
     process.exit(1);
   }
   if (await listening(apiPort)) {
-    console.log(`stack  | Reusing the Tywin API already listening on 127.0.0.1:${apiPort}. It must use the same TYWIN_API_TOKEN.`);
+    console.log(`stack  | Reusing the Dots API already listening on 127.0.0.1:${apiPort}. It must use the same TYWIN_API_TOKEN.`);
   } else {
     if (!existsSync(stateRoot) || !statSync(stateRoot).isDirectory()) {
       console.error(`TYWIN_STATE_ROOT is not a directory: ${stateRoot}`);
       process.exit(1);
     }
-    console.log(`stack  | Tywin state root: ${stateRoot}`);
+    console.log(`stack  | Dots state root: ${stateRoot}`);
     const env: NodeJS.ProcessEnv = { ...process.env, TYWIN_API_PORT: String(apiPort) };
     for (const key of ['TYWIN_API_POLICIES', 'TYWIN_PUBLICATION_CONFIG', 'TYWIN_MANAGED_REPOSITORIES'] as const) if (env[key] && env[key] !== 'off') env[key] = absolute(env[key]);
     run('api', [resolve(repositoryRoot, 'src/api-server.ts')], stateRoot, env);

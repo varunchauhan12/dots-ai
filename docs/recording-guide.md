@@ -1,6 +1,6 @@
-# Recording guide: a three-minute Tywin demo
+# Recording guide: a three-minute Dots demo
 
-Everything runs from `~/projects/tywin-ai`. Each recording session uses one terminal for `npm start` or `npm run history`. Only one Tywin runs at a time; stop it with Ctrl-C before starting another.
+Everything runs from `~/projects/tywin-ai`. Each recording session uses one terminal for `npm start` or `npm run history`. Only one Dots runs at a time; stop it with Ctrl-C before starting another.
 
 **Total cost of the live parts:** 6 model requests through your Tirion provider (3 for the shift, 3 for the recovery demo). Nothing below writes to GitHub except the Approve & Commit step, and you do that yourself.
 
@@ -74,7 +74,7 @@ npm start
 5. When Dispatch #6 settles (about a minute), open **Repairs → Dispatch #6**: 4 failing → 0 failing, *All 4 failures eliminated*, then expand one failing test to show its recorded stack trace, then scroll to the verified diff.
 6. Stockroom #6 settles as **Healthy** without any specialist.
 
-Leave Tywin running for clip 4, or stop it with Ctrl-C and restart it with the publication config there.
+Leave Dots running for clip 4, or stop it with Ctrl-C and restart it with the publication config there.
 
 ## Clip 2: pull the plug (mandatory)
 
@@ -151,7 +151,7 @@ Only branches starting with `showcase/` can receive a commit, and the merge endp
 
 **Record:**
 
-1. Start Tywin with publication enabled, in Terminal A:
+1. Start Dots with publication enabled, in Terminal A:
    ```sh
    cd ~/projects/tywin-ai
    TYWIN_PUBLICATION_CONFIG=~/.config/tywin/publication.json npm start
@@ -166,7 +166,7 @@ Only branches starting with `showcase/` can receive a commit, and the merge endp
    ```
    Record the printed target and SHAs, then type the exact phrase it asks for, for example `COMMIT varunchauhan12/dispatch#6`. It prints the commit SHA and a GitHub link.
 4. Back in Repair Review, click **Refresh publication status**, then **View on GitHub**.
-5. On GitHub, show the PR's new commit by Tywin and its checks running or passed. Don't merge on camera unless you want to; merging is manual and optional.
+5. On GitHub, show the PR's new commit by Dots and its checks running or passed. Don't merge on camera unless you want to; merging is manual and optional.
 
 If the terminal says the result is unknown, don't run it again; check the PR on GitHub first.
 

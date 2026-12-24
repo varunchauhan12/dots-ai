@@ -31,7 +31,7 @@ describe('connection states', () => {
     });
     renderAt('/');
     expect((await screen.findAllByText(/is not reachable/)).length).toBeGreaterThan(0);
-    expect(await screen.findByText('Tywin API disconnected')).toBeInTheDocument();
+    expect(await screen.findByText('Dots API disconnected')).toBeInTheDocument();
   });
 
   it('shows a console-offline state when the proxy itself is down', async () => {

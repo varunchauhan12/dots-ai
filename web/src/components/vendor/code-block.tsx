@@ -1,5 +1,5 @@
 // Vendored from Cult UI (https://www.cult-ui.com, MIT, nolly-studio/cult-ui) — registry item "code-block".
-// Adapted for Tywin: import paths, theme colours and Tywin-specific props. See web/THIRD_PARTY_NOTICES.md.
+// Adapted for Dots: import paths, theme colours and Dots-specific props. See web/THIRD_PARTY_NOTICES.md.
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Check, Copy } from "lucide-react"
@@ -18,13 +18,13 @@ interface CodeBlockProps {
   code?: string
   language?: string
   className?: string
-  /** Tywin: renders a tab's code instead of plain text (used for diff line colouring). */
+  /** Dots: renders a tab's code instead of plain text (used for diff line colouring). */
   render?: (tab: CodeTab) => ReactNode
-  /** Tywin: extra controls at the right of the tab bar. */
+  /** Dots: extra controls at the right of the tab bar. */
   actions?: ReactNode
-  /** Tywin: show the tab bar even for a single tab, so its label (a file path) stays visible. */
+  /** Dots: show the tab bar even for a single tab, so its label (a file path) stays visible. */
   alwaysShowTabs?: boolean
-  /** Tywin: accessible label for the copy button. */
+  /** Dots: accessible label for the copy button. */
   copyLabel?: string
 }
 
@@ -135,7 +135,7 @@ export function CodeBlock({
 
   if (codeContent.length === 0) return null
   const showTabs = codeContent.length > 1 || Boolean(alwaysShowTabs)
-  // Tywin: with a tab bar, the copy button sits in it instead of over the first code line.
+  // Dots: with a tab bar, the copy button sits in it instead of over the first code line.
   const copyButton = (
         <motion.button
           onClick={handleCopy}

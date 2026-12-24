@@ -101,7 +101,7 @@ export interface BriefSummary {
     jobsWithoutConfiguration: number;
     baseline: { current: number; stale: number; unavailable: number; unknown: number };
     gates: { OK: number; ERROR: number; WARN: number; NONE: number; unknown: number };
-    /** Repaired candidates are never quality-gate verified by Tywin. */
+    /** Repaired candidates are never quality-gate verified by Dots. */
     candidatesNotAnalyzed: number;
   };
   model: { observed: number; charged: number; ceiling: number; attemptsWithoutCount: number };

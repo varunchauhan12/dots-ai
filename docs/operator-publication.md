@@ -1,6 +1,6 @@
 # Operator runbook: Approve & Commit
 
-Repair Review prepares a reviewed handoff; the actual GitHub write runs from a terminal you control, directly against the loopback Tywin API. The console proxy never forwards `X-Tywin-Approval`, and the API refuses publication requests carrying an `Origin` or `Sec-Fetch-Site` header. The approval file is not a credential. Do not pass credentials through the browser or an agent session.
+Repair Review prepares a reviewed handoff; the actual GitHub write runs from a terminal you control, directly against the loopback Dots API. The console proxy never forwards `X-Tywin-Approval`, and the API refuses publication requests carrying an `Origin` or `Sec-Fetch-Site` header. The approval file is not a credential. Do not pass credentials through the browser or an agent session.
 
 ## Recommended: configure a publish-only API
 
@@ -14,9 +14,9 @@ Use a fine-grained GitHub read credential scoped to the approved repository (Met
 }
 ```
 
-Use the actual numeric repository ID, the real base branch and a narrow allowlisted PR branch prefix ending in `/`. The existing repository registration must also be enabled and the pinned repair verified. Omit merge credentials and policy fields: this disables Tywin's merge endpoint without changing GitHub's rules or checks.
+Use the actual numeric repository ID, the real base branch and a narrow allowlisted PR branch prefix ending in `/`. The existing repository registration must also be enabled and the pinned repair verified. Omit merge credentials and policy fields: this disables Dots' merge endpoint without changing GitHub's rules or checks.
 
-Store the file outside all repositories (for example, `$HOME/.config/tywin/publication.json`) with mode `0600`. Use a workspace for testing, never the recorded overnight evidence. Start Tywin with the config; `npm start` refuses to start if another API already listens on its port:
+Store the file outside all repositories (for example, `$HOME/.config/tywin/publication.json`) with mode `0600`. Use a workspace for testing, never the recorded overnight evidence. Start Dots with the config; `npm start` refuses to start if another API already listens on its port:
 
 ```sh
 chmod 600 ~/.config/tywin/publication.json
@@ -40,9 +40,9 @@ TYWIN_PUBLICATION_CONFIG=~/.config/tywin/publication.json npm start
 
 ## If a result is uncertain
 
-Tywin never resends a write whose result it could not confirm. Repair Review then shows the attempt as *uncertain*, and new attempts for that PR are refused. To recover:
+Dots never resends a write whose result it could not confirm. Repair Review then shows the attempt as *uncertain*, and new attempts for that PR are refused. To recover:
 
-1. Check the PR on GitHub. If a commit titled "Tywin: approved repair for PR #…" is there, the write succeeded; do not try again.
+1. Check the PR on GitHub. If a commit titled "Dots: approved repair for PR #…" is there, the write succeeded; do not try again.
 2. If GitHub shows no such commit, reconcile from your terminal. The command reads GitHub with the read credential only. It refuses unless the PR head and its branch still point at the exact approved commit, which proves nothing was written; then it asks you to type `RECONCILE owner/repo#<pr>`:
 
    ```sh
@@ -66,7 +66,7 @@ Background, guarantees and the config format: [local-api.md, Human-approved publ
 - Keep credentials out of process arguments, shell history and logs. The commands below write them to `0600` files with shell builtins (`printf`) or `jq` reading the config file, and pass them to `curl` with `-H @file`.
 - Never retry a write whose outcome is `submitted` or `uncertain`. Reconcile it on GitHub first (step 6).
 - Do not run these commands from an agent session, a shift, or the console process.
-- Merging needs every configured CI **and** SonarQube check to pass on the exact published commit. Tywin does not relax or bypass that gate, and neither should the operator.
+- Merging needs every configured CI **and** SonarQube check to pass on the exact published commit. Dots does not relax or bypass that gate, and neither should the operator.
 
 ## 0. Start the API with publication enabled (once)
 

@@ -9,7 +9,7 @@ import { focusShift, useShifts } from '../hooks/data.tsx';
 import { shortId } from '../lib/format.ts';
 import { Button, EASE, LiveDot, Tip, cx } from './ui.tsx';
 
-/** The original Tywin sidebar navigation, kept as the primary navigation. */
+/** The original Dots sidebar navigation, kept as the primary navigation. */
 export const NAV: { to: string; label: string; icon: ReactNode }[] = [
   { to: '/', label: 'Mission Control', icon: <LayoutGrid className="size-4" /> },
   { to: '/repositories', label: 'Repositories', icon: <FolderGit2 className="size-4" /> },
@@ -28,14 +28,14 @@ export function sectionFor(pathname: string): string | null {
 
 function Wordmark() {
   return (
-    <NavLink to="/" className="flex items-center gap-2.5 rounded-md px-2" aria-label="Tywin home">
+    <NavLink to="/" className="flex items-center gap-2.5 rounded-md px-2" aria-label="Dots home">
       <svg viewBox="0 0 32 32" className="size-7 shrink-0" aria-hidden>
         <rect x="0.5" y="0.5" width="31" height="31" rx="8" fill="#1B1E23" stroke="rgba(255,255,255,0.08)" />
         <path d="M9 10.5h14M16 10.5v12" stroke="#D5BC86" strokeWidth="2.4" strokeLinecap="round" />
         <circle cx="16" cy="24.2" r="1.3" fill="#D5BC86" opacity="0.6" />
       </svg>
       <div className="hidden leading-none lg:block">
-        <div className="text-[14px] font-semibold tracking-[-0.01em] text-ink">Tywin</div>
+        <div className="text-[14px] font-semibold tracking-[-0.01em] text-ink">Dots</div>
         <div className="mt-1 text-2xs text-ink-4">Autonomous maintenance</div>
       </div>
     </NavLink>
@@ -88,8 +88,8 @@ function ConnectionBanner() {
   if (state === 'online' || state === 'checking') return null;
   const content = {
     proxy_offline: { icon: <PlugZap className="size-4" />, text: 'The console server is not responding. Restart it from web/ with `npm run dev` or `npm start`.' },
-    backend_offline: { icon: <ServerOff className="size-4" />, text: `The Tywin API at ${status?.upstream ?? '127.0.0.1:4317'} is not reachable. Start it with \`npm run api\` from the repository root. Data shown below may be stale.` },
-    unauthorized: { icon: <KeyRound className="size-4" />, text: 'The Tywin API rejected the console token. Start both processes with the same TYWIN_API_TOKEN.' },
+    backend_offline: { icon: <ServerOff className="size-4" />, text: `The Dots API at ${status?.upstream ?? '127.0.0.1:4317'} is not reachable. Start it with \`npm run api\` from the repository root. Data shown below may be stale.` },
+    unauthorized: { icon: <KeyRound className="size-4" />, text: 'The Dots API rejected the console token. Start both processes with the same TYWIN_API_TOKEN.' },
   }[state];
   return (
     <div role="alert" className={cx('flex items-center gap-3 border-t px-6 py-2 text-xs',

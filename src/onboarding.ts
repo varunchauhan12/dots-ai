@@ -49,7 +49,7 @@ export function supportedVitestScript(command: string): string | null {
     return `\`vitest ${subcommand}\` does not run the test suite once.`;
   }
   if (tokens.some((token) => /^(?:--watch|-w|--ui|--outputFile(?:=.*)?|--standalone)$/.test(token))) {
-    return 'Watch, UI and output-file flags conflict with how Tywin records results.';
+    return 'Watch, UI and output-file flags conflict with how Dots records results.';
   }
   return null;
 }
@@ -94,7 +94,7 @@ export function parseRepositoryInput(value: unknown): string {
   if (typeof value !== 'string') throw new Error('invalid_repository_input');
   const input = value.trim();
   if (!input || input.length > 200 || /[\s\\?#%]/.test(input)) throw new Error('invalid_repository_input');
-  // SSH addresses need keys Tywin does not use; anything else with `@` embeds a credential or user name.
+  // SSH addresses need keys Dots does not use; anything else with `@` embeds a credential or user name.
   if (/^git@/i.test(input)) throw new Error('unsupported_repository_url');
   if (input.includes('@')) throw new Error('repository_url_has_credentials');
   if (!input.includes(':')) return repositoryName(input);

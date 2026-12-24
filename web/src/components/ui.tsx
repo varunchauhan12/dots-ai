@@ -283,7 +283,7 @@ export function ErrorState({ error, onRetry, compact }: { error: unknown; onRetr
   const icon = kind === 'unauthorized' ? <KeyRound className="size-4" /> : kind === 'proxy_offline' ? <PlugZap className="size-4" />
     : kind === 'backend_offline' ? <ServerOff className="size-4" /> : <AlertTriangle className="size-4" />;
   const title = kind === 'unauthorized' ? 'Not authorized' : kind === 'proxy_offline' ? 'Console server disconnected'
-    : kind === 'backend_offline' ? 'Tywin API disconnected' : 'Request failed';
+    : kind === 'backend_offline' ? 'Dots API disconnected' : 'Request failed';
   return (
     <div className={cx('flex items-start gap-3', compact ? 'px-4 py-3.5' : 'px-5 py-8')} role="alert">
       <div className={cx('grid size-7 shrink-0 place-items-center rounded-md', kind === 'unauthorized' ? 'bg-gold-soft text-gold' : 'bg-bad-soft text-bad')}>{icon}</div>

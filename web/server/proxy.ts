@@ -1,5 +1,5 @@
 /**
- * Loopback proxy between the Tywin console and the local Tywin API.
+ * Loopback proxy between the Dots console and the local Dots API.
  *
  * The bearer token lives only in this process. The browser never sees it: requests to
  * /api/* are checked (Host, Origin, Sec-Fetch-Site, CSRF header), stripped of every
@@ -19,7 +19,7 @@ const FORWARDED_REQUEST_HEADERS = ['accept', 'content-type', 'last-event-id'] as
 const FORWARDED_RESPONSE_HEADERS = ['content-type', 'content-disposition', 'cache-control'] as const;
 
 export interface ProxyOptions {
-  /** Origin of the Tywin API, e.g. http://127.0.0.1:4317. Must be loopback. */
+  /** Origin of the Dots API, e.g. http://127.0.0.1:4317. Must be loopback. */
   upstream: URL;
   token: string;
   /** Host header values this console accepts, e.g. ["127.0.0.1:4318", "localhost:4318"]. */
@@ -128,7 +128,7 @@ export function createProxy(options: ProxyOptions) {
     const started = performance.now();
     const checkedAt = new Date().toISOString();
     try {
-      // Authentication runs before routing on the Tywin API, so an unknown path returns 404 when the
+      // Authentication runs before routing on the Dots API, so an unknown path returns 404 when the
       // token is accepted and 401 when it is not, without touching the queue or any artifact.
       const response = await upstreamFetch(new URL('/api/', upstream), {
         headers: { Authorization: `Bearer ${token}` },

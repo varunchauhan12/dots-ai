@@ -1,14 +1,14 @@
-# Tywin judge guide
+# Dots judge guide
 
-Tywin is a local Night Shift agent for pull requests. You connect GitHub repositories, authorize exact PR revisions, and start a shift. For each authorized revision Tywin runs the repository's own tests in a macOS sandbox. When they fail, three Tirion specialists (Investigator, Repair Engineer, Reviewer) propose a patch, and Tywin re-runs the original tests to validate it. In the morning you review validated, unapplied patches. You can then approve one GitHub commit from your own terminal and merge the PR yourself on GitHub.
+Dots is a local Night Shift agent for pull requests. You connect GitHub repositories, authorize exact PR revisions, and start a shift. For each authorized revision Dots runs the repository's own tests in a macOS sandbox. When they fail, three Tirion specialists (Investigator, Repair Engineer, Reviewer) propose a patch, and Dots re-runs the original tests to validate it. In the morning you review validated, unapplied patches. You can then approve one GitHub commit from your own terminal and merge the PR yourself on GitHub.
 
 | Repository | What it is |
 | --- | --- |
-| [varunchauhan12/tywin-ai](https://github.com/varunchauhan12/tywin-ai) | Tywin: API, scheduler, Omega workflow, Tirion specialists and console |
+| [varunchauhan12/tywin-ai](https://github.com/varunchauhan12/tywin-ai) | Dots: API, scheduler, Omega workflow, Tirion specialists and console |
 | [varunchauhan12/stockroom](https://github.com/varunchauhan12/stockroom) | Demo: inventory app (Node.js backend, React frontend), 133 Vitest tests, 6 open PRs: 5 regressions, 1 clean feature |
 | [varunchauhan12/dispatch](https://github.com/varunchauhan12/dispatch) | Demo: in-memory task tracker with a REST API, 70 Vitest tests, 5 open PRs: 3 regressions, 2 healthy features |
 
-**You need no write access to any of these repositories** to discover PRs, analyse them or generate local repair patches. Tywin only reads them. Publishing a commit needs write access to a repository you control (section 8).
+**You need no write access to any of these repositories** to discover PRs, analyse them or generate local repair patches. Dots only reads them. Publishing a commit needs write access to a repository you control (section 8).
 
 **The path:** prerequisites → install → launch → connect Stockroom and Dispatch → select PRs and authorize a shift → review repairs → optionally approve a commit → merge manually on GitHub.
 
@@ -16,9 +16,9 @@ Tywin is a local Night Shift agent for pull requests. You connect GitHub reposit
 
 ## How it fits together
 
-![Tywin system architecture in five layers: user and presentation, application and scheduler, durable workflow, validation and review, evidence and quality](images/tywin-system-architecture.png)
+![Dots system architecture in five layers: user and presentation, application and scheduler, durable workflow, validation and review, evidence and quality](images/tywin-system-architecture.png)
 
-The console talks to a local API. The API discovers PRs on GitHub, records each revision by its base and head commit in a SQLite queue, and lets the shift scheduler dispatch only the revisions you authorized. Each job runs as an Omega workflow whose steps delegate to Tirion specialists. Tests run in a macOS sandbox. Every step leaves timestamped evidence, from which the Morning Report is built. The [README](../README.md#how-tywin-works) describes each layer.
+The console talks to a local API. The API discovers PRs on GitHub, records each revision by its base and head commit in a SQLite queue, and lets the shift scheduler dispatch only the revisions you authorized. Each job runs as an Omega workflow whose steps delegate to Tirion specialists. Tests run in a macOS sandbox. Every step leaves timestamped evidence, from which the Morning Report is built. The [README](../README.md#how-dots-works) describes each layer.
 
 ## 1. Prerequisites
 
@@ -40,27 +40,27 @@ npm start
 
 `npm run setup` checks macOS and its sandbox, Node.js, npm, git, and whether Tirion is installed and signed in. It uses your existing Tirion sign-in and provider and never changes them. It then installs dependencies, builds the console, and caches the demo repositories' npm packages so their sandboxed runs can install offline. It runs no repository code and makes no model call, and it is safe to run again. If you skip it, `npm start` runs it on first launch.
 
-Open **http://127.0.0.1:4318**. Ctrl-C stops Tywin, and `npm start` brings back every repository, shift and result.
+Open **http://127.0.0.1:4318**. Ctrl-C stops Dots, and `npm start` brings back every repository, shift and result.
 
-`npm start` checks the prerequisites, then starts the Tywin API (port 4317) and the console (port 4318), both on loopback only. Your workspace lives in `~/tywin-state`; set `TYWIN_STATE_ROOT` to use another folder. It refuses to start if either port is already in use, so it can never attach to another Tywin by accident. The local console-to-API secret is created once in `~/.config/tywin/api-token` (mode 600) and never reaches the browser.
+`npm start` checks the prerequisites, then starts the Dots API (port 4317) and the console (port 4318), both on loopback only. Your workspace lives in `~/tywin-state`; set `TYWIN_STATE_ROOT` to use another folder. It refuses to start if either port is already in use, so it can never attach to another Dots by accident. The local console-to-API secret is created once in `~/.config/tywin/api-token` (mode 600) and never reaches the browser.
 
-To let Tirion install Tywin and connect both demo repositories for you, use the prompt in the [README](../README.md#let-tirion-install-it-instead).
+To let Tirion install Dots and connect both demo repositories for you, use the prompt in the [README](../README.md#let-tirion-install-it-instead).
 
 ### Credentials
 
 - **No GitHub token is needed for the demo repositories.** They are public. Without a token GitHub allows 60 API requests per hour per IP address. Connecting a repository uses a few; each discovery poll of one repository uses two, so a shift polling every 5 minutes uses about 24 per hour per repository.
-- **For private repositories or faster polling, use a read-only token.** Create a fine-grained token with *Metadata: read*, *Contents: read* and *Pull requests: read*, limited to the repositories you'll connect. Export it in the launch terminal without echoing it, then run `npm start`: `read -rs 'GH_TOKEN?Read-only GitHub token: '; export GH_TOKEN`. Tywin keeps it in the API process only. The console process never receives it, the browser never sees it, and it is not written to disk or logs. Never put a token inside a repository URL; Tywin rejects such URLs.
+- **For private repositories or faster polling, use a read-only token.** Create a fine-grained token with *Metadata: read*, *Contents: read* and *Pull requests: read*, limited to the repositories you'll connect. Export it in the launch terminal without echoing it, then run `npm start`: `read -rs 'GH_TOKEN?Read-only GitHub token: '; export GH_TOKEN`. Dots keeps it in the API process only. The console process never receives it, the browser never sees it, and it is not written to disk or logs. Never put a token inside a repository URL; Dots rejects such URLs.
 - **The local API secret** is generated by `npm start` in `~/.config/tywin/api-token`; you never create it. The console server injects it into proxied requests; it is not in the browser bundle. Never reuse a GitHub, Sonar or model provider token for it.
-- **Model calls use your own Tirion account** and its configured provider and spending controls. Tywin also enforces a per-shift model-request ceiling.
+- **Model calls use your own Tirion account** and its configured provider and spending controls. Dots also enforces a per-shift model-request ceiling.
 - **Publication is a separate, opt-in credential** (section 8). Without it, the API cannot write to GitHub at all.
 
 ## 3. Connect Stockroom and Dispatch
 
-1. **Repositories → Try Stockroom.** Tywin checks GitHub access and downloads the repository into `~/tywin-state/tywin-repositories/`. It then reads the committed configuration. Nothing from the repository runs during onboarding: no install, no scripts, no hooks. The connection is a read-only inspection, not a GitHub OAuth grant.
+1. **Repositories → Try Stockroom.** Dots checks GitHub access and downloads the repository into `~/tywin-state/tywin-repositories/`. It then reads the committed configuration. Nothing from the repository runs during onboarding: no install, no scripts, no hooks. The connection is a read-only inspection, not a GitHub OAuth grant.
 2. **Check readiness.** The review shows the revision (`main @ 04228d90`), npm with lockfile v3, how many locked dependencies are in your npm cache, the editable folders (`backend/src/`, `frontend/src/`, `shared/src/`) and the supported test scripts, with `npm run test` selected.
 3. **Prepare dependencies if asked** (see below).
-4. **Approve.** Stockroom's tests start a local server, so **Allow loopback network during tests** is already ticked for it. Leave the model limits at 1 attempt × 1 request per specialist. Click **Review and approve**, then **Approve and register**. Tywin saves the policy privately, registers Stockroom and discovers its 6 PRs.
-5. **Dispatch.** Click **Try Dispatch**. The review shows `main @ 40ac1c45`, the editable folder `src/` and `npm run test`. Leave loopback off; Dispatch's tests call the API in-process. Approve. Tywin discovers its 5 PRs.
+4. **Approve.** Stockroom's tests start a local server, so **Allow loopback network during tests** is already ticked for it. Leave the model limits at 1 attempt × 1 request per specialist. Click **Review and approve**, then **Approve and register**. Dots saves the policy privately, registers Stockroom and discovers its 6 PRs.
+5. **Dispatch.** Click **Try Dispatch**. The review shows `main @ 40ac1c45`, the editable folder `src/` and `npm run test`. Leave loopback off; Dispatch's tests call the API in-process. Approve. Dots discovers its 5 PRs.
 
 You now have 2 repositories and 11 current PR revisions, all queued. Nothing has run.
 
@@ -129,9 +129,9 @@ The edit-scope check against the policy's editable paths runs before the Reviewe
 - before/after test results with exact test names, the unchanged test-inventory check, and each recorded failure's stack trace;
 - the verified, unapplied diff per file, with copy and download;
 - each specialist's handoff;
-- baseline SonarQube evidence for the PR head, when configured. Tywin does not analyse the repaired candidate with SonarQube.
+- baseline SonarQube evidence for the PR head, when configured. Dots does not analyse the repaired candidate with SonarQube.
 
-**Time Machine** shows each committed Omega checkpoint, run boundaries, and recorded interruption and resume events. **Morning Brief** is the shift report: duration, repositories, verified repairs, healthy revisions, failures eliminated, remaining work, model usage and time accounting. Its **Report downloads** panel has the one-page Executive Brief PDF, the full Engineering Report PDF, and Markdown and JSON exports. Tywin renders the PDFs automatically when a shift ends; **Regenerate** re-renders them from the saved evidence without any model request or Discord message. The page also has Print and shows Discord delivery status.
+**Time Machine** shows each committed Omega checkpoint, run boundaries, and recorded interruption and resume events. **Morning Brief** is the shift report: duration, repositories, verified repairs, healthy revisions, failures eliminated, remaining work, model usage and time accounting. Its **Report downloads** panel has the one-page Executive Brief PDF, the full Engineering Report PDF, and Markdown and JSON exports. Dots renders the PDFs automatically when a shift ends; **Regenerate** re-renders them from the saved evidence without any model request or Discord message. The page also has Print and shows Discord delivery status.
 
 ## 7. Pull the plug
 
@@ -144,11 +144,11 @@ The diagram shows the [recorded demonstration](../runs/2026-12-23-stockroom-pr1-
    ```sh
    kill -9 "$(lsof -nP -t -iTCP:4317 -sTCP:LISTEN)"
    ```
-   The console shows **API offline**. Press Ctrl-C in the Tywin terminal.
+   The console shows **API offline**. Press Ctrl-C in the Dots terminal.
 3. Run `npm start` again. **Mission Control** shows the unfinished shift; click **Resume**. It keeps the original deadline, budget and authorization, and the downtime is recorded separately.
 4. **Time Machine → the interrupted job** shows its committed checkpoints and the recorded interruption and resume.
 
-What you should see depends on where the kill landed, and Tywin reports it truthfully:
+What you should see depends on where the kill landed, and Dots reports it truthfully:
 
 | Kill landed | After Resume |
 | --- | --- |
@@ -167,9 +167,9 @@ The recorded live demonstration, shown in the submission video, is in [runs/2026
 
 ### Reproduce the recorded demonstration (optional)
 
-This repeats the recorded test on your machine: one queue job on Stockroom PR #1, held at the checkpoint after the Investigator, killed with `SIGKILL`, then resumed. It uses up to 3 model requests from your own Tirion provider, and judges are not expected to run it. It needs a fresh Tywin clone where `npm run setup` has finished, and a signed-in Tirion. Its state goes in `.tywin/recovery-demo-f55a582` inside your Tywin clone, apart from your normal workspace, and it can be run once per clone.
+This repeats the recorded test on your machine: one queue job on Stockroom PR #1, held at the checkpoint after the Investigator, killed with `SIGKILL`, then resumed. It uses up to 3 model requests from your own Tirion provider, and judges are not expected to run it. It needs a fresh Dots clone where `npm run setup` has finished, and a signed-in Tirion. Its state goes in `.tywin/recovery-demo-f55a582` inside your Dots clone, apart from your normal workspace, and it can be run once per clone.
 
-1. From your Tywin folder, clone Stockroom next to it and prepare the isolated job. This reads GitHub, checks that PR #1 is still at base `04228d90` and head `a2aa7e1c`, and runs no repository code:
+1. From your Dots folder, clone Stockroom next to it and prepare the isolated job. This reads GitHub, checks that PR #1 is still at base `04228d90` and head `a2aa7e1c`, and runs no repository code:
    ```sh
    git clone https://github.com/varunchauhan12/stockroom.git ../stockroom-recovery
    node src/recovery-demo.ts prepare ../stockroom-recovery
@@ -192,9 +192,9 @@ To watch it in the console, and for the full operator runbook, see [recovery-dem
 
 Shifts never publish, merge or apply patches. To publish one verified repair as a commit on its PR branch:
 
-1. You need **write access** to the repository and a separate publication configuration: a read credential, a separate *Contents: write* credential scoped to that repository, an operator secret, and an allowlisted PR branch prefix. Create it outside every repository with mode `0600` (for example `~/.config/tywin/publication.json`), then start Tywin with it: `TYWIN_PUBLICATION_CONFIG=~/.config/tywin/publication.json npm start`. See [operator-publication.md](operator-publication.md).
+1. You need **write access** to the repository and a separate publication configuration: a read credential, a separate *Contents: write* credential scoped to that repository, an operator secret, and an allowlisted PR branch prefix. Create it outside every repository with mode `0600` (for example `~/.config/tywin/publication.json`), then start Dots with it: `TYWIN_PUBLICATION_CONFIG=~/.config/tywin/publication.json npm start`. See [operator-publication.md](operator-publication.md).
 2. In **Repairs**, open a current, verified repair and click **Approve & Commit**. Check the repository, PR, target branch, changed files, exact diff and full SHAs. **Download approval file**. The file contains no credentials and sends nothing.
-3. In your own terminal, in the Tywin folder:
+3. In your own terminal, in the Dots folder:
    ```sh
    export TYWIN_API_TOKEN="$(cat ~/.config/tywin/api-token)"
    export TYWIN_PUBLICATION_CONFIG=~/.config/tywin/publication.json
@@ -205,11 +205,11 @@ Shifts never publish, merge or apply patches. To publish one verified repair as 
 
 The browser can never trigger a GitHub write: the console proxy never forwards the approval header, and the API refuses publication requests that carry browser origin headers. If the result is uncertain, do not run the command again; check GitHub first.
 
-**Merging is manual.** Review the PR on GitHub, wait for its required checks, and merge it there. Tywin does not merge.
+**Merging is manual.** Review the PR on GitHub, wait for its required checks, and merge it there. Dots does not merge.
 
 ## 9. Integrations
 
-- **SonarQube Cloud (optional):** add `"sonar": { "projectKey": "...", "branch": "..." }` to a policy, or run `npm run queue -- sonar owner/repo <projectKey> [branch]`. Public projects need no credential; for private ones set `TYWIN_SONAR_TOKEN` (Browse permission) in the API environment only. Sonar data is baseline evidence for the PR head; it never certifies a repaired candidate. Tywin's own CI runs the SonarQube Cloud scan with the unchanged Sonar way quality gate.
+- **SonarQube Cloud (optional):** add `"sonar": { "projectKey": "...", "branch": "..." }` to a policy, or run `npm run queue -- sonar owner/repo <projectKey> [branch]`. Public projects need no credential; for private ones set `TYWIN_SONAR_TOKEN` (Browse permission) in the API environment only. Sonar data is baseline evidence for the PR head; it never certifies a repaired candidate. Dots' own CI runs the SonarQube Cloud scan with the unchanged Sonar way quality gate.
 - **Discord (optional):** set `TYWIN_DISCORD_WEBHOOK_URL` in the launch terminal to post a short summary when a shift's brief is saved. The URL is a credential: the console process never receives it, and the UI shows only `Discord webhook ••••<last 4>`. Summaries contain counts and outcome codes only, never titles, code, diffs or test output. **Settings** shows the configuration status read-only.
 
 ## 10. Recorded evidence and new runs
@@ -225,7 +225,7 @@ Each workspace is independent. A shift you start writes only to your own `~/tywi
 | *Repository address not accepted* | Use `https://github.com/owner/repo` or `owner/repo`. SSH URLs, other hosts and URLs containing tokens are refused. |
 | *GitHub access problem* (404, 401, 403, 429) | Check the spelling. For private repositories, or after hitting the hourly limit, relaunch with a read-only `GH_TOKEN`. |
 | *API offline* | Run `npm start` again. |
-| *Port 4317 is already in use* | Tywin is already running in another terminal. Stop it with Ctrl-C there. |
+| *Port 4317 is already in use* | Dots is already running in another terminal. Stop it with Ctrl-C there. |
 | *Unsupported project structure* | Each problem shows its fix. If the fix means changing the project, use a compatible repository. |
 | *Missing dependency prerequisite* | Run `npm run prepare-dependencies -- owner/repo`, then inspect again. |
 | A job ends `dependency_install_failed` or `test_results_unavailable` | Prepare dependencies. If the tests start a server, connect the repository with loopback allowed. |
@@ -233,6 +233,6 @@ Each workspace is independent. A shift you start writes only to your own `~/tywi
 
 ## Attribution and AI disclosure
 
-- **UI components:** the console vendors MIT-licensed components from [Kokonut UI](https://kokonutui.com) (AI Loading, AI Tool Calls, AI Stack Trace) and [Cult UI](https://www.cult-ui.com) (Halo Tabs, Code Block, Terminal Animation, Timer, Agent Suggest Card Stack), adapted to Tywin's theme. Licenses and adaptations: [web/THIRD_PARTY_NOTICES.md](../web/THIRD_PARTY_NOTICES.md).
-- **AI at runtime:** repairs are proposed by AI models through the Tirion CLI, orchestrated by Future AGI's Omega runtime (`@future-agi/omega-core`). Model output is untrusted: it can only return exact-text replacements in approved folders, a separate Reviewer must approve, and only a deterministic re-run of the original tests marks a repair validated. Tywin does not claim a repair is correct beyond those tests.
-- **AI in development:** Tywin was built with AI coding agents (including Tirion and Kiro) working under the author's direction and review.
+- **UI components:** the console vendors MIT-licensed components from [Kokonut UI](https://kokonutui.com) (AI Loading, AI Tool Calls, AI Stack Trace) and [Cult UI](https://www.cult-ui.com) (Halo Tabs, Code Block, Terminal Animation, Timer, Agent Suggest Card Stack), adapted to Dots' theme. Licenses and adaptations: [web/THIRD_PARTY_NOTICES.md](../web/THIRD_PARTY_NOTICES.md).
+- **AI at runtime:** repairs are proposed by AI models through the Tirion CLI, orchestrated by Future AGI's Omega runtime (`@future-agi/omega-core`). Model output is untrusted: it can only return exact-text replacements in approved folders, a separate Reviewer must approve, and only a deterministic re-run of the original tests marks a repair validated. Dots does not claim a repair is correct beyond those tests.
+- **AI in development:** Dots was built with AI coding agents (including Tirion and Kiro) working under the author's direction and review.

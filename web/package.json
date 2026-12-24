@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Tywin AI operator console: React frontend and secure loopback proxy for the local Tywin API.",
+  "description": "Dots AI operator console: React frontend and secure loopback proxy for the local Dots API.",
   "license": "MIT",
   "engines": {
     "node": ">=22.18.0"

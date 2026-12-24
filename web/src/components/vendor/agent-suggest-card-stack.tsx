@@ -1,5 +1,5 @@
 // Vendored from Cult UI (https://www.cult-ui.com, MIT, nolly-studio/cult-ui) — registry item "agent-suggest-card-stack".
-// Adapted for Tywin: import paths, theme colours and Tywin-specific props. See web/THIRD_PARTY_NOTICES.md.
+// Adapted for Dots: import paths, theme colours and Dots-specific props. See web/THIRD_PARTY_NOTICES.md.
 
 import * as React from "react"
 
@@ -39,11 +39,11 @@ export interface AgentSuggestCardStackProps
   commitButtonTextColor?: string
   headerTitle?: string
   headerBadge?: string
-  /** Tywin: right-aligned header meta (the demo hard-coded "#5347"). */
+  /** Dots: right-aligned header meta (the demo hard-coded "#5347"). */
   headerMeta?: string
-  /** Tywin: label inside the small badge on each row (the demo hard-coded "bot"). */
+  /** Dots: label inside the small badge on each row (the demo hard-coded "bot"). */
   rowBadge?: string
-  /** Tywin: trailing text on the second row (the demo hard-coded "now"). */
+  /** Dots: trailing text on the second row (the demo hard-coded "now"). */
   secondaryTail?: string
   suggestions?: SuggestionItem[]
   commitButtonText?: string

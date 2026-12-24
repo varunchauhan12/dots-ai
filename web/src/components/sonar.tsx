@@ -1,6 +1,6 @@
 /**
  * SonarQube Cloud evidence as recorded by the backend. Baseline analysis (the PR head as SonarQube last
- * analyzed it) and repaired-candidate verification are always shown separately: Tywin never analyzes a
+ * analyzed it) and repaired-candidate verification are always shown separately: Dots never analyzes a
  * candidate, so a baseline gate is never presented as evidence about a repair. Missing data is shown as
  * missing, never as a pass.
  */
@@ -45,7 +45,7 @@ export function GateBadge({ evidence }: { evidence: SonarEvidence }) {
 
 export function CandidateBadge({ verification }: { verification: SonarVerification }) {
   return verification.candidate === 'not_analyzed'
-    ? <Badge tone="muted" title="Tywin does not run SonarQube on repaired candidates.">Repaired candidate: not analyzed</Badge>
+    ? <Badge tone="muted" title="Dots does not run SonarQube on repaired candidates.">Repaired candidate: not analyzed</Badge>
     : <Badge tone="muted">No repaired candidate</Badge>;
 }
 

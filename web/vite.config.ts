@@ -2,7 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-// The Vite dev server never talks to the Tywin API directly. In development it runs in
+// The Vite dev server never talks to the Dots API directly. In development it runs in
 // middleware mode inside server/main.ts, which owns the /api proxy and the bearer token.
 export default defineConfig({
   root: import.meta.dirname,

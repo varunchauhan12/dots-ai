@@ -44,7 +44,7 @@ describe('production console HTTP server', () => {
     const dist = join(directory, 'dist');
     mkdirSync(join(dist, 'assets'), { recursive: true });
     writeFileSync(join(directory, 'outside.txt'), 'not public');
-    writeFileSync(join(dist, 'index.html'), '<html>Tywin fixture</html>');
+    writeFileSync(join(dist, 'index.html'), '<html>Dots fixture</html>');
     writeFileSync(join(dist, 'assets', 'app.js'), 'export {};');
     writeFileSync(join(dist, 'assets', 'other.dat'), 'binary fixture');
     const received = vi.fn();
@@ -62,13 +62,13 @@ describe('production console HTTP server', () => {
       expect(received).not.toHaveBeenCalled();
       expect(await request('/api/jobs')).toMatchObject({ status: 200, body: '{"ok":true}' });
       expect(received).toHaveBeenCalledExactlyOnceWith('/api/jobs', `Bearer ${TOKEN}`);
-      expect(await request('/')).toMatchObject({ status: 200, body: '<html>Tywin fixture</html>', headers: { 'cache-control': 'no-cache', 'content-type': 'text/html; charset=utf-8' } });
+      expect(await request('/')).toMatchObject({ status: 200, body: '<html>Dots fixture</html>', headers: { 'cache-control': 'no-cache', 'content-type': 'text/html; charset=utf-8' } });
       const app = await request('/pull-requests?scope=all');
-      expect(app.body).toBe('<html>Tywin fixture</html>');
+      expect(app.body).toBe('<html>Dots fixture</html>');
       expect(app.headers['content-security-policy']).toContain("script-src 'self';");
       expect(await request('/assets/app.js')).toMatchObject({ status: 200, body: 'export {};', headers: { 'cache-control': 'public, max-age=31536000, immutable', 'content-type': 'text/javascript; charset=utf-8' } });
       expect(await request('/assets/other.dat', 'HEAD')).toMatchObject({ status: 200, body: '', headers: { 'content-type': 'application/octet-stream' } });
-      expect(await request('/%2e%2e/outside.txt')).toMatchObject({ status: 200, body: '<html>Tywin fixture</html>' });
+      expect(await request('/%2e%2e/outside.txt')).toMatchObject({ status: 200, body: '<html>Dots fixture</html>' });
       expect(await request('/%zz')).toMatchObject({ status: 400 });
       expect(await request('/', 'POST')).toMatchObject({ status: 405 });
     } finally {

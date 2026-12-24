@@ -56,7 +56,7 @@ export function Settings() {
 
   return (
     <div>
-      <PageHeader title="Settings" description={<span className="inline-flex items-center gap-1.5">Only what the Tywin API supports is editable here
+      <PageHeader title="Settings" description={<span className="inline-flex items-center gap-1.5">Only what the Dots API supports is editable here
         <InfoTip>Policies, aliases, tokens, destinations and ports are configured by the operator on the server, so this console shows them read-only.</InfoTip></span>} />
       <div className="grid max-w-5xl items-start gap-5 lg:grid-cols-2">
         <Panel>
@@ -64,7 +64,7 @@ export function Settings() {
           <div className="px-5 pb-5">
             <KeyValue items={[
               ['Status', <span className="flex items-center gap-2"><LiveDot tone={state === 'online' ? 'ok' : state === 'unauthorized' ? 'gold' : state === 'checking' ? 'muted' : 'bad'} pulse={false} />{label}</span>],
-              ['Tywin API', <Mono>{status?.upstream ?? '—'}</Mono>],
+              ['Dots API', <Mono>{status?.upstream ?? '—'}</Mono>],
               ['Console', <Mono>{window.location.origin}</Mono>],
               ['Latency', status?.latencyMs != null ? `${status.latencyMs} ms` : '—'],
               ['Last checked', status ? dateTime(status.checkedAt) : '—'],

@@ -1,9 +1,9 @@
-# Tywin console
+# Dots console
 
-React operator console for the local Tywin API, plus a loopback proxy that holds the API token. The browser only talks to the console server. The console server forwards `/api/*` to the Tywin API and adds `Authorization: Bearer <TYWIN_API_TOKEN>` itself, so the token never reaches the browser, the bundle or any log.
+React operator console for the local Dots API, plus a loopback proxy that holds the API token. The browser only talks to the console server. The console server forwards `/api/*` to the Dots API and adds `Authorization: Bearer <TYWIN_API_TOKEN>` itself, so the token never reaches the browser, the bundle or any log.
 
 ```
-browser ──same-origin──▶ console server 127.0.0.1:4318 ──bearer──▶ Tywin API 127.0.0.1:4317
+browser ──same-origin──▶ console server 127.0.0.1:4318 ──bearer──▶ Dots API 127.0.0.1:4317
                          (static app + /api proxy)                 (npm run api, unchanged)
 ```
 
@@ -107,7 +107,7 @@ The console server (`server/proxy.ts`):
 
 ```sh
 npm run typecheck   # tsc over src, server and tests
-npm test            # unit, proxy/server integration (real Tywin API over loopback), UI
+npm test            # unit, proxy/server integration (real Dots API over loopback), UI
 npm run build       # typecheck + production build to web/dist
 npm run check       # all three
 ```

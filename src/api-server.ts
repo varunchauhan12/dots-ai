@@ -46,9 +46,9 @@ try {
   catch { queue.close(); throw new Error('invalid_publication_config'); }
   const api = createApi({ root, token, policies, queue, shift: createShift(root, queue), publication,
     ...(onboarding ? { onboarding: { ...onboarding, credentials: Boolean(process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN) } } : {}) });
-  const server = serve({ fetch: api.fetch, hostname: '127.0.0.1', port }, () => console.log(`Tywin API listening on http://127.0.0.1:${port}`));
-  server.on('error', () => { console.error('Tywin API could not bind to loopback.'); process.exitCode = 1; publication?.close(); queue.close(); });
+  const server = serve({ fetch: api.fetch, hostname: '127.0.0.1', port }, () => console.log(`Dots API listening on http://127.0.0.1:${port}`));
+  server.on('error', () => { console.error('Dots API could not bind to loopback.'); process.exitCode = 1; publication?.close(); queue.close(); });
 } catch {
-  console.error('Tywin API configuration is invalid. Check TYWIN_API_TOKEN, TYWIN_API_PORT, TYWIN_API_POLICIES, TYWIN_MANAGED_REPOSITORIES and TYWIN_PUBLICATION_CONFIG.');
+  console.error('Dots API configuration is invalid. Check TYWIN_API_TOKEN, TYWIN_API_PORT, TYWIN_API_POLICIES, TYWIN_MANAGED_REPOSITORIES and TYWIN_PUBLICATION_CONFIG.');
   process.exitCode = 1;
 }

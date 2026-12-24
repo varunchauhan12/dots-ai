@@ -1,5 +1,5 @@
 /**
- * Browser client for the Tywin API. All calls go to the same-origin loopback proxy
+ * Browser client for the Dots API. All calls go to the same-origin loopback proxy
  * (/api/*), which injects the bearer token server-side. This file never handles a token.
  */
 import type {
@@ -28,8 +28,8 @@ export const CONSOLE_HEADER = 'X-Tywin-Console';
 
 export type FailureKind =
   | 'proxy_offline' // The console server itself did not answer.
-  | 'backend_offline' // The proxy answered but the Tywin API did not.
-  | 'unauthorized' // The Tywin API rejected the proxy's token.
+  | 'backend_offline' // The proxy answered but the Dots API did not.
+  | 'unauthorized' // The Dots API rejected the proxy's token.
   | 'forbidden' // The proxy refused the request (Host/Origin/CSRF checks).
   | 'not_found'
   | 'conflict'

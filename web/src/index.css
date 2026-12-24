@@ -3,14 +3,14 @@
 @import '@fontsource-variable/geist-mono';
 @import '@xterm/xterm/css/xterm.css';
 
-/* Vendored Kokonut/Cult components style themselves with `dark:` variants; Tywin is always dark (html.dark). */
+/* Vendored Kokonut/Cult components style themselves with `dark:` variants; Dots is always dark (html.dark). */
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
 
-  /* Tywin palette: charcoal surfaces, champagne gold accent. */
+  /* Dots palette: charcoal surfaces, champagne gold accent. */
   --color-canvas: #101215;
   --color-surface: #1b1e23;
   --color-raised: #22262c;
@@ -47,7 +47,7 @@
   --color-primary: var(--color-gold);
   --color-destructive: var(--color-bad);
 
-  /* Retint the neutral scales the vendored components use, so they sit on Tywin's charcoal. */
+  /* Retint the neutral scales the vendored components use, so they sit on Dots' charcoal. */
   --color-zinc-50: #f3f4f6;
   --color-zinc-100: #e7e9ed;
   --color-zinc-200: #cbcfd6;
@@ -62,7 +62,7 @@
   --color-neutral-300: #a9aeb7;
   --color-neutral-400: #858b95;
   --color-neutral-500: #6c727c;
-  /* Their accent hues map to Tywin's restrained status colours. */
+  /* Their accent hues map to Dots' restrained status colours. */
   --color-emerald-400: #81caa0;
   --color-emerald-600: #5fae84;
   --color-emerald-300: #a7dcbd;

@@ -1,5 +1,5 @@
 // Vendored from Cult UI (https://www.cult-ui.com, MIT, nolly-studio/cult-ui) — registry item "terminal-animation".
-// Adapted for Tywin: import paths, theme colours and Tywin-specific props. See web/THIRD_PARTY_NOTICES.md.
+// Adapted for Dots: import paths, theme colours and Dots-specific props. See web/THIRD_PARTY_NOTICES.md.
 
 import {
   createContext,

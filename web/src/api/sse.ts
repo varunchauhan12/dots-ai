@@ -1,5 +1,5 @@
 /**
- * Streaming-fetch SSE client for the Tywin `execution` event contract (docs/local-api.md):
+ * Streaming-fetch SSE client for the Dots `execution` event contract (docs/local-api.md):
  *
  * - Reads frames named `execution`; comments (`: heartbeat`) only count as transport activity.
  * - Tracks the last fully handled `id` per stream URL and reconnects with `Last-Event-ID`.

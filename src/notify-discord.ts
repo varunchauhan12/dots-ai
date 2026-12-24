@@ -44,7 +44,7 @@ export function discordStatus(config: DiscordConfig): NotificationChannelStatus 
   };
 }
 
-/** Tywin's muted gold accent (#D5BC86). */
+/** Dots' muted gold accent (#D5BC86). */
 const ACCENT = 0xd5bc86;
 /** Discord embed limits: https://docs.discord.com/developers/resources/message#embed-object-embed-limits */
 export const EMBED_LIMITS = { title: 256, description: 4096, fields: 25, fieldName: 256, fieldValue: 1024, footer: 2048, total: 6000 } as const;
@@ -101,14 +101,14 @@ function executiveSummary(s: BriefSummary): string {
   if (processed === 0) {
     // Authorized PRs that were already settled with the same revision are not rerun, so "not asked" is only true when every PR was skipped.
     sentences.push(skipped >= discovered
-      ? `Monitoring only: Tywin watched ${plural(discovered, 'PR')} across ${repos} for ${formatDuration(s.wallMs)} and was not asked to repair any.`
-      : `Tywin watched ${plural(discovered, 'PR')} across ${repos} for ${formatDuration(s.wallMs)}. No authorized PR needed new work.`);
+      ? `Monitoring only: Dots watched ${plural(discovered, 'PR')} across ${repos} for ${formatDuration(s.wallMs)} and was not asked to repair any.`
+      : `Dots watched ${plural(discovered, 'PR')} across ${repos} for ${formatDuration(s.wallMs)}. No authorized PR needed new work.`);
   } else if (verifiedRepairs > 0) {
-    sentences.push(`Tywin verified **${plural(verifiedRepairs, 'repair')}** across ${repos}, eliminating ${plural(failuresEliminated, 'failing test')}.`);
+    sentences.push(`Dots verified **${plural(verifiedRepairs, 'repair')}** across ${repos}, eliminating ${plural(failuresEliminated, 'failing test')}.`);
   } else if (healthy === processed) {
-    sentences.push(`Tywin checked ${plural(processed, 'PR')} across ${repos}. ${processed === 1 ? 'It' : 'All of them'} already passed, so no repair was needed.`);
+    sentences.push(`Dots checked ${plural(processed, 'PR')} across ${repos}. ${processed === 1 ? 'It' : 'All of them'} already passed, so no repair was needed.`);
   } else {
-    sentences.push(`Tywin worked on ${plural(processed, 'PR')} across ${repos} and verified no repair.`);
+    sentences.push(`Dots worked on ${plural(processed, 'PR')} across ${repos} and verified no repair.`);
   }
   if (healthy && healthy !== processed) sentences.push(`${plural(healthy, 'PR')} already passed and needed no change.`);
   if (recovered) sentences.push(`It recovered from ${plural(s.recovery['job.interrupted'] ?? recovered, 'interruption')} without repeating completed work.`);
@@ -202,7 +202,7 @@ export function discordPayload(summary: BriefSummary) {
     color: ACCENT,
     timestamp: s.endedAt,
     fields: fields.slice(0, EMBED_LIMITS.fields).map((field) => ({ ...field, name: clip(field.name, EMBED_LIMITS.fieldName), value: clip(field.value, EMBED_LIMITS.fieldValue) })),
-    footer: { text: clip(`Tywin AI · ${id(s.shiftId)} · ${ENDINGS[s.reason ?? ''] ?? `ended: ${reason(s.reason ?? 'unknown')}`} · counts only, no code, diffs, test output or PR titles`, EMBED_LIMITS.footer) },
+    footer: { text: clip(`Dots AI · ${id(s.shiftId)} · ${ENDINGS[s.reason ?? ''] ?? `ended: ${reason(s.reason ?? 'unknown')}`} · counts only, no code, diffs, test output or PR titles`, EMBED_LIMITS.footer) },
   };
   // Stay inside the 6000-character total by dropping the least important detail first.
   for (const drop of ['Repositories', 'Needs attention', 'Tests before → after']) {
@@ -211,7 +211,7 @@ export function discordPayload(summary: BriefSummary) {
     if (field) field.value = clip(field.value, Math.max(40, field.value.length - (embedSize(embed) - EMBED_LIMITS.total)));
   }
   return {
-    username: 'Tywin',
+    username: 'Dots',
     // Never ping anyone, whatever the content contains.
     allowed_mentions: { parse: [] as string[] },
     embeds: [embed],

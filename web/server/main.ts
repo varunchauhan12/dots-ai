@@ -1,12 +1,12 @@
 /**
- * Tywin console server.
+ * Dots console server.
  *
  *   node server/main.ts         Serve the production build from web/dist.
  *   node server/main.ts --dev   Serve the app through Vite (HMR) in middleware mode.
  *
  * Environment:
- *   TYWIN_API_TOKEN  Required. The same bearer token the Tywin API was started with.
- *   TYWIN_API_URL    Loopback origin of the Tywin API. Default http://127.0.0.1:4317.
+ *   TYWIN_API_TOKEN  Required. The same bearer token the Dots API was started with.
+ *   TYWIN_API_URL    Loopback origin of the Dots API. Default http://127.0.0.1:4317.
  *   TYWIN_WEB_PORT   Port for this console. Default 4318. Always binds 127.0.0.1.
  */
 import { createReadStream, existsSync, statSync } from 'node:fs';
@@ -102,7 +102,7 @@ async function main() {
     process.exit(1);
   });
   server.listen(port, '127.0.0.1', () => {
-    console.log(`[console] Tywin console on http://127.0.0.1:${port} (${dev ? 'development' : 'production'})`);
+    console.log(`[console] Dots console on http://127.0.0.1:${port} (${dev ? 'development' : 'production'})`);
     console.log(`[console] Proxying /api to ${upstream.origin} with a server-side bearer token`);
   });
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => { server.close(); process.exit(0); });

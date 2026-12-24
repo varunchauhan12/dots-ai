@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exports a minimal, public projection of genuine Tywin evidence into runs/<name>/.
+"""Exports a minimal, public projection of genuine Dots evidence into runs/<name>/.
 
     python3 scripts/export-evidence.py <state-root> <runs/name> [--shift SHIFT_ID] [--run RUN_ID ...] [--receipts]
 
@@ -46,7 +46,7 @@ def main():
     root = Path(args.state_root).expanduser().resolve(); tywin = root / '.tywin'; out = Path(args.out)
     if out.exists(): sys.exit(f'refusing to overwrite {out}; choose a new name')
     if not tywin.is_dir(): sys.exit(f'no .tywin directory in {root}')
-    manifest = {'schemaVersion': 1, 'source': 'Tywin state root (path omitted)', 'verbatim': {}, 'projections': {}, 'excluded': [
+    manifest = {'schemaVersion': 1, 'source': 'Dots state root (path omitted)', 'verbatim': {}, 'projections': {}, 'excluded': [
         'SQLite databases and tool journals', 'checkpoints', 'handoff-*.json (raw model output)',
         'baseline/validation diagnostics (raw test output)', 'policies, logs, tokens, approval files']}
     staged = Path(str(out) + '.partial'); shutil.rmtree(staged, ignore_errors=True)

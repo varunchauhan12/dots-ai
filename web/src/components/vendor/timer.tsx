@@ -1,5 +1,5 @@
 // Vendored from Cult UI (https://www.cult-ui.com, MIT, nolly-studio/cult-ui) — registry item "timer".
-// Adapted for Tywin: import paths, theme colours and Tywin-specific props. See web/THIRD_PARTY_NOTICES.md.
+// Adapted for Dots: import paths, theme colours and Dots-specific props. See web/THIRD_PARTY_NOTICES.md.
 
 import React, { useCallback, useEffect, useRef, useState } from "react"
 import { cva, type VariantProps } from "class-variance-authority"

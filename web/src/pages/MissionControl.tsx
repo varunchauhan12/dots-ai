@@ -74,7 +74,7 @@ export function MissionControl() {
         <Panel className="flex flex-col overflow-hidden">
           <PanelHeader
             title={<span className="flex items-center gap-2"><Radio className="size-3.5 text-gold" /> Live execution</span>}
-            subtitle={shiftId ? <Mono>{shortId(shiftId)}</Mono> : shifts.error && !shifts.data ? 'Waiting for the Tywin API' : undefined}
+            subtitle={shiftId ? <Mono>{shortId(shiftId)}</Mono> : shifts.error && !shifts.data ? 'Waiting for the Dots API' : undefined}
             info="Persisted scheduler, workflow, checkpoint and specialist events, streamed over SSE. Formatted for reading; not raw shell output."
             actions={shiftId && <><StreamStatus state={stream.state} reconnects={stream.reconnects} replays={stream.replays} />
               <Link to={`/activity?shift=${encodeURIComponent(shiftId)}`} className="grid size-7 place-items-center rounded-md text-ink-3 hover:bg-raised hover:text-gold" aria-label="Open in Activity"><ArrowUpRight className="size-3.5" /></Link></>}
@@ -83,7 +83,7 @@ export function MissionControl() {
             {shiftId ? (
               <EventTerminal events={stream.events} source={`${shiftId} · shift events`} live={stream.state === "live" && running} className="h-[440px]" />
             ) : shifts.error && !shifts.data ? (
-              <EmptyState icon={<Radio className="size-4" />} title="Not connected">Shift events stream here once the Tywin API is reachable again.</EmptyState>
+              <EmptyState icon={<Radio className="size-4" />} title="Not connected">Shift events stream here once the Dots API is reachable again.</EmptyState>
             ) : (
               <EmptyState icon={<Radio className="size-4" />} title="Nothing is streaming">There is no shift yet. Events appear here as soon as one starts.</EmptyState>
             )}

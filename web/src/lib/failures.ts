@@ -1,5 +1,5 @@
 /**
- * Splits a recorded test failure into its test name, error and stack frames. Tywin stores each
+ * Splits a recorded test failure into its test name, error and stack frames. Dots stores each
  * failure as `<test name>\n<Error>: <message>\n    at …`; anything else is kept as a bare name.
  * Nothing is invented: a failure with no recorded error or frames yields none.
  */

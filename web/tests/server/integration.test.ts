@@ -29,7 +29,7 @@ afterAll(async () => {
   if (backend) await backend.stop();
 });
 
-describe('console client → proxy → real Tywin API', () => {
+describe('console client → proxy → real Dots API', () => {
   it('reads repositories, jobs and job evidence', async () => {
     expect((await api.repositories()).map((repo) => repo.name)).toEqual(['acme/stockroom']);
     expect((await api.jobs({ repository: 'acme/stockroom', status: 'repaired' })).map((job) => job.id)).toEqual([1]);

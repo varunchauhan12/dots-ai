@@ -1,5 +1,5 @@
 // Vendored from Kokonut UI (https://kokonutui.com, MIT, Copyright (c) 2025 kokonutUI) — registry item "ai-tool-calls".
-// Adapted for Tywin: import paths, theme colours and Tywin-specific props. See web/THIRD_PARTY_NOTICES.md.
+// Adapted for Dots: import paths, theme colours and Dots-specific props. See web/THIRD_PARTY_NOTICES.md.
 
 /**
  * @author: @kokonutui
@@ -79,7 +79,7 @@ const SEARCH_TOOL = /search/;
 const READ_TOOL = /read|fetch|page|file/;
 const BOOK_TOOL = /calendar|availab|book/;
 const SEPARATORS = /[_-]+/g;
-// Tywin: tools for the repair engineer and reviewer specialists, each with its own identity.
+// Dots: tools for the repair engineer and reviewer specialists, each with its own identity.
 const REPAIR_TOOL = /repair/;
 const REVIEW_TOOL = /review/;
 

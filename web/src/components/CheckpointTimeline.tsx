@@ -6,7 +6,7 @@ import { describe, isIndeterminate } from '../lib/events.ts';
 import { dateTime, humanize, shortId } from '../lib/format.ts';
 import { Badge, EmptyState, Label, Mono, cx } from './ui.tsx';
 
-/** Node order of the Tywin repair workflow (src/external.ts, workflow v2). v1 runs omit some nodes. */
+/** Node order of the Dots repair workflow (src/external.ts, workflow v2). v1 runs omit some nodes. */
 export const WORKFLOW_NODES = ['input', 'detect', 'investigate', 'repair', 'enforce', 'review', 'validate'] as const;
 
 export function orderCheckpoints(checkpoints: readonly CheckpointView[]): CheckpointView[] {
