@@ -1,10 +1,12 @@
 # Tywin AI
 
-**Tywin repairs failing pull requests while you sleep.** You connect GitHub repositories, choose exactly which PR revisions it may work on, and start a Night Shift. For each authorized PR, Tywin runs the repository's own tests in a macOS sandbox. When tests fail, three AI specialists (Investigator, Repair Engineer and Reviewer) propose a fix, and Tywin re-runs the original tests to prove it. In the morning you get a Morning Report and verified, unapplied patches. You can approve a commit to the PR yourself, then merge it on GitHub.
+**Tywin repairs failing pull requests while you sleep.** You connect GitHub repositories, choose exactly which PR revisions it may work on, and start a SLAY HACKS shift. For each authorized PR, Tywin runs the repository's own tests in a macOS sandbox. When tests fail, three AI specialists (Investigator, Repair Engineer and Reviewer) propose a fix, and Tywin re-runs the original tests to prove it. In the morning you get a Morning Report and verified, unapplied patches. You can approve a commit to the PR yourself, then merge it on GitHub.
 
-![Tywin Mission Control showing the finished six-hour Night Shift: 15 of 18 model requests, 6 of 6 revisions handled, 5 verified repairs](docs/images/mission-control.png)
+![Tywin Mission Control showing the finished six-hour SLAY HACKS shift: 15 of 18 model requests, 6 of 6 revisions handled, 5 verified repairs](docs/images/mission-control.png)
 
 **▶ Demo video:** [Watch Tywin on YouTube](https://youtu.be/cMOSwzp-acA) <!-- DEMO_VIDEO_URL -->
+
+Tywin is our submission to SLAY HACKS 2026.
 
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=varunchauhan12_tywin-ai&metric=alert_status)](https://sonarcloud.io/project/overview?id=varunchauhan12_tywin-ai)
 
@@ -17,10 +19,12 @@
 | Time | About 5 minutes | About 20 minutes |
 | Model requests | None | Up to 3, from your own Tirion provider, for the walkthrough below |
 
+No installation needed to inspect the recorded results. macOS and the Tirion CLI (with your own model provider) are required only to run live AI repairs.
+
 ### Quick evaluation (nothing to install)
 
 1. **Watch the [demo video](https://youtu.be/cMOSwzp-acA).** It includes the pull-the-plug recovery.
-2. **Open the six-hour results:** [Night Shift overview](runs/2026-12-22-stockroom-six-hour-night-shift/). A real, unattended shift on [Stockroom](https://github.com/varunchauhan12/stockroom) from 01:06 to 07:21 IST on 22 December 2026.
+2. **Open the six-hour results:** [SLAY HACKS shift overview](runs/2026-12-22-stockroom-six-hour-night-shift/). A real, unattended shift on [Stockroom](https://github.com/varunchauhan12/stockroom) from 01:06 to 07:21 IST on 22 December 2026.
 3. **Read the Morning Report:**
    - [Executive Brief (PDF, 1 page)](runs/2026-12-22-stockroom-six-hour-night-shift/morning-brief.pdf): the 30-second summary.
    - [Engineering Report (PDF, 14 pages)](runs/2026-12-22-stockroom-six-hour-night-shift/engineering-report.pdf): every PR's root cause, validated diff, repaired tests and timings.
@@ -33,16 +37,31 @@ All recorded evidence is indexed in [runs/README.md](runs/README.md), which also
 
 ### Live evaluation (your Mac, the public demo repositories)
 
-You need macOS, Node.js 22.18 or later, git, and the [Tirion](docs/judges.md#1-prerequisites) CLI signed in with your own model provider. Sign in once with `tirion auth login` and check it with `tirion doctor --only provider --no-update-check`. Tywin uses your sign-in and never changes it. You do **not** need a GitHub token, an API key or any credential of ours: the demo repositories are public, and Tywin creates its own internal key.
+You need macOS, Node.js 22.18 or later, git, and the Tirion CLI signed in with your own model provider (step 0). The Omega workflow libraries are npm dependencies that `npm run setup` installs automatically, so there is no separate Omega CLI to install. You do **not** need a GitHub token, an API key or any credential of ours: the demo repositories are public, and Tywin creates its own internal key.
 
-**1. Install.** In a terminal:
+**0. Install and sign in to Tirion.** Skip this step if `tirion doctor --only provider --no-update-check` already passes. Otherwise, install the Tirion CLI with the command from [tirioncode.com](https://www.tirioncode.com):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/tirioncode/tirion/main/install.sh | sh
+```
+
+Open a new terminal so that `tirion` is on your `PATH`, then sign in and check the provider:
+
+```sh
+tirion auth login --setup
+tirion doctor --only provider --no-update-check
+```
+
+`tirion auth login --setup` asks you to choose a model provider and a model, signs you in and saves them. Tywin uses this sign-in and never changes it.
+
+**1. Install Tywin.** In a terminal:
 
 ```sh
 git clone https://github.com/varunchauhan12/tywin-ai.git && cd tywin-ai
 npm run setup
 ```
 
-Setup checks your machine, including the macOS sandbox and your Tirion sign-in, then installs and builds everything. It ends with **Setup complete**. If it reports a problem, it tells you how to fix it.
+Setup checks your machine, then installs the dependencies (including Omega), builds the console and caches the demo repositories' npm packages. It ends with **Setup complete**. It stops with a fix-it message only if macOS, its sandbox, Node.js 22.18+, npm or git is missing, or if the install or build fails. A missing or signed-out Tirion only produces a warning: setup still completes and `npm start` still launches the dashboard, where you can connect repositories and browse PRs, but repairs fail until you finish step 0.
 
 **2. Launch.**
 
@@ -137,7 +156,7 @@ This diagram shows the [recorded demonstration](runs/2026-12-23-stockroom-pr1-pu
 
 ## Overnight results
 
-The six-hour Night Shift on Stockroom, unattended from 01:06 to 07:21 IST on 22 December 2026:
+The six-hour SLAY HACKS run on Stockroom, unattended from 01:06 to 07:21 IST on 22 December 2026:
 
 | | |
 | --- | --- |
